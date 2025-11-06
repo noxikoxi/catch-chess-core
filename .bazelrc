@@ -1,9 +1,18 @@
 common --enable_bzlmod
+common --enable_platform_specific_config
 
-# Using CLang-cl for Windows
-build --extra_toolchains=@local_config_cc//:cc-toolchain-x64_windows-clang-cl --extra_execution_platforms=//:x64_windows-clang-cl
+# Clang-cl Configuration (Windows)
+build:windows --extra_toolchains=@local_config_cc//:cc-toolchain-x64_windows-clang-cl
+build:windows --extra_execution_platforms=//:x64_windows-clang-cl
 
-# C++ flags
-build --cxxopt=-std:c++latest
-build --cxxopt=-Wall
-build --cxxopt=-O2
+# C++ flags for Windows (MSVC/Clang-cl format)
+build:windows --cxxopt=/std:c++latest
+build:windows --cxxopt=/W4 # /Wall
+build:windows --cxxopt=/O2
+
+# C++ flags for linux (GCC/Clang format)
+build:linux --cxxopt=-std=c++23
+build:linux --cxxopt=-Wall
+build:linux --cxxopt=-Wextra
+build:linux --cxxopt=-Werror
+build:linux --cxxopt=-O2
