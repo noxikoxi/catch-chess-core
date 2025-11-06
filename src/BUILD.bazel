@@ -13,3 +13,9 @@ cc_binary(
     srcs = ["main.cpp"],
     deps = [":hello"],
 )
+
+py_binary(
+    name = "hello_py",
+    srcs = ["hello.py"],
+    main = "hello.py",
+)
