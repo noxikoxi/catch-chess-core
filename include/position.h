@@ -10,7 +10,7 @@ public:
     // white, black, both
     U64 occupied_bitboards[3] = {};
 
-    void add_piece(COLOR color, PIECE_TYPE piece_type, Square square);
+    void add_piece(COLOR color, PIECE_TYPE piece_type, SQUARE square);
     void print() const;
     Position() = default;
 };
