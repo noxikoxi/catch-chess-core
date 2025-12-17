@@ -1,0 +1,12 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "perft_test",
+    srcs = ["perft.cpp"],
+    deps = ["//src:engine_core"],
+)
+
+cc_test(
+    name = "compiler_check",
+    srcs = ["compiler_check.cpp"],
+)

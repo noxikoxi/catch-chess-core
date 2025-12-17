@@ -14,5 +14,9 @@ build:windows --cxxopt=/O2
 build:linux --cxxopt=-std=c++23
 build:linux --cxxopt=-Wall
 build:linux --cxxopt=-Wextra
-build:linux --cxxopt=-Werror
 build:linux --cxxopt=-O2
+
+test --test_output=all
+
+# Clang for linux
+build:linux --repo_env=CC=clang

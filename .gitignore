@@ -45,3 +45,4 @@ bazel*
 
 .vscode
 .clwb
+.idea

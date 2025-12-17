@@ -3,15 +3,18 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "hello",
-    srcs = ["hello.cpp"],
-    hdrs = ["hello.h"],
+    name = "engine_core",
+    srcs = glob(
+        ["*.cpp"],
+        exclude = ["main.cpp"],
+    ),
+    deps = ["//include:headers"],
 )
 
 cc_binary(
-    name = "main",
+    name = "chess_engine",
     srcs = ["main.cpp"],
-    deps = [":hello"],
+    deps = ["//src:engine_core"],
 )
 
 py_binary(
