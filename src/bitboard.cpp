@@ -1,63 +1,68 @@
 #include <bitboard.h>
-#include <immintrin.h>
 #include <types.h>
 #include <utils.h>
 
-U64 knight_attacks[64];
-U64 king_attacks[64];
-U64 pawn_attacks[2][64];
-U64 rook_attacks[64][4096];
-U64 bishop_attacks[64][512];
+alignas(64) U64 knight_attacks[64];
+alignas(64) U64 king_attacks[64];
+alignas(64) U64 pawn_attacks[2][64];
+alignas(64) U64 rook_attacks[64][4096];
+alignas(64) U64 bishop_attacks[64][512];
+
+alignas(64) U64 rook_blockers_masks[64];
+alignas(64) U64 bishop_blockers_masks[64];
 
 constexpr U64 NOT_A_COL = 0xfefefefefefefefe;
 constexpr U64 NOT_H_COL = 0x7f7f7f7f7f7f7f7f;
 constexpr U64 NOT_GH_COL = 0x3f3f3f3f3f3f3f3f;
 constexpr U64 NOT_AB_COL = 0xfcfcfcfcfcfcfcfc;
 
-// Generates possible obstacles for bishop a specific square
-U64 generate_bishop_obstacle_mask(const int square) {
-    U64 obstacles = 0;
-    int r, c;
-    const int b_r = get_row(square);
-    const int b_c = get_col(square);
+// Generates possible blockers for a bishop on a specific square
+void generate_bishop_blockers_masks() {
+    for (int sq=0; sq<64; ++sq) {
+        U64 blockers = 0;
+        int r, c;
+        const int b_r = get_row(sq);
+        const int b_c = get_col(sq);
 
-    // TOP-LEFT
-    for (r = b_r + 1, c = b_c-1; r <= 6 && c >= 1; ++r, --c) {
-        set_bit(obstacles, get_square(r, c));
+        // TOP-LEFT
+        for (r = b_r + 1, c = b_c-1; r <= 6 && c >= 1; ++r, --c) {
+            set_bit(blockers, get_square(r, c));
+        }
+        // TOP-RIGHT
+        for (r = b_r + 1, c = b_c+1; r <= 6 && c <= 6; ++r, ++c) {
+            set_bit(blockers, get_square(r, c));
+        }
+        // BOTTOM-LEFT
+        for (r = b_r - 1, c = b_c-1; r >= 1 && c >= 1; --r, --c) {
+            set_bit(blockers, get_square(r, c));
+        }
+        // BOTTOM-RIGHT
+        for (r = b_r - 1, c = b_c+1; r >= 1 && c <= 6; --r, ++c) {
+            set_bit(blockers, get_square(r, c));
+        }
+        bishop_blockers_masks[sq] = blockers;
     }
-    // TOP-RIGHT
-    for (r = b_r + 1, c = b_c+1; r <= 6 && c <= 6; ++r, ++c) {
-        set_bit(obstacles, get_square(r, c));
-    }
-    // BOTTOM-LEFT
-    for (r = b_r - 1, c = b_c-1; r >= 1 && c >= 1; --r, --c) {
-        set_bit(obstacles, get_square(r, c));
-    }
-    // BOTTOM-RIGHT
-    for (r = b_r - 1, c = b_c+1; r >= 1 && c <= 6; --r, ++c) {
-        set_bit(obstacles, get_square(r, c));
-    }
-
-    return obstacles;
 }
 
-// Generates possible obstacles for rook a specific square
-U64 generate_rook_obstacle_mask(const int square) {
-    U64 obstacles = 0;
-    int r, c;
-    const int rook_row = get_row(square);
-    const int rook_col = get_col(square);
+// Generates possible blockers for a rook on a specific square
+void generate_rook_blockers_masks() {
+    for (int sq=0; sq<64; ++sq) {
+        U64 blockers = 0;
+        int r, c;
+        const int rook_row = get_row(sq);
+        const int rook_col = get_col(sq);
 
-    // TOP
-    for (r = rook_row + 1; r <= 6; ++r) set_bit(obstacles, get_square(r, rook_col));
-    // BOTTOM
-    for (r = rook_row - 1; r >= 1; --r) set_bit(obstacles, get_square(r, rook_col));
-    // LEFT
-    for (c = rook_col - 1; c >= 1; --c) set_bit(obstacles, get_square(rook_row, c));
-    // RIGHT
-    for (c = rook_col + 1; c <= 6; ++c) set_bit(obstacles, get_square(rook_row, c));
+        // TOP
+        for (r = rook_row + 1; r <= 6; ++r) set_bit(blockers, get_square(r, rook_col));
+        // BOTTOM
+        for (r = rook_row - 1; r >= 1; --r) set_bit(blockers, get_square(r, rook_col));
+        // LEFT
+        for (c = rook_col - 1; c >= 1; --c) set_bit(blockers, get_square(rook_row, c));
+        // RIGHT
+        for (c = rook_col + 1; c <= 6; ++c) set_bit(blockers, get_square(rook_row, c));
 
-    return obstacles;
+        rook_blockers_masks[sq] = blockers;
+    }
 }
 
 // Sets selected fields to 1 according to combination
@@ -145,7 +150,7 @@ U64 generate_bishop_attacks(const U64 blockers, const int square) {
 }
 
 void precompute_rook_attacks_table(const int square) {
-    const U64 blockers = generate_rook_obstacle_mask(square);
+    const U64 blockers = rook_blockers_masks[square];
     const int bit_count = count_bits(blockers);
     const unsigned int combinations = (1 << bit_count); // Max value: 2^12=4096
 
@@ -157,7 +162,7 @@ void precompute_rook_attacks_table(const int square) {
 }
 
 void precompute_bishop_attacks_table(const int square) {
-    const U64 blockers = generate_bishop_obstacle_mask(square);
+    const U64 blockers = bishop_blockers_masks[square];
     const int bit_count = count_bits(blockers);
     const unsigned int combinations = (1 << bit_count); // Max value: 2^9=512
 
@@ -220,6 +225,8 @@ void precompute_knight_attacks_table(const int square) {
 }
 
 void precompute_attack_tables() {
+    generate_bishop_blockers_masks();
+    generate_rook_blockers_masks();
     for (int sq = 0; sq < 64; sq++) {
         precompute_king_attacks_table(sq);
         precompute_knight_attacks_table(sq);
