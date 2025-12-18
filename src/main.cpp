@@ -19,5 +19,9 @@ int main() {
     print_bitboard(rook_attacks[A1][1]);
     print_bitboard(rook_attacks[A1][2]);
 
+
+    print_bitboard(bishop_attacks[A6][0]);
+    print_bitboard(bishop_attacks[D4][0]);
+
     return 0;
 }

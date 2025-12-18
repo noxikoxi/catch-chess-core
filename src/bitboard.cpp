@@ -7,13 +7,41 @@ U64 knight_attacks[64];
 U64 king_attacks[64];
 U64 pawn_attacks[2][64];
 U64 rook_attacks[64][4096];
+U64 bishop_attacks[64][512];
 
 constexpr U64 NOT_A_COL = 0xfefefefefefefefe;
 constexpr U64 NOT_H_COL = 0x7f7f7f7f7f7f7f7f;
 constexpr U64 NOT_GH_COL = 0x3f3f3f3f3f3f3f3f;
 constexpr U64 NOT_AB_COL = 0xfcfcfcfcfcfcfcfc;
 
-// Generates possible obstacles for a specific square
+// Generates possible obstacles for bishop a specific square
+U64 generate_bishop_obstacle_mask(const int square) {
+    U64 obstacles = 0;
+    int r, c;
+    const int b_r = get_row(square);
+    const int b_c = get_col(square);
+
+    // TOP-LEFT
+    for (r = b_r + 1, c = b_c-1; r <= 6 && c >= 1; ++r, --c) {
+        set_bit(obstacles, get_square(r, c));
+    }
+    // TOP-RIGHT
+    for (r = b_r + 1, c = b_c+1; r <= 6 && c <= 6; ++r, ++c) {
+        set_bit(obstacles, get_square(r, c));
+    }
+    // BOTTOM-LEFT
+    for (r = b_r - 1, c = b_c-1; r >= 1 && c >= 1; --r, --c) {
+        set_bit(obstacles, get_square(r, c));
+    }
+    // BOTTOM-RIGHT
+    for (r = b_r - 1, c = b_c+1; r >= 1 && c <= 6; --r, ++c) {
+        set_bit(obstacles, get_square(r, c));
+    }
+
+    return obstacles;
+}
+
+// Generates possible obstacles for rook a specific square
 U64 generate_rook_obstacle_mask(const int square) {
     U64 obstacles = 0;
     int r, c;
@@ -21,13 +49,13 @@ U64 generate_rook_obstacle_mask(const int square) {
     const int rook_col = get_col(square);
 
     // TOP
-    for (r = rook_row + 1; r <= 6; ++r) obstacles |= (1ULL << get_square(r, rook_col));
+    for (r = rook_row + 1; r <= 6; ++r) set_bit(obstacles, get_square(r, rook_col));
     // BOTTOM
-    for (r = rook_row - 1; r >= 1; --r) obstacles |= (1ULL << get_square(r, rook_col));
+    for (r = rook_row - 1; r >= 1; --r) set_bit(obstacles, get_square(r, rook_col));
     // LEFT
-    for (c = rook_col - 1; c >= 1; --c) obstacles |= (1ULL << get_square(rook_row, c));
+    for (c = rook_col - 1; c >= 1; --c) set_bit(obstacles, get_square(rook_row, c));
     // RIGHT
-    for (c = rook_col + 1; c <= 6; ++c) obstacles |= (1ULL << get_square(rook_row, c));
+    for (c = rook_col + 1; c <= 6; ++c) set_bit(obstacles, get_square(rook_row, c));
 
     return obstacles;
 }
@@ -55,27 +83,62 @@ U64 generate_rook_attacks(const U64 blockers, const int square) {
 
     // TOP
     for (r = rook_row + 1; r <= 7; ++r) {
-        const U64 sq_bitboard = (1ULL << get_square(r, rook_col));
-        attacks |= sq_bitboard;
-        if (blockers & sq_bitboard) break;
+        const auto sq = get_square(r, rook_col);
+        set_bit(attacks, sq);
+        if (get_bit(blockers, sq)) break;
     }
     // BOTTOM
     for (r = rook_row - 1; r >= 0; --r){
-        const U64 sq_bitboard = (1ULL << get_square(r, rook_col));
-        attacks |= sq_bitboard;
-        if (blockers & sq_bitboard) break;
+        const auto sq = get_square(r, rook_col);
+        set_bit(attacks, sq);
+        if (get_bit(blockers, sq)) break;
     }
     // LEFT
     for (c = rook_col - 1; c >= 0; --c){
-        const U64 sq_bitboard = (1ULL << get_square(rook_row, c));
-        attacks |= sq_bitboard;
-        if (blockers & sq_bitboard) break;
+        const auto sq = get_square(rook_row, c);
+        set_bit(attacks, sq);
+        if (get_bit(blockers, sq)) break;
     }
     // RIGHT
     for (c = rook_col + 1; c <= 7; ++c){
-        const U64 sq_bitboard = (1ULL << get_square(rook_row, c));
-        attacks |= sq_bitboard;
-        if (blockers & sq_bitboard) break;
+        const auto sq = get_square(rook_row, c);
+        set_bit(attacks, sq);
+        if (get_bit(blockers, sq)) break;
+    }
+
+    return attacks;
+}
+
+// Generates rook attack according to blockers
+U64 generate_bishop_attacks(const U64 blockers, const int square) {
+    U64 attacks = 0;
+    int r, c;
+    const int b_r = get_row(square);
+    const int b_c = get_col(square);
+
+    // TOP-LEFT
+    for (r = b_r + 1, c = b_c-1; r <= 7 && c >= 0; ++r, --c) {
+        const auto sq = get_square(r, c);
+        set_bit(attacks, sq);
+        if (get_bit(blockers, sq)) break;
+    }
+    // TOP-RIGHT
+    for (r = b_r + 1, c = b_c+1; r <= 7 && c <= 7; ++r, ++c) {
+        const auto sq = get_square(r, c);
+        set_bit(attacks, sq);
+        if (get_bit(blockers, sq)) break;
+    }
+    // BOTTOM-LEFT
+    for (r = b_r - 1, c = b_c-1; r >= 0 && c >= 0; --r, --c) {
+        const auto sq = get_square(r, c);
+        set_bit(attacks, sq);
+        if (get_bit(blockers, sq)) break;
+    }
+    // BOTTOM-RIGHT
+    for (r = b_r - 1, c = b_c+1; r >= 0 && c <= 7; --r, ++c) {
+        const auto sq = get_square(r, c);
+        set_bit(attacks, sq);
+        if (get_bit(blockers, sq)) break;
     }
 
     return attacks;
@@ -84,12 +147,24 @@ U64 generate_rook_attacks(const U64 blockers, const int square) {
 void precompute_rook_attacks_table(const int square) {
     const U64 blockers = generate_rook_obstacle_mask(square);
     const int bit_count = count_bits(blockers);
-    const unsigned int combinations = (1 << bit_count); // Max value is 2^12=4096
+    const unsigned int combinations = (1 << bit_count); // Max value: 2^12=4096
 
     for (unsigned int comb_value = 0; comb_value < combinations; ++comb_value) {
         const U64 occupancy = set_occupancy(comb_value, bit_count, blockers);
         const U64 idx = _pext_u64(occupancy, blockers);
         rook_attacks[square][idx] = generate_rook_attacks(occupancy, square) ;
+    }
+}
+
+void precompute_bishop_attacks_table(const int square) {
+    const U64 blockers = generate_bishop_obstacle_mask(square);
+    const int bit_count = count_bits(blockers);
+    const unsigned int combinations = (1 << bit_count); // Max value: 2^9=512
+
+    for (unsigned int comb_value = 0; comb_value < combinations; ++comb_value) {
+        const U64 occupancy = set_occupancy(comb_value, bit_count, blockers);
+        const U64 idx = _pext_u64(occupancy, blockers);
+        bishop_attacks[square][idx] = generate_bishop_attacks(occupancy, square) ;
     }
 }
 
@@ -150,6 +225,7 @@ void precompute_attack_tables() {
         precompute_knight_attacks_table(sq);
         precompute_pawn_attacks_table(sq);
         precompute_rook_attacks_table(sq);
+        precompute_bishop_attacks_table(sq);
     }
 }
 

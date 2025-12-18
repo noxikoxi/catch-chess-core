@@ -7,6 +7,7 @@ extern U64 knight_attacks[64];
 extern U64 king_attacks[64];
 extern U64 pawn_attacks[2][64];
 extern U64 rook_attacks[64][4096];
+extern U64 bishop_attacks[64][512];
 
 void precompute_attack_tables();
 void print_bitboard(U64 bitboard);
