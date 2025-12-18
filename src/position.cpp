@@ -15,7 +15,7 @@ void Position::add_piece(COLOR color, PIECE_TYPE piece_type, SQUARE square) {
 void Position::print() const {
     auto piece_symbols = "PNBRQKpnbrqk";
     std::string board[64];
-    for (auto & ch : board) ch = ' ';
+    for (auto& ch : board) ch = ' ';
 
     for (int i = 0; i < 12; ++i) {
         auto piece_bitboard = piece_bitboards[i];

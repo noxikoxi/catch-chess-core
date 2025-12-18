@@ -9,14 +9,20 @@ build:windows --extra_execution_platforms=//:x64_windows-clang-cl
 build:windows --cxxopt=/std:c++latest
 build:windows --cxxopt=/W4 # /Wall
 build:windows --cxxopt=/O2
+# BMI2 and POPCNT windows support
+build:windows --cxxopt=/arch:AVX2
 
 # C++ flags for linux (GCC/Clang format)
 build:linux --cxxopt=-std=c++23
 build:linux --cxxopt=-Wall
 build:linux --cxxopt=-Wextra
 build:linux --cxxopt=-O2
+# BMI2 and POPCNT support
+build:linux --cxxopt=-mbmi2
+build:linux --cxxopt=-mpopcnt
 
 test --test_output=all
 
 # Clang for linux
 build:linux --repo_env=CC=clang
+

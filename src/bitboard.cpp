@@ -1,16 +1,116 @@
+#include <bitboard.h>
+#include <immintrin.h>
 #include <types.h>
 #include <utils.h>
 
 U64 knight_attacks[64];
 U64 king_attacks[64];
+U64 pawn_attacks[2][64];
+U64 rook_attacks[64][4096];
 
 constexpr U64 NOT_A_COL = 0xfefefefefefefefe;
 constexpr U64 NOT_H_COL = 0x7f7f7f7f7f7f7f7f;
 constexpr U64 NOT_GH_COL = 0x3f3f3f3f3f3f3f3f;
 constexpr U64 NOT_AB_COL = 0xfcfcfcfcfcfcfcfc;
 
-void generate_king_attacks(const int square, U64 bitboard) {
+// Generates possible obstacles for a specific square
+U64 generate_rook_obstacle_mask(const int square) {
+    U64 obstacles = 0;
+    int r, c;
+    const int rook_row = get_row(square);
+    const int rook_col = get_col(square);
+
+    // TOP
+    for (r = rook_row + 1; r <= 6; ++r) obstacles |= (1ULL << get_square(r, rook_col));
+    // BOTTOM
+    for (r = rook_row - 1; r >= 1; --r) obstacles |= (1ULL << get_square(r, rook_col));
+    // LEFT
+    for (c = rook_col - 1; c >= 1; --c) obstacles |= (1ULL << get_square(rook_row, c));
+    // RIGHT
+    for (c = rook_col + 1; c <= 6; ++c) obstacles |= (1ULL << get_square(rook_row, c));
+
+    return obstacles;
+}
+
+// Sets selected fields to 1 according to combination
+U64 set_occupancy(const unsigned int combination, const int bits_in_mask, U64 mask) {
+    U64 occupancy = 0;
+    for (int bit=0; bit < bits_in_mask; ++bit) {
+        const int lsb = get_lsb_index(mask);
+        unset_lsb(mask); // Required to find next lsb
+
+        if (combination & (1 << bit)) {
+            occupancy |= (1ULL << lsb);
+        }
+    }
+    return occupancy;
+}
+
+// Generates rook attack according to blockers
+U64 generate_rook_attacks(const U64 blockers, const int square) {
     U64 attacks = 0;
+    int r, c;
+    const int rook_row = get_row(square);
+    const int rook_col = get_col(square);
+
+    // TOP
+    for (r = rook_row + 1; r <= 7; ++r) {
+        const U64 sq_bitboard = (1ULL << get_square(r, rook_col));
+        attacks |= sq_bitboard;
+        if (blockers & sq_bitboard) break;
+    }
+    // BOTTOM
+    for (r = rook_row - 1; r >= 0; --r){
+        const U64 sq_bitboard = (1ULL << get_square(r, rook_col));
+        attacks |= sq_bitboard;
+        if (blockers & sq_bitboard) break;
+    }
+    // LEFT
+    for (c = rook_col - 1; c >= 0; --c){
+        const U64 sq_bitboard = (1ULL << get_square(rook_row, c));
+        attacks |= sq_bitboard;
+        if (blockers & sq_bitboard) break;
+    }
+    // RIGHT
+    for (c = rook_col + 1; c <= 7; ++c){
+        const U64 sq_bitboard = (1ULL << get_square(rook_row, c));
+        attacks |= sq_bitboard;
+        if (blockers & sq_bitboard) break;
+    }
+
+    return attacks;
+}
+
+void precompute_rook_attacks_table(const int square) {
+    const U64 blockers = generate_rook_obstacle_mask(square);
+    const int bit_count = count_bits(blockers);
+    const unsigned int combinations = (1 << bit_count); // Max value is 2^12=4096
+
+    for (unsigned int comb_value = 0; comb_value < combinations; ++comb_value) {
+        const U64 occupancy = set_occupancy(comb_value, bit_count, blockers);
+        const U64 idx = _pext_u64(occupancy, blockers);
+        rook_attacks[square][idx] = generate_rook_attacks(occupancy, square) ;
+    }
+}
+
+void precompute_pawn_attacks_table(const int square) {
+    U64 attacks_white = 0;
+    U64 attacks_black = 0;
+    const U64 bitboard = get_bitboard(square);
+
+    attacks_white |= (bitboard << 7) & NOT_H_COL;
+    attacks_white |= (bitboard << 9) & NOT_A_COL;
+
+    attacks_black |= (bitboard >> 7) & NOT_A_COL;
+    attacks_black |= (bitboard >> 9) & NOT_H_COL;
+
+    pawn_attacks[WHITE][square] = attacks_white;
+    pawn_attacks[BLACK][square] = attacks_black;
+}
+
+void precompute_king_attacks_table(const int square) {
+    U64 attacks = 0;
+    const U64 bitboard = get_bitboard(square);
 
     attacks |= (bitboard  << 8); // UP
     attacks |= (bitboard  >> 8); // DOWN
@@ -26,9 +126,9 @@ void generate_king_attacks(const int square, U64 bitboard) {
     king_attacks[square] = attacks;
 }
 
-void generate_knight_attacks(const int square, U64 bitboard) {
+void precompute_knight_attacks_table(const int square) {
     U64 attacks = 0;
-
+    const U64 bitboard = get_bitboard(square);
     // TOP
     attacks |= (bitboard  << 17) & NOT_A_COL; // 2 UP 1 RIGHT
     attacks |= (bitboard  << 15) & NOT_H_COL; // 2 UP 1 LEFT
@@ -44,12 +144,12 @@ void generate_knight_attacks(const int square, U64 bitboard) {
     knight_attacks[square] = attacks;
 }
 
-void generate_all_attack_tables() {
+void precompute_attack_tables() {
     for (int sq = 0; sq < 64; sq++) {
-        const U64 bitboard = (1ULL << sq);
-
-        generate_king_attacks(sq, bitboard);
-        generate_knight_attacks(sq, bitboard);
+        precompute_king_attacks_table(sq);
+        precompute_knight_attacks_table(sq);
+        precompute_pawn_attacks_table(sq);
+        precompute_rook_attacks_table(sq);
     }
 }
 
