@@ -16,55 +16,30 @@ namespace moves {
         }
     }
 
-    void generate_sliders_moves(const Board& board, MoveList& list, const COLOR color) {
-        U64 rooks = board.get_piece_bitboard(color,ROOK);
-        U64 bishops = board.get_piece_bitboard(color,BISHOP);
-        U64 queens = board.get_piece_bitboard(color,QUEEN);
+    template<PIECE_TYPE T>
+    void generate_piece_moves(const Board& board, MoveList& list, const COLOR color) {
+        U64 pieces = board.get_piece_bitboard(color, T);
         const U64 enemy_pieces = board.occupied_bitboards[color ^ 1];
+        const U64 own_pieces = board.occupied_bitboards[color];
+        const U64 all_pieces = board.occupied_bitboards[BOTH];
 
-        // ROOKS
-        while (rooks) {
-            const int from = get_lsb_index(rooks);
-            unset_lsb(rooks);
-            U64 attacks = get_rook_attacks(from, board.occupied_bitboards[BOTH]);
-            attacks &= ~board.occupied_bitboards[color];
-            process_attacks(attacks, enemy_pieces, from, list);
+        while (pieces) {
+            const int from = get_lsb_index(pieces);
+            unset_lsb(pieces);
+            U64 attacks = 0;
+            if constexpr (T == KNIGHT) {
+                attacks = knight_attacks[from];
+            } else if constexpr (T == KING) {
+                attacks = king_attacks[from];
+            } else if constexpr (T == ROOK) {
+                attacks = get_rook_attacks(from, all_pieces);
+            } else if constexpr (T == BISHOP) {
+                attacks = get_bishop_attacks(from, all_pieces);
+            } else if constexpr (T == QUEEN) {
+                attacks = get_queen_attacks(from, all_pieces);
+            }
+            process_attacks(attacks & ~own_pieces, enemy_pieces, from, list);
         }
-        // BISHOPS
-        while (bishops) {
-            const int from = get_lsb_index(bishops);
-            unset_lsb(bishops);
-            U64 attacks = get_bishop_attacks(from, board.occupied_bitboards[BOTH]);
-            attacks &= ~board.occupied_bitboards[color];
-            process_attacks(attacks, enemy_pieces, from, list);
-        }
-        // QUEENS
-        while (queens) {
-            const int from = get_lsb_index(queens);
-            unset_lsb(queens);
-            U64 attacks = get_queen_attacks(from, board.occupied_bitboards[BOTH]);
-            attacks &= ~board.occupied_bitboards[color];
-            process_attacks(attacks, enemy_pieces, from, list);
-        }
-    }
-
-    void generate_knight_moves(const Board& board, MoveList& list, const COLOR color) {
-        U64 knights = board.get_piece_bitboard(color, KNIGHT);
-        const U64 enemy_pieces = board.occupied_bitboards[color ^ 1];
-        while (knights) {
-            const int from = get_lsb_index(knights);
-            unset_lsb(knights);
-            const U64 attacks = knight_attacks[from] & ~board.occupied_bitboards[color];
-            process_attacks(attacks, enemy_pieces, from, list);
-        }
-    }
-
-    void generate_king_moves(const Board& board, MoveList& list, const COLOR color) {
-        const U64 king = board.get_piece_bitboard(color, KING);
-        const U64 enemy_pieces = board.occupied_bitboards[color ^ 1];
-        const int from = get_lsb_index(king);
-        const U64 attacks = king_attacks[from] & ~board.occupied_bitboards[color];
-        process_attacks(attacks, enemy_pieces, from, list);
     }
 
     void generate_moves(const Board& board, MoveList& list) {
@@ -72,9 +47,11 @@ namespace moves {
         const COLOR player = board.color_to_move;
 
         // generate_pawn_moves(board, list);
-        generate_knight_moves(board, list, player);
-        generate_sliders_moves(board, list, player);
-        generate_king_moves(board, list, player);
+        generate_piece_moves<KNIGHT>(board, list, player);
+        generate_piece_moves<QUEEN>(board, list, player);
+        generate_piece_moves<BISHOP>(board, list, player);
+        generate_piece_moves<ROOK>(board, list, player);
+        generate_piece_moves<KING>(board, list, player);
     }
 
     void MoveList::print() const {
