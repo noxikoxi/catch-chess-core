@@ -4,6 +4,11 @@
 #include <types.h>
 #include <immintrin.h>
 
+constexpr U64 NOT_A_COL = 0xfefefefefefefefe;
+constexpr U64 NOT_H_COL = 0x7f7f7f7f7f7f7f7f;
+constexpr U64 NOT_GH_COL = 0x3f3f3f3f3f3f3f3f;
+constexpr U64 NOT_AB_COL = 0xfcfcfcfcfcfcfcfc;
+
 extern U64 knight_attacks[64];
 extern U64 king_attacks[64];
 extern U64 pawn_attacks[2][64];
@@ -28,9 +33,18 @@ inline U64 get_queen_attacks(const int square, const U64 occupancy) {
     return get_rook_attacks(square, occupancy) | get_bishop_attacks(square, occupancy);
 }
 
-inline int get_row(const int square) { return square >> 3;} // square / 8
-inline int get_col(const int square) { return square & 7;} // square % 8
-inline int get_square(const int row, const int col) { return row * 8 + col;}
+inline U64 get_pawn_attacks(const U64 pawn_bitboard, const COLOR color) {
+    U64 attacks = 0;
+    if (color == WHITE) {
+        attacks |= (pawn_bitboard << 7) & NOT_H_COL;
+        attacks |= (pawn_bitboard << 9) & NOT_A_COL;
+    }else {
+        attacks |= (pawn_bitboard >> 7) & NOT_A_COL;
+        attacks |= (pawn_bitboard >> 9) & NOT_H_COL;
+    }
+    return attacks;
+}
+
 inline U64 get_bitboard(const int square) {return (1ULL << square);};
 
 inline void set_bit(U64& bitboard, const int square) {

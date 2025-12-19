@@ -11,10 +11,9 @@ alignas(64) U64 bishop_attacks[64][512];
 alignas(64) U64 rook_blockers_masks[64];
 alignas(64) U64 bishop_blockers_masks[64];
 
-constexpr U64 NOT_A_COL = 0xfefefefefefefefe;
-constexpr U64 NOT_H_COL = 0x7f7f7f7f7f7f7f7f;
-constexpr U64 NOT_GH_COL = 0x3f3f3f3f3f3f3f3f;
-constexpr U64 NOT_AB_COL = 0xfcfcfcfcfcfcfcfc;
+inline int get_row(const int square) { return square >> 3;} // square / 8
+inline int get_col(const int square) { return square & 7;} // square % 8
+inline int get_square(const int row, const int col) { return row * 8 + col;}
 
 // Generates possible blockers for a bishop on a specific square
 void generate_bishop_blockers_masks() {

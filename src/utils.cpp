@@ -2,8 +2,6 @@
 #include <iostream>
 #include <functional>
 
-#include "types.h"
-
 using namespace std;
 
 void render_board(const function<string(int)>& get_content) {

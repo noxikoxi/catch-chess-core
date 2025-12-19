@@ -19,7 +19,7 @@ enum SQUARE {
 };
 
 enum COLOR {
-    WHITE, BLACK
+    WHITE, BLACK, BOTH
 };
 
 enum PIECE_TYPE {
