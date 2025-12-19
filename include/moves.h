@@ -1,9 +1,9 @@
 #ifndef MOVES_H
 #define MOVES_H
 
-#include <types.h>
 #include <string>
-#include <board.h>
+#include "types.h"
+#include "board.h"
 
 namespace moves {
     using Move = uint16_t;
@@ -33,13 +33,14 @@ namespace moves {
     };
 
     struct MoveList {
-        Move moves[256]; // 256 * 2B = 512B, aligned by 64 for CPU
-        int moveCount = 0;
+        alignas(64) Move moves[256]; // 256 * 2B = 512B, aligned by 64 for CPU
+        int moves_count = 0;
 
-        void add(const Move m) { moves[moveCount++] = m; }
-        Move* begin() { return moves; }
-        Move* end() { return moves + moveCount; }
-        int size() const { return moveCount; }
+        void add(const Move m) { moves[moves_count++] = m; }
+        const Move* begin() const { return moves; }
+        const Move* end() const { return moves + moves_count; }
+        int size() const { return moves_count; }
+        void print() const;
     };
 
     inline Move create_move(const int from, const int to, const MoveFlag flag) {
@@ -50,9 +51,9 @@ namespace moves {
     inline int get_to(const Move move) { return (move >> 6) & 0x3F;}
     inline MoveFlag get_flag(const Move move) { return static_cast<MoveFlag>(move >> 12);}
 
-    void generate_moves(const Board& board);
+    void generate_moves(const Board& board, MoveList& list);
 
-    std::string to_string(Move move);
+    std::string to_string(Move move, bool uci=false);
 }
 
 #endif // MOVES_H

@@ -31,19 +31,19 @@ U64 Board::get_attacks_by_color(const COLOR color) const {
     U64 rooks = piece_bitboards[color_offset + ROOK];
     while (rooks) {
         const int sq = get_lsb_index(rooks);
-        attacks |= get_rook_attacks(sq, occupied_bitboards[2]);
+        attacks |= get_rook_attacks(sq, occupied_bitboards[BOTH]);
         unset_lsb(rooks);
     }
     U64 bishops = piece_bitboards[color_offset + BISHOP];
     while (bishops) {
         const int sq = get_lsb_index(bishops);
-        attacks |= get_bishop_attacks(sq, occupied_bitboards[2]);
+        attacks |= get_bishop_attacks(sq, occupied_bitboards[BOTH]);
         unset_lsb(bishops);
     }
     U64 queens = piece_bitboards[color_offset + QUEEN];
     while (queens) {
         const int sq = get_lsb_index(queens);
-        attacks |= get_queen_attacks(sq, occupied_bitboards[2]);
+        attacks |= get_queen_attacks(sq, occupied_bitboards[BOTH]);
         unset_lsb(queens);
     }
 
