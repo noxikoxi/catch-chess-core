@@ -9,8 +9,8 @@ class Board {
 public:
     // white, black, both
     U64 occupied_bitboards[3] = {};
-
     COLOR color_to_move = WHITE;
+    int en_passant_square = NO_SQ;
 
     void add_piece(COLOR color, PIECE_TYPE piece_type, SQUARE square);
     void print() const;

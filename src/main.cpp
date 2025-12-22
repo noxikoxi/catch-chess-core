@@ -1,6 +1,5 @@
 #include<board.h>
 #include<bitboard.h>
-#include <iostream>
 #include <moves.h>
 
 int main() {
@@ -13,8 +12,10 @@ int main() {
     b.add_piece(WHITE, KING, E1);
     b.add_piece(WHITE, ROOK, H1);
     b.add_piece(WHITE, QUEEN, H8);
+    b.add_piece(WHITE, PAWN, A7);
 
     b.add_piece(BLACK, QUEEN, D6);
+    b.add_piece(BLACK, PAWN, B8);
     b.add_piece(BLACK, PAWN, H4);
     b.add_piece(BLACK, PAWN, E8);
     b.add_piece(BLACK, KNIGHT, F1);

@@ -6,6 +6,14 @@ namespace moves {
     inline Move moveList[256];
     inline int moveCount = 0;
 
+    constexpr U64 ROW_3 = 0xff0000;
+    constexpr U64 ROW_6 = 0xff0000000000;
+
+    constexpr short PAWN_PUSH[2] = {8, -8};
+    constexpr short PAWN_LEFT_SQ[2] = {7, -9};
+    constexpr short PAWN_RIGHT_SQ[2] = {9, -7};
+    constexpr U64 PROMOTION_ROW[2] = {0xff000000000000, 0xff00};
+
     inline void process_attacks(U64 attacks, const U64 enemy_pieces, const int from, MoveList& list) {
         while (attacks) {
             const int to = get_lsb_index(attacks);
@@ -42,11 +50,94 @@ namespace moves {
         }
     }
 
+    void generate_pawn_moves(const Board& board, MoveList& list, const COLOR color) {
+        const U64 pawns = board.get_piece_bitboard(color, PAWN);
+        const U64 enemy_pieces = board.occupied_bitboards[color ^ 1];
+        const U64 empty = ~board.occupied_bitboards[BOTH];
+
+        const int Push = PAWN_PUSH[color];
+        const int Left = PAWN_LEFT_SQ[color];
+        const int Right = PAWN_RIGHT_SQ[color];
+        const U64 PromotionRow = PROMOTION_ROW[color];
+
+        U64 single_push = (color == WHITE) ? (pawns << 8) & empty : (pawns >> 8) & empty;
+        U64 double_push = (color == WHITE) ? ((single_push & ROW_3) << 8) & empty
+                                          : ((single_push & ROW_6) >> 8) & empty;
+
+        U64 pawns_left_sq;
+        U64 pawns_right_sq;
+        if (color == WHITE) {
+            pawns_left_sq= (pawns << 7) & NOT_H_COL;
+            pawns_right_sq = (pawns << 9) & NOT_A_COL;
+        } else {
+            pawns_left_sq = (pawns >> 9) & NOT_H_COL;
+            pawns_right_sq = (pawns >> 7) & NOT_A_COL;
+        }
+
+        // Single pushes
+        while (single_push) {
+            const int to = get_lsb_index(single_push);
+            if (const int from = to - Push; (1ULL << from) & PromotionRow) { // Promotions
+                list.add(create_move(from, to, PROMOTION_QUEEN));
+                list.add(create_move(from, to, PROMOTION_ROOK));
+                list.add(create_move(from, to, PROMOTION_BISHOP));
+                list.add(create_move(from, to, PROMOTION_KNIGHT));
+            } else {
+                list.add(create_move(from, to, QUIET));
+            }
+            unset_lsb(single_push);
+        }
+
+        // Double pushes
+        while (double_push) {
+            const int to = get_lsb_index(double_push);
+            list.add(create_move(to - 2 * Push, to, QUIET));
+            unset_lsb(double_push);
+        }
+
+        // Captures (Left & Right)
+        auto process_captures = [&](U64 targets, const int shift) {
+            while (targets) {
+                const int to = get_lsb_index(targets);
+                if (const int from = to - shift; (1ULL << from) & PromotionRow) {
+                    list.add(create_move(from, to, PC_QUEEN));
+                    list.add(create_move(from, to, PC_ROOK));
+                    list.add(create_move(from, to, PC_BISHOP));
+                    list.add(create_move(from, to, PC_KNIGHT));
+                } else {
+                    list.add(create_move(from, to, CAPTURE));
+                }
+                unset_lsb(targets);
+            }
+        };
+
+        process_captures(pawns_left_sq & enemy_pieces, Left);
+        process_captures(pawns_right_sq & enemy_pieces, Right);
+
+        // En-passant
+        if (board.en_passant_square != NO_SQ) {
+            const U64 target = 1ULL << board.en_passant_square;
+
+            U64 left_ep = pawns_left_sq & target;
+            U64 right_ep = pawns_right_sq & target;
+
+            while (left_ep) {
+                const int to = get_lsb_index(left_ep);
+                list.add(create_move(to - Left, to, EN_PASSANT));
+                unset_lsb(left_ep);
+            }
+            while (right_ep) {
+                const int to = get_lsb_index(right_ep);
+                list.add(create_move(to - Right, to, EN_PASSANT));
+                unset_lsb(right_ep);
+            }
+        }
+    }
+
     void generate_moves(const Board& board, MoveList& list) {
         moveCount = 0;
         const COLOR player = board.color_to_move;
-
-        // generate_pawn_moves(board, list);
+        generate_pawn_moves(board, list, player);
         generate_piece_moves<KNIGHT>(board, list, player);
         generate_piece_moves<QUEEN>(board, list, player);
         generate_piece_moves<BISHOP>(board, list, player);

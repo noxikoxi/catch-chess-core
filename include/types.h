@@ -4,6 +4,7 @@
 #include <cstdint>
 
 using U64 = uint64_t;
+constexpr int NO_SQ = 65;
 
 // Bitboard representation
 // (A1=0, B1=1, ..., H8=63) -> LSB: A1, MST: H8
