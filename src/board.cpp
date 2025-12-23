@@ -1,15 +1,143 @@
 #include <iostream>
 #include <iomanip>
-#include <utils.h>
-#include <board.h>
-#include <bitboard.h>
+#include <bitset>
+#include "utils.h"
+#include "board.h"
+#include "bitboard.h"
 
 using std::cout;
+
+static constexpr U8 castling_update[64] = {
+    // Row 1: a1=14 (1110), e1=12 (1100), h1=13 (1101)
+    14, 15, 15, 15, 12, 15, 15, 13,
+    15, 15, 15, 15, 15, 15, 15, 15,
+    15, 15, 15, 15, 15, 15, 15, 15,
+    15, 15, 15, 15, 15, 15, 15, 15,
+    15, 15, 15, 15, 15, 15, 15, 15,
+    15, 15, 15, 15, 15, 15, 15, 15,
+    15, 15, 15, 15, 15, 15, 15, 15,
+    // Row 8: a8=11 (1011), e8=3 (0011), h8=7 (0111)
+     11, 15, 15, 15,  3, 15, 15, 7
+};
 
 void Board::add_piece(const COLOR color, const PIECE_TYPE piece_type, const SQUARE square) {
     set_bit(piece_bitboards[color * 6 + piece_type], square);
     set_bit(occupied_bitboards[color], square);
-    set_bit(occupied_bitboards[2], square);
+    set_bit(occupied_bitboards[BOTH], square);
+    piece_board[square] = piece_type;
+}
+
+void Board::remove_piece(const COLOR color, const PIECE_TYPE piece_type, const SQUARE square) {
+    unset_bit(piece_bitboards[color * 6 + piece_type], square);
+    unset_bit(occupied_bitboards[color], square);
+    unset_bit(occupied_bitboards[BOTH], square);
+    piece_board[square] = NO_PIECE;
+}
+
+void Board::make_move(const moves::Move move) {
+    const auto from = moves::get_from(move);
+    const auto to = moves::get_to(move);
+    PIECE_TYPE moving_piece = piece_board[from];
+    const moves::MoveFlag flag = moves::get_flag(move);
+    const auto enemy_color = static_cast<COLOR>(color_to_move ^ 1);
+
+    StateInfo state{};
+    state.en_passant_square = en_passant_square;
+    state.possible_castling = possible_castling;
+    state.moves_without_capture = moves_without_capture;
+    state.captured_piece = ((flag == moves::CAPTURE) || (flag >= moves::PC_KNIGHT)) ? piece_board[to] : NO_PIECE;
+    if (flag == moves::EN_PASSANT) state.captured_piece = PAWN;
+    metadata_history.push_back(state);
+
+    if (moving_piece == PAWN || flag == moves::CAPTURE || (flag >= moves::PC_KNIGHT)) {
+        moves_without_capture = 0;
+    } else {
+        moves_without_capture++;
+    }
+
+    if ((flag == moves::CAPTURE) || (flag >= moves::PC_KNIGHT)) {
+        remove_piece(enemy_color, piece_board[to], to);
+    }else if (flag == moves::KING_CASTLE) {
+        if (color_to_move == WHITE) { remove_piece(WHITE, ROOK, H1); add_piece(WHITE, ROOK, F1); }
+        else { remove_piece(BLACK, ROOK, H8); add_piece(BLACK, ROOK, F8); }
+    }else if (flag == moves::QUEEN_CASTLE){
+        if (color_to_move == WHITE) { remove_piece(WHITE, ROOK, A1); add_piece(WHITE, ROOK, D1); }
+        else { remove_piece(BLACK, ROOK, A8); add_piece(BLACK, ROOK, D8); }
+    }else if (flag == moves::EN_PASSANT) {
+        int enemy_piece_sq = (color_to_move == WHITE) ? to - 8 : to + 8;
+        remove_piece(enemy_color, PAWN, static_cast<SQUARE>(enemy_piece_sq));
+        moves_without_capture = 0;
+    }
+
+    remove_piece(color_to_move, moving_piece, from);
+    if (flag >= moves::PROMOTION_KNIGHT) {
+        moving_piece = moves::get_promoted_piece(flag);
+    }
+    add_piece(color_to_move, moving_piece, to);
+
+    if (moving_piece == KING) {
+        king_sq[color_to_move] = to;
+    }
+
+    en_passant_square = NO_SQ;
+    if (moving_piece == PAWN && abs(to-from) == 16) {
+        en_passant_square = (color_to_move == WHITE) ? from + 8 : from - 8;
+    }
+    if (possible_castling) {
+        possible_castling &= castling_update[from];
+        possible_castling &= castling_update[to];
+    }
+
+    color_to_move = enemy_color;
+}
+
+void Board::undo_move(const moves::Move move) {
+    const StateInfo& last_state = metadata_history.back();
+    const auto enemy_color = color_to_move;
+    color_to_move = static_cast<COLOR>(color_to_move ^ 1);
+
+    const auto from = moves::get_from(move);
+    const auto to = moves::get_to(move);
+    const moves::MoveFlag flag = moves::get_flag(move);
+
+    if (flag == moves::KING_CASTLE) {
+        if (color_to_move == WHITE) { remove_piece(WHITE, ROOK, F1); add_piece(WHITE, ROOK, H1);}
+        else { remove_piece(BLACK, ROOK, F8); add_piece(BLACK, ROOK, H8);}
+    }else if (flag == moves::QUEEN_CASTLE) {
+        if (color_to_move == WHITE) { remove_piece(WHITE, ROOK, D1); add_piece(WHITE, ROOK, A1); }
+        else { remove_piece(BLACK, ROOK, D8); add_piece(BLACK, ROOK, A8); }
+    }
+
+    // Undo movement of main piece
+    const PIECE_TYPE piece_on_to = piece_board[to];
+
+    if (piece_on_to == KING) {
+        king_sq[color_to_move] = from;
+    }
+
+    if (flag >= moves::PROMOTION_KNIGHT) {
+        remove_piece(color_to_move, piece_on_to, to);
+        add_piece(color_to_move, PAWN, from);
+    } else {
+        // Standard quiet move
+        remove_piece(color_to_move, piece_on_to, to);
+        add_piece(color_to_move, piece_on_to, from);
+    }
+
+    // Undo captured piece
+    if (flag == moves::CAPTURE || flag >= moves::PC_KNIGHT) {
+        add_piece(enemy_color, last_state.captured_piece, to);
+    }
+    else if (flag == moves::EN_PASSANT) {
+        int enemy_piece_sq = (color_to_move == WHITE) ? to - 8 : to + 8;
+        add_piece(enemy_color, PAWN, static_cast<SQUARE>(enemy_piece_sq));
+    }
+
+    en_passant_square = last_state.en_passant_square;
+    possible_castling = last_state.possible_castling;
+    moves_without_capture = last_state.moves_without_capture;
+
+    metadata_history.pop_back();
 }
 
 U64 Board::get_attacks_by_color(const COLOR color) const {
@@ -50,8 +178,97 @@ U64 Board::get_attacks_by_color(const COLOR color) const {
     return attacks;
 }
 
+void Board::reset_position() {
+    en_passant_square = NO_SQ;
+    possible_castling = 0b1111;
+    moves_without_capture = 0;
+    color_to_move = WHITE;
+    metadata_history.clear();
+    king_sq[WHITE] = E1;
+    king_sq[BLACK] = E8;
+
+    for (auto& i : piece_board) i = NO_PIECE;
+    for (U64& piece_bitboard : piece_bitboards) piece_bitboard = 0ULL;
+    for (U64& occupied_bitboard : occupied_bitboards) occupied_bitboard = 0ULL;
+
+    // Pawns
+    for (int pos = 0; pos < 8; ++pos) add_piece(WHITE, PAWN, static_cast<SQUARE>(8 + pos));
+    for (int pos = 0; pos < 8; ++pos) add_piece(BLACK, PAWN, static_cast<SQUARE>(48 + pos));
+
+    // Rooks
+    add_piece(WHITE, ROOK, A1);
+    add_piece(WHITE, ROOK, H1);
+    add_piece(BLACK, ROOK, A8);
+    add_piece(BLACK, ROOK, H8);
+
+    // Knights
+    add_piece(WHITE, KNIGHT, B1);
+    add_piece(WHITE, KNIGHT, G1);
+    add_piece(BLACK, KNIGHT, B8);
+    add_piece(BLACK, KNIGHT, G8);
+
+    // Bishops
+    add_piece(WHITE, BISHOP, C1);
+    add_piece(WHITE, BISHOP, F1);
+    add_piece(BLACK, BISHOP, C8);
+    add_piece(BLACK, BISHOP, F8);
+
+    // Queens
+    add_piece(WHITE, QUEEN, D1);
+    add_piece(BLACK, QUEEN, D8);
+
+    // Kings
+    add_piece(WHITE, KING, E1);
+    add_piece(BLACK, KING, E8);
+}
+
 bool Board::is_square_attacked(const SQUARE square, const COLOR attacker) const {
     return (get_attacks_by_color(attacker) & get_bitboard(square));
+}
+
+bool Board::operator==(const Board& other) const {
+    for (int i = 0; i < 12; ++i) {
+        if (piece_bitboards[i] != other.piece_bitboards[i]) return false;
+    }
+    for (int i = 0; i < 64; ++i) {
+        if (piece_board[i] != other.piece_board[i]) return false;
+    }
+    for (int i = 0; i < 3; ++i) {
+        if (occupied_bitboards[i] != other.occupied_bitboards[i]) return false;
+    }
+    if (king_sq[WHITE] != other.king_sq[WHITE] || king_sq[BLACK] != other.king_sq[BLACK]) {
+        return false;
+    }
+    if (color_to_move != other.color_to_move) return false;
+    if (en_passant_square != other.en_passant_square) return false;
+    if (possible_castling != other.possible_castling) return false;
+    if (moves_without_capture != other.moves_without_capture) return false;
+
+    return true;
+}
+
+std::ostream& operator<<(std::ostream& os, const Board& board) {
+    os << "\n[SIDE: " << (board.color_to_move == WHITE ? "W" : "B")
+       << " | K_SQ: W" << board.king_sq[WHITE] << " B" << board.king_sq[BLACK]
+       << " | CASTLE: " << std::bitset<4>(board.possible_castling)
+       << " | EP: " << (board.en_passant_square == NO_SQ ? "-" : std::to_string(board.en_passant_square))
+       << " | HIST: " << board.metadata_history.size() << "]\n";
+
+    os << "PIECE BITBOARDS (0-5 White, 6-11 Black):\n";
+    os << "Idx | Value (HEX)        | Idx | Value (HEX)\n";
+    os << "----------------------------------------------\n";
+
+    for (int i = 0; i < 6; ++i) {
+        os << " " << i << "  | 0x" << std::setw(16) << std::setfill('0') << std::hex << board.piece_bitboards[i]
+           << " | " << (i + 6) << "  | 0x" << std::setw(16) << std::hex << std::setfill('0') << board.piece_bitboards[i + 6]
+           << std::dec << std::setfill(' ') << "\n";
+    }
+
+    os << "OCC | W: 0x" << std::hex << board.occupied_bitboards[WHITE]
+       << " | B: 0x" << board.occupied_bitboards[BLACK]
+       << " | ALL: 0x" << board.occupied_bitboards[BOTH] << std::dec << "\n";
+
+    return os;
 }
 
 void Board::print() const {

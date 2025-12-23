@@ -1,8 +1,8 @@
 #ifndef BITBOARD_H
 #define BITBOARD_H
 
-#include <types.h>
 #include <immintrin.h>
+#include "types.h"
 
 constexpr U64 NOT_A_COL = 0xfefefefefefefefe;
 constexpr U64 NOT_H_COL = 0x7f7f7f7f7f7f7f7f;

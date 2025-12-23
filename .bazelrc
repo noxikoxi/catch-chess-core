@@ -26,3 +26,7 @@ test --test_output=all
 # Clang for linux
 build:linux --repo_env=CC=clang
 
+# Config for perft tests
+test:perft --compilation_mode=opt
+test:perft --copt=-march=native
+

@@ -4,6 +4,7 @@
 #include <cstdint>
 
 using U64 = uint64_t;
+using U8 = uint8_t;
 constexpr int NO_SQ = 65;
 
 // Bitboard representation
@@ -24,7 +25,7 @@ enum COLOR {
 };
 
 enum PIECE_TYPE {
-    PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING
+    PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, NO_PIECE
 };
 
 #endif // TYPES_H

@@ -1,9 +1,21 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
 cc_test(
-    name = "perft_test",
+    name = "perft",
     srcs = ["perft.cpp"],
-    deps = ["//src:engine_core"],
+    deps = [
+        "//src:engine_core",
+        "@googletest//:gtest_main",
+        ],
+)
+
+cc_test(
+    name = "board_test",
+    srcs = ["board_test.cpp"],
+    deps = [
+        "//src:engine_core",
+        "@googletest//:gtest_main",
+    ],
 )
 
 cc_test(

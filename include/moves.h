@@ -3,7 +3,8 @@
 
 #include <string>
 #include "types.h"
-#include "board.h"
+
+class Board;
 
 namespace moves {
     using Move = uint16_t;
@@ -47,9 +48,16 @@ namespace moves {
         return (from & 0x3F) | ((to & 0x3F) << 6) | (flag << 12);
     }
 
-    inline int get_from(const Move move) { return move & 0x3F;}
-    inline int get_to(const Move move) { return (move >> 6) & 0x3F;}
+    inline SQUARE get_from(const Move move) { return static_cast<SQUARE>(move & 0x3F);}
+    inline SQUARE get_to(const Move move) { return static_cast<SQUARE>((move >> 6) & 0x3F);}
     inline MoveFlag get_flag(const Move move) { return static_cast<MoveFlag>(move >> 12);}
+    inline PIECE_TYPE get_promoted_piece(const int flag) {
+        if (flag >= PROMOTION_KNIGHT && flag <= PC_QUEEN) {
+            static constexpr PIECE_TYPE promo_map[] = { KNIGHT, BISHOP, ROOK, QUEEN };
+            return promo_map[(flag - PROMOTION_KNIGHT) % 4];
+        }
+        return NO_PIECE;
+    }
 
     void generate_moves(const Board& board, MoveList& list);
 

@@ -1,6 +1,6 @@
-#include <bitboard.h>
-#include <types.h>
-#include <utils.h>
+#include "bitboard.h"
+#include "types.h"
+#include "utils.h"
 
 alignas(64) U64 knight_attacks[64];
 alignas(64) U64 king_attacks[64];

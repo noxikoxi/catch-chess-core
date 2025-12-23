@@ -1,26 +1,57 @@
-#ifndef POSITION_H
-#define POSITION_H
+#ifndef BOARD_H
+#define BOARD_H
 
-#include <types.h>
+#include <vector>
+#include "moves.h"
+#include "types.h"
+
+struct StateInfo {
+    int en_passant_square;
+    PIECE_TYPE captured_piece;
+    U8 possible_castling;
+    U8 moves_without_capture;
+};
 
 class Board {
     // white -> first 6
     U64 piece_bitboards[12] = {};
+    // information what piece is on which square
+    PIECE_TYPE piece_board[64];
+    std::vector<StateInfo> metadata_history;
 public:
-    // white, black, both
     U64 occupied_bitboards[3] = {};
+    SQUARE king_sq[2] = {};
+
     COLOR color_to_move = WHITE;
     int en_passant_square = NO_SQ;
+    // stored in 4 smallest bits
+    // black king castle, queen castle, white king castle, queen castle,
+    U8 possible_castling = 0b1111;
+    U8 moves_without_capture = 0;
+
+
+    Board(){
+        for (int i = 0; i < 64; ++i) piece_board[i] = NO_PIECE;
+    }
+    void print() const;
+
+    // for tests and debugging
+    bool operator==(const Board& other) const;
+    friend std::ostream& operator<<(std::ostream& os, const Board& board);
 
     void add_piece(COLOR color, PIECE_TYPE piece_type, SQUARE square);
-    void print() const;
-    Board() = default;
+    void remove_piece(COLOR color, PIECE_TYPE piece_type, SQUARE square);
 
     U64 get_attacks_by_color(COLOR color) const;
     bool is_square_attacked(SQUARE square, COLOR attacker) const;
     U64 get_piece_bitboard(const COLOR color, const PIECE_TYPE piece) const {
         return piece_bitboards[color * 6 + piece];
     }
+    const PIECE_TYPE* get_piece_board() const { return piece_board; }
+
+    void make_move(moves::Move move);
+    void undo_move(moves::Move move);
+    void reset_position();
 };
 
-#endif // POSITION_H
+#endif // BOARD_H

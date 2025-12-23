@@ -1,6 +1,7 @@
 #include <iostream>
 #include "moves.h"
 #include "bitboard.h"
+#include "board.h"
 
 namespace moves {
     inline Move moveList[256];
@@ -134,12 +135,47 @@ namespace moves {
         }
     }
 
+    void generate_castling(const Board& board, MoveList& list, const COLOR color) {
+        if (not board.possible_castling) return;
+
+        const U64 occupied = board.occupied_bitboards[BOTH];
+
+        if (color == WHITE) {
+            // (White OO)
+            if (board.possible_castling & 2) {
+                if (!(occupied & 0x60ULL) && !board.is_square_attacked(E1, BLACK) && !board.is_square_attacked(F1, BLACK)) {
+                    list.add(create_move(E1, G1, KING_CASTLE));
+                }
+            }
+            // (White OOO)
+            if (board.possible_castling & 1) {
+                if (!(occupied & 0xEULL) && !board.is_square_attacked(D1, BLACK) && !board.is_square_attacked(C1, BLACK)) {
+                    list.add(create_move(E1, C1, QUEEN_CASTLE));
+                }
+            }
+        } else {
+            // (Black OO)
+            if (board.possible_castling & 8) {
+                if (!(occupied & 0x6000000000000000ULL) && !board.is_square_attacked(F8, WHITE) && !board.is_square_attacked(G8, WHITE)) {
+                    list.add(create_move(E8, G8, KING_CASTLE));
+                }
+            }
+            // (Black OOO)
+            if (board.possible_castling & 4) {
+                if (!(occupied & 0xE00000000000000ULL) && !board.is_square_attacked(C8, WHITE) && !board.is_square_attacked(D8, WHITE)) {
+                    list.add(create_move(E8, C8, moves::QUEEN_CASTLE));
+                }
+            }
+        }
+    }
+
     void generate_moves(const Board& board, MoveList& list) {
-        moveCount = 0;
+        list.moves_count = 0;
         const COLOR player = board.color_to_move;
         generate_pawn_moves(board, list, player);
         generate_piece_moves<KNIGHT>(board, list, player);
         generate_piece_moves<QUEEN>(board, list, player);
+        generate_castling(board, list, player);
         generate_piece_moves<BISHOP>(board, list, player);
         generate_piece_moves<ROOK>(board, list, player);
         generate_piece_moves<KING>(board, list, player);

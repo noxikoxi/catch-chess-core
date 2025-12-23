@@ -1,6 +1,7 @@
-#include<board.h>
-#include<bitboard.h>
-#include <moves.h>
+#include <iostream>
+#include "board.h"
+#include "bitboard.h"
+#include "moves.h"
 
 int main() {
     Board b;
@@ -23,9 +24,6 @@ int main() {
     b.print();
 
     moves::generate_moves(b, list);
-
-    list.print();
-
 
     return 0;
 }
