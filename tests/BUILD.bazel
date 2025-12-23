@@ -3,6 +3,8 @@ load("@rules_cc//cc:defs.bzl", "cc_test")
 cc_test(
     name = "perft",
     srcs = ["perft.cpp"],
+    size = "large",
+    timeout = "long",
     deps = [
         "//src:engine_core",
         "@googletest//:gtest_main",

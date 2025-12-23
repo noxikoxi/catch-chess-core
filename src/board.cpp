@@ -47,7 +47,7 @@ void Board::make_move(const moves::Move move) {
     state.moves_without_capture = moves_without_capture;
     state.captured_piece = ((flag == moves::CAPTURE) || (flag >= moves::PC_KNIGHT)) ? piece_board[to] : NO_PIECE;
     if (flag == moves::EN_PASSANT) state.captured_piece = PAWN;
-    metadata_history.push_back(state);
+    history.push_back(state);
 
     if (moving_piece == PAWN || flag == moves::CAPTURE || (flag >= moves::PC_KNIGHT)) {
         moves_without_capture = 0;
@@ -92,7 +92,7 @@ void Board::make_move(const moves::Move move) {
 }
 
 void Board::undo_move(const moves::Move move) {
-    const StateInfo& last_state = metadata_history.back();
+    const StateInfo& last_state = history.back();
     const auto enemy_color = color_to_move;
     color_to_move = static_cast<COLOR>(color_to_move ^ 1);
 
@@ -137,7 +137,7 @@ void Board::undo_move(const moves::Move move) {
     possible_castling = last_state.possible_castling;
     moves_without_capture = last_state.moves_without_capture;
 
-    metadata_history.pop_back();
+    history.pop_back();
 }
 
 U64 Board::get_attacks_by_color(const COLOR color) const {
@@ -178,18 +178,87 @@ U64 Board::get_attacks_by_color(const COLOR color) const {
     return attacks;
 }
 
-void Board::reset_position() {
+void Board::clear_position() {
     en_passant_square = NO_SQ;
     possible_castling = 0b1111;
     moves_without_capture = 0;
     color_to_move = WHITE;
-    metadata_history.clear();
+    history.clear();
     king_sq[WHITE] = E1;
     king_sq[BLACK] = E8;
 
     for (auto& i : piece_board) i = NO_PIECE;
     for (U64& piece_bitboard : piece_bitboards) piece_bitboard = 0ULL;
     for (U64& occupied_bitboard : occupied_bitboards) occupied_bitboard = 0ULL;
+}
+
+void add_piece_from_char(Board& b, const char c, const SQUARE sq) {
+    const COLOR color = isupper(c) ? WHITE : BLACK;
+    PIECE_TYPE type;
+
+    switch (tolower(c)) {
+        case 'p': type = PAWN; break;
+        case 'n': type = KNIGHT; break;
+        case 'b': type = BISHOP; break;
+        case 'r': type = ROOK; break;
+        case 'q': type = QUEEN; break;
+        case 'k': type = KING; break;
+        default: return;
+    }
+
+    b.add_piece(color, type, sq);
+    if (type == KING) b.king_sq[color] = sq;
+}
+
+void Board::load_fen_position(const std::string fen) {
+    clear_position();
+
+    std::stringstream ss(fen);
+    std::string piece_placement, color, castling, en_passant;
+
+    // Split by space
+    ss >> piece_placement >> color >> castling >> en_passant;
+
+    int row = 7;
+    int col = 0;
+
+    for (const char c : piece_placement) {
+        if (c == '/') {
+            --row;
+            col = 0;
+        }else if (isdigit(c)) {
+            col += (c - '0');
+        }else {
+            const auto sq = static_cast<SQUARE>(row * 8 + col);
+            add_piece_from_char(*this, c, sq);
+            ++col;
+        }
+    }
+
+    color_to_move = (color == "w") ? WHITE : BLACK;
+
+    possible_castling = 0;
+    if (castling != "-") {
+        for (const char c : castling) {
+            if (c == 'K') possible_castling |= 0b0010; // White King
+            if (c == 'Q') possible_castling |= 0b0001; // White Queen
+            if (c == 'k') possible_castling |= 0b1000; // Black King
+            if (c == 'q') possible_castling |= 0b0100; // Black Queen
+        }
+    }
+
+    // En Passant
+    if (en_passant != "-") {
+        const int c = en_passant[0] - 'a';
+        const int r = en_passant[1] - '1';
+        en_passant_square = r * 8 + c;
+    } else {
+        en_passant_square = NO_SQ;
+    }
+}
+
+void Board::reset_position() {
+    clear_position();
 
     // Pawns
     for (int pos = 0; pos < 8; ++pos) add_piece(WHITE, PAWN, static_cast<SQUARE>(8 + pos));
@@ -252,7 +321,7 @@ std::ostream& operator<<(std::ostream& os, const Board& board) {
        << " | K_SQ: W" << board.king_sq[WHITE] << " B" << board.king_sq[BLACK]
        << " | CASTLE: " << std::bitset<4>(board.possible_castling)
        << " | EP: " << (board.en_passant_square == NO_SQ ? "-" : std::to_string(board.en_passant_square))
-       << " | HIST: " << board.metadata_history.size() << "]\n";
+       << " | HIST: " << board.history.size() << "]\n";
 
     os << "PIECE BITBOARDS (0-5 White, 6-11 Black):\n";
     os << "Idx | Value (HEX)        | Idx | Value (HEX)\n";
