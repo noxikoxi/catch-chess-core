@@ -151,10 +151,8 @@ namespace moves {
 
             // (White OOO)
             if (board.possible_castling & 0b0001) {
-                if (board.possible_castling & 0b0001) {
-                    if (!(occupied & 0xEULL) && !board.is_square_attacked(D1, BLACK) && !board.is_square_attacked(C1, BLACK)) {
-                        list.add(create_move(E1, C1, QUEEN_CASTLE));
-                    }
+                if (!(occupied & 0xEULL) && !board.is_square_attacked(D1, BLACK) && !board.is_square_attacked(C1, BLACK)) {
+                    list.add(create_move(E1, C1, QUEEN_CASTLE));
                 }
             }
         } else {
@@ -184,6 +182,26 @@ namespace moves {
         generate_piece_moves<BISHOP>(board, list, player);
         generate_piece_moves<ROOK>(board, list, player);
         generate_piece_moves<KING>(board, list, player);
+    }
+
+    void generate_legal_moves(Board& board, MoveList& list) {
+        generate_moves(board, list);
+
+        int write_idx = 0;
+        const auto enemy_color = static_cast<COLOR>(board.color_to_move ^ 1);
+        const auto color = board.color_to_move;
+
+        // Iterate through each move and remove if king is in check
+        for (int read_idx = 0; read_idx < list.size(); ++read_idx) {
+            const Move m = list.moves[read_idx];
+
+            board.make_move(m);
+            if (!board.is_square_attacked(board.king_sq[color], enemy_color)) {
+                list.moves[write_idx++] = m;
+            }
+            board.undo_move(m);
+        }
+        list.moves_count = write_idx;
     }
 
     void MoveList::print() const {

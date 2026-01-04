@@ -19,7 +19,6 @@ namespace moves {
     enum MoveFlag : Move {
         QUIET,
         CAPTURE,
-        DOUBLE_PUSH,
         KING_CASTLE,
         QUEEN_CASTLE,
         EN_PASSANT,
@@ -59,7 +58,9 @@ namespace moves {
         return NO_PIECE;
     }
 
+    // Generates pseudo-legal moves (king may be attacked after those moves)
     void generate_moves(const Board& board, MoveList& list);
+    void generate_legal_moves(Board& board, MoveList& list);
 
     std::string to_string(Move move, bool uci=false);
 }

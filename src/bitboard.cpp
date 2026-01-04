@@ -113,7 +113,7 @@ U64 generate_rook_attacks(const U64 blockers, const int square) {
     return attacks;
 }
 
-// Generates rook attack according to blockers
+// Generates bishop attack according to blockers
 U64 generate_bishop_attacks(const U64 blockers, const int square) {
     U64 attacks = 0;
     int r, c;
