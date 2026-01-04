@@ -4,6 +4,8 @@
 #include "utils.h"
 #include "board.h"
 #include "bitboard.h"
+#include "search.h"
+#include "transposition_table.h"
 
 using std::cout;
 
@@ -25,6 +27,8 @@ void Board::add_piece(const COLOR color, const PIECE_TYPE piece_type, const SQUA
     set_bit(occupied_bitboards[color], square);
     set_bit(occupied_bitboards[BOTH], square);
     piece_board[square] = piece_type;
+
+    board_hash ^= zobrist::piece_keys[square][zobrist::get_piece_idx(piece_type, color)];
 }
 
 void Board::remove_piece(const COLOR color, const PIECE_TYPE piece_type, const SQUARE square) {
@@ -32,6 +36,8 @@ void Board::remove_piece(const COLOR color, const PIECE_TYPE piece_type, const S
     unset_bit(occupied_bitboards[color], square);
     unset_bit(occupied_bitboards[BOTH], square);
     piece_board[square] = NO_PIECE;
+
+    board_hash ^= zobrist::piece_keys[square][zobrist::get_piece_idx(piece_type, color)];
 }
 
 void Board::make_move(const moves::Move move) {
@@ -40,6 +46,12 @@ void Board::make_move(const moves::Move move) {
     PIECE_TYPE moving_piece = piece_board[from];
     const moves::MoveFlag flag = moves::get_flag(move);
     const auto enemy_color = static_cast<COLOR>(color_to_move ^ 1);
+
+    // take current hash values from en passant and castling
+    board_hash ^= zobrist::castle_keys[possible_castling];
+    if (en_passant_square != NO_SQ) {
+        board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
+    }
 
     StateInfo state{};
     state.en_passant_square = en_passant_square;
@@ -88,7 +100,14 @@ void Board::make_move(const moves::Move move) {
         possible_castling &= castling_update[to];
     }
 
+    // update hash with new castling rights and en passant
+    board_hash ^= zobrist::castle_keys[possible_castling];
+    if (en_passant_square != NO_SQ) {
+        board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
+    }
+
     color_to_move = enemy_color;
+    board_hash ^= zobrist::color_key;
 }
 
 void Board::undo_move(const moves::Move move) {
@@ -99,6 +118,12 @@ void Board::undo_move(const moves::Move move) {
     const auto from = moves::get_from(move);
     const auto to = moves::get_to(move);
     const moves::MoveFlag flag = moves::get_flag(move);
+
+    // take current hash values from en passant and castling
+    board_hash ^= zobrist::castle_keys[possible_castling];
+    if (en_passant_square != NO_SQ) {
+        board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
+    }
 
     if (flag == moves::KING_CASTLE) {
         if (color_to_move == WHITE) { remove_piece(WHITE, ROOK, F1); add_piece(WHITE, ROOK, H1);}
@@ -136,6 +161,15 @@ void Board::undo_move(const moves::Move move) {
     en_passant_square = last_state.en_passant_square;
     possible_castling = last_state.possible_castling;
     moves_without_capture = last_state.moves_without_capture;
+
+    // update hash with new castling rights and en passant
+    board_hash ^= zobrist::castle_keys[possible_castling];
+    if (en_passant_square != NO_SQ) {
+        board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
+    }
+
+    // color hash
+    board_hash ^= zobrist::color_key;
 
     history.pop_back();
 }
@@ -190,6 +224,8 @@ void Board::clear_position() {
     for (auto& i : piece_board) i = NO_PIECE;
     for (U64& piece_bitboard : piece_bitboards) piece_bitboard = 0ULL;
     for (U64& occupied_bitboard : occupied_bitboards) occupied_bitboard = 0ULL;
+
+    generate_hash();
 }
 
 void add_piece_from_char(Board& b, const char c, const SQUARE sq) {
@@ -255,6 +291,8 @@ void Board::load_fen_position(const std::string fen) {
     } else {
         en_passant_square = NO_SQ;
     }
+
+    generate_hash();
 }
 
 void Board::reset_position() {
@@ -289,6 +327,9 @@ void Board::reset_position() {
     // Kings
     add_piece(WHITE, KING, E1);
     add_piece(BLACK, KING, E8);
+
+    // Calculate hash
+    generate_hash();
 }
 
 bool Board::is_square_attacked(const SQUARE square, const COLOR attacker) const {
@@ -338,6 +379,31 @@ std::ostream& operator<<(std::ostream& os, const Board& board) {
        << " | ALL: 0x" << board.occupied_bitboards[BOTH] << std::dec << "\n";
 
     return os;
+}
+
+void Board::generate_hash() {
+    board_hash = 0;
+    // Piece hash
+    for (int sq = 0; sq < 64; ++sq) {
+        const auto piece = piece_board[sq];
+        if (piece != NO_PIECE) {
+            COLOR c = WHITE;
+            if (get_bit(occupied_bitboards[BLACK], sq)) {
+                c = BLACK;
+            }
+            board_hash ^= zobrist::piece_keys[sq][zobrist::get_piece_idx(piece, c)];
+        }
+    }
+    // Side to move
+    if (color_to_move == BLACK) {
+        board_hash ^= zobrist::color_key;
+    }
+    // Castling
+    board_hash ^= zobrist::castle_keys[possible_castling];
+    // En Passant
+    if (en_passant_square != NO_SQ) {
+        board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
+    }
 }
 
 void Board::print() const {

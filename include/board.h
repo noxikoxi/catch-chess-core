@@ -18,6 +18,7 @@ class Board {
     // information what piece is on which square
     PIECE_TYPE piece_board[64];
     std::vector<StateInfo> history;
+    U64 board_hash = 0ULL;
 public:
     U64 occupied_bitboards[3] = {};
     SQUARE king_sq[2] = {};
@@ -53,7 +54,11 @@ public:
     void undo_move(moves::Move move);
     void reset_position();
     void clear_position();
-    void load_fen_position(const std::string fen);
+    void load_fen_position(std::string fen);
+
+    U64 hash() const {return board_hash;}
+    void generate_hash();
+
 };
 
 #endif // BOARD_H

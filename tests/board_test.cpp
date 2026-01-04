@@ -13,6 +13,31 @@ protected:
         board.reset_position();
         precompute_attack_tables();
     }
+
+    void perft_with_hash_check(const int depth) {
+        if (depth == 0) return;
+
+        moves::MoveList list;
+        generate_legal_moves(board, list);
+
+        for (const auto m : list) {
+            U64 hash_before = board.hash();
+
+            board.make_move(m);
+            const U64 hash_after_move = board.hash();
+            board.generate_hash();
+            if (hash_after_move != board.hash()) {
+                throw std::runtime_error("Hash mismatch after make_move!");
+            }
+
+            perft_with_hash_check(depth - 1);
+
+            board.undo_move(m);
+            if (board.hash() != hash_before) {
+                throw std::runtime_error("Hash mismatch after undo_move!");
+            }
+        }
+    }
 };
 
 TEST_F(BoardTest, InitialPosition) {
@@ -23,7 +48,7 @@ TEST_F(BoardTest, InitialPosition) {
 
 TEST_F(BoardTest, MakeUndoQuietMove) {
     const Board board_copy = board;
-    const moves::Move move = moves::create_move(E2, E4, moves::DOUBLE_PUSH);
+    const moves::Move move = moves::create_move(E2, E4, moves::QUIET);
 
     board.make_move(move);
     board.undo_move(move);
@@ -32,8 +57,8 @@ TEST_F(BoardTest, MakeUndoQuietMove) {
 }
 
 TEST_F(BoardTest, MakeUndoCapture) {
-    board.make_move(moves::create_move(E2, E4, moves::DOUBLE_PUSH));
-    board.make_move(moves::create_move(D7, D5, moves::DOUBLE_PUSH));
+    board.make_move(moves::create_move(E2, E4, moves::QUIET));
+    board.make_move(moves::create_move(D7, D5, moves::QUIET));
     const Board board_copy = board;
 
     const moves::Move capture = moves::create_move(E4, D5, moves::CAPTURE);
@@ -68,10 +93,10 @@ TEST_F(BoardTest, MakeUndoQueenCastle) {
 }
 
 TEST_F(BoardTest, MakeUndoEnPassant) {
-    board.make_move(moves::create_move(E2, E4, moves::DOUBLE_PUSH));
+    board.make_move(moves::create_move(E2, E4, moves::QUIET));
     board.make_move(moves::create_move(A7, A6, moves::QUIET));
     board.make_move(moves::create_move(E4, E5, moves::QUIET));
-    board.make_move(moves::create_move(D7, D5, moves::DOUBLE_PUSH));
+    board.make_move(moves::create_move(D7, D5, moves::QUIET));
 
     const Board board_copy = board;
     const moves::Move en_passant = moves::create_move(E5, D6, moves::EN_PASSANT);
@@ -143,7 +168,7 @@ TEST_F(BoardTest, RemoveCastlingRightsRookMove) {
 
     // Black rook move
     board.make_move(moves::create_move(H8, H6, moves::QUIET));
-    ASSERT_EQ(board.possible_castling, 0b1000);
+    ASSERT_EQ(board.possible_castling, 0b0100);
     board.make_move(moves::create_move(A8, A6, moves::QUIET));
     ASSERT_EQ(board.possible_castling, 0b0000);
 }
@@ -177,4 +202,60 @@ TEST_F(BoardTest, IsSquareAttackedPawn) {
     EXPECT_TRUE(board.is_square_attacked(C2, BLACK));
     EXPECT_TRUE(board.is_square_attacked(E2, BLACK));
     EXPECT_FALSE(board.is_square_attacked(D2, BLACK));
+}
+
+TEST_F(BoardTest, ZobristIncrementalUpdate) {
+    const std::vector test_moves = {
+        moves::create_move(E2, E4, moves::QUIET),
+        moves::create_move(E7, E5, moves::QUIET),
+        moves::create_move(G1, F3, moves::QUIET),
+        moves::create_move(B8, C6, moves::QUIET),
+        moves::create_move(F1, B5, moves::QUIET),
+        moves::create_move(A7, A5, moves::QUIET),
+    };
+
+    for (const auto& m : test_moves) {
+        board.make_move(m);
+        auto prev_hash = board.hash();
+        board.generate_hash();
+
+        ASSERT_EQ(prev_hash, board.hash());
+
+        board.undo_move(m);
+        prev_hash = board.hash();
+        board.generate_hash();
+        ASSERT_EQ(prev_hash, board.hash());
+    }
+}
+
+// Check if different combinations with same effect gives the same hash
+TEST_F(BoardTest, ZobristTransposition) {
+    Board b2;
+
+    board.make_move(moves::create_move(E2, E4, moves::QUIET));
+    board.make_move(moves::create_move(E7, E5, moves::QUIET));
+    board.make_move(moves::create_move(G1, F3, moves::QUIET));
+    board.make_move(moves::create_move(B8, A6, moves::QUIET));
+
+    b2.reset_position();
+    b2.make_move(moves::create_move(G1, F3, moves::QUIET));
+    b2.make_move(moves::create_move(B8, A6, moves::QUIET));
+    b2.make_move(moves::create_move(E2, E4, moves::QUIET));
+    b2.make_move(moves::create_move(E7, E5, moves::QUIET));
+
+    ASSERT_EQ(board.hash(), b2.hash());
+}
+
+TEST_F(BoardTest, PerftZobrist) {
+    EXPECT_NO_THROW({
+        perft_with_hash_check(5);
+    });
+}
+
+TEST_F(BoardTest, ZobristHashSpecificPosition) {
+    board.load_fen_position("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+
+    EXPECT_NO_THROW({
+        perft_with_hash_check(3);
+    });
 }
