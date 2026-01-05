@@ -384,10 +384,7 @@ void Board::generate_hash() {
     for (int sq = 0; sq < 64; ++sq) {
         const auto piece = piece_board[sq];
         if (piece != NO_PIECE) {
-            COLOR c = WHITE;
-            if (get_bit(occupied_bitboards[BLACK], sq)) {
-                c = BLACK;
-            }
+            const COLOR c = get_color_at_sq(static_cast<SQUARE>(sq));
             board_hash ^= zobrist::piece_keys[sq][zobrist::get_piece_idx(piece, c)];
         }
     }

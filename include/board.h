@@ -65,6 +65,12 @@ public:
     U64 hash() const {return board_hash;}
     void generate_hash();
 
+    COLOR get_color_at_sq(const SQUARE sq) const {
+        if (get_bit(occupied_bitboards[BLACK], sq)) {
+            return BLACK;
+        }
+        return WHITE;
+    }
 };
 
 #endif // BOARD_H

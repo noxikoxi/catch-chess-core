@@ -2,7 +2,7 @@
 #define EVALUATION_H
 #include "board.h"
 
-constexpr int PIECE_VALUES[6] = {1, 3, 3, 5, 9, 0};
+constexpr int PIECE_VALUES[6] = {100, 300, 320, 500, 900, 0};
 
 int evaluate_board(const Board &b);
 
