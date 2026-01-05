@@ -3,9 +3,6 @@
 #include <bitset>
 #include "utils.h"
 #include "board.h"
-#include "bitboard.h"
-#include "search.h"
-#include "transposition_table.h"
 
 using std::cout;
 

@@ -11,7 +11,6 @@ protected:
     Board board;
     void SetUp() override {
         board.reset_position();
-        precompute_attack_tables();
     }
 
     void perft_with_hash_check(const int depth) {

@@ -2,7 +2,10 @@
 #define BOARD_H
 
 #include <vector>
+
+#include "bitboard.h"
 #include "moves.h"
+#include "transposition_table.h"
 #include "types.h"
 
 struct StateInfo {
@@ -33,6 +36,9 @@ public:
 
     Board(){
         for (int i = 0; i < 64; ++i) piece_board[i] = NO_PIECE;
+        precompute_attack_tables();
+        zobrist::init();
+        tt::table.clear();
     }
     void print() const;
 

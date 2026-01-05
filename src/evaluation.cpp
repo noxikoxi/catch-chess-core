@@ -1,8 +1,6 @@
 #include "evaluation.h"
 #include "bitboard.h"
 
-constexpr int PIECE_VALUES[6] = {1, 3, 3, 5, 9, 0};
-
 int evaluate_board(const Board &b) {
     int white_material = 0;
     int black_material = 0;

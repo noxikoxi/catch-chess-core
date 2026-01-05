@@ -10,9 +10,6 @@ protected:
     Board board;
     void SetUp() override {
         board.reset_position();
-        precompute_attack_tables();
-        zobrist::init();
-        tt::table.clear();
     }
 };
 
