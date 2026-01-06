@@ -46,6 +46,8 @@ namespace moves {
     inline Move create_move(const int from, const int to, const MoveFlag flag) {
         return (from & 0x3F) | ((to & 0x3F) << 6) | (flag << 12);
     }
+    Move parse_string_to_move(Board &b, const std::string& move_str);
+
 
     inline SQUARE get_from(const Move move) { return static_cast<SQUARE>(move & 0x3F);}
     inline SQUARE get_to(const Move move) { return static_cast<SQUARE>((move >> 6) & 0x3F);}

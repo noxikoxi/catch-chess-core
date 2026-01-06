@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
 #include "board.h"
-#include "bitboard.h"
 #include "moves.h"
 #include "search.h"
-#include "transposition_table.h"
+
+using namespace search;
 
 class PlayTest : public ::testing::Test {
 protected:

@@ -3,6 +3,8 @@
 
 namespace config {
     inline bool verbose = true;
+    inline std::string author = "Tomasz Cach";
+    inline std::string name = "Chess Engine";
 }
 
 #endif // CONFIG_H

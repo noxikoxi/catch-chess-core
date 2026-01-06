@@ -204,6 +204,17 @@ namespace moves {
         list.moves_count = write_idx;
     }
 
+    Move parse_string_to_move(Board &b, const std::string& move_str) {
+        MoveList list;
+        generate_legal_moves(b, list);
+
+        for (auto &m : list) {
+            if (to_string(m, true) == move_str) return m;
+        }
+
+        return 0; // Illegal move
+    }
+
     void MoveList::print() const {
         std::cout << "Moves: [" << moves_count <<  "] (";
         bool first = true;

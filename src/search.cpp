@@ -1,5 +1,6 @@
 #include <iostream>
 #include "search.h"
+#include <cstring>
 #include "evaluation.h"
 #include "moves.h"
 #include "transposition_table.h"
@@ -14,180 +15,206 @@ namespace search {
     U64 nodes = 0;
     long time_limit_ms = 2000;
     moves::Move killer_moves[MAX_PLY][2];
-    moves::Move history[2][64][64]; // color, from, to
-}
+    U64 history[2][64][64]; // color, from, to
 
-inline int score_to_tt(const int score, const int ply) {
-    if (score > MATE_THRESHOLD)  return score + ply;
-    if (score < -MATE_THRESHOLD) return score - ply;
-    return score;
-}
 
-inline int score_from_tt(const int score, const int ply) {
-    if (score > MATE_THRESHOLD)  return score - ply;
-    if (score < -MATE_THRESHOLD) return score + ply;
-    return score;
-}
-
-void check_time() {
-    if ((search::nodes & 2047) == 0) {
-        const auto current_time = std::chrono::steady_clock::now();
-        const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(current_time - search::start_time).count();
-        if (diff >= search::time_limit_ms) {
-            search::stop_search = true;
-        }
-    }
-}
-
-// Moves Ordering
-int get_move_score(const moves::Move move, const moves::Move tt_move, const int ply, const Board& b) {
-    if (move == tt_move) return 1000000;
-
-    int score = 0;
-    const auto flag = moves::get_flag(move);
-    const auto from = moves::get_from(move);
-    const auto to = moves::get_to(move);
-
-    const bool is_capture = (flag == moves::CAPTURE || flag == moves::EN_PASSANT);
-
-    // Promotions are good
-    if (flag >= moves::PROMOTION_KNIGHT) {
-        const int promo_bonus = (flag == moves::PROMOTION_QUEEN) ? 9000 : 3000;
-        return 80000 + promo_bonus;
+    void clear_history() {
+        std::memset(history, 0, sizeof(history));
     }
 
-    // MVV-LVA (most valuable victim - least valuable attacker
-    if (is_capture) {
-        const PIECE_TYPE attacker = b.get_piece_board()[from];
-        const PIECE_TYPE victim = b.get_piece_board()[to];
-
-        // x10 so eg. P x Q > Q x Q
-        score = 10000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
+    inline int score_to_tt(const int score, const int ply) {
+        if (score > MATE_THRESHOLD)  return score + ply;
+        if (score < -MATE_THRESHOLD) return score - ply;
         return score;
     }
-    // Killer moves
-    if (move == search::killer_moves[ply][0]) return 9000;
-    if (move == search::killer_moves[ply][1]) return 8000;
 
-    // Quiet moves from history
-    return search::history[b.color_to_move][from][to];
-}
-
-int negamax(Board &b, const int depth, const int ply, int alpha, const int beta) {
-    check_time();
-    ++search::nodes;
-
-    const int old_alpha = alpha;
-    const TTEntry* entry = tt::table.get(b.hash());
-    if (entry != nullptr && entry->depth >= depth) {
-        const int tt_score = score_from_tt(entry->score, ply);
-
-        if (entry->flag == HashFlag::EXACT) {return tt_score;}
-        if (entry->flag == HashFlag::ALPHA && tt_score <= alpha) {return alpha;}
-        if (entry->flag == HashFlag::BETA && tt_score >= beta) {return beta;}
+    inline int score_from_tt(const int score, const int ply) {
+        if (score > MATE_THRESHOLD)  return score - ply;
+        if (score < -MATE_THRESHOLD) return score + ply;
+        return score;
     }
 
-    if (depth == 0) {
-        return evaluate_board(b);
-    }
-
-    const moves::Move tt_move = (entry != nullptr) ? entry->best_move : 0;
-    moves::MoveList list;
-    moves::generate_legal_moves(b, list);
-
-    if (list.size() == 0) { // No legal moves, game over
-        if (b.is_square_attacked(b.king_sq[b.color_to_move], static_cast<COLOR>(b.color_to_move ^ 1))) {
-            return -MATE_VALUE + ply;
-        }
-        return 0; // Pat
-    }
-
-    // Points for moves
-    std::vector<int> scores(list.size());
-    for (int i = 0; i < list.size(); ++i) {
-        scores[i] = get_move_score(list.moves[i], tt_move, ply, b);
-    }
-
-
-    moves::Move best_move = 0;
-    int best_score = -MATE_VALUE - 1;
-
-    // main loop
-    for (int i = 0; i < list.size(); ++i) {
-        for (int j = i + 1; j < list.size(); ++j) {
-            if (scores[j] > scores[i]) {
-                std::swap(scores[i], scores[j]);
-                std::swap(list.moves[i], list.moves[j]);
+    void check_time() {
+        if ((nodes & 2047) == 0) {
+            const auto current_time = std::chrono::steady_clock::now();
+            const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(current_time - search::start_time).count();
+            if (diff >= time_limit_ms) {
+                stop_search = true;
             }
         }
-        const auto m = list.moves[i];
+    }
 
-        b.make_move(m);
-        const int score = -negamax(b, depth - 1, ply + 1,  -beta, -alpha);
-        b.undo_move(m);
+    // Moves Ordering
+    int get_move_score(const moves::Move move, const moves::Move tt_move, const int ply, const Board& b) {
+        if (move == tt_move) return 1000000;
 
-        if (score > best_score) {
-            best_score = score;
-            best_move = m;
+        const auto flag = moves::get_flag(move);
+        const auto from = moves::get_from(move);
+        const auto to = moves::get_to(move);
+
+        // MVV-LVA (most valuable victim - least valuable attacker)
+        const bool is_capture = (flag == moves::CAPTURE || flag == moves::EN_PASSANT);
+
+        // Promotions are good
+        if (flag >= moves::PROMOTION_KNIGHT) {
+            const int promo_bonus = (flag == moves::PROMOTION_QUEEN) ? 9000 : 3000;
+            return 80000 + promo_bonus;
         }
 
-        if (score >= beta) {
-            if (moves::get_flag(m) != moves::CAPTURE) {
-                search::killer_moves[ply][1] = search::killer_moves[ply][0];
-                search::killer_moves[ply][0] = m;
+        // MVV-LVA (most valuable victim - least valuable attacker
+        if (is_capture) {
+            int score = 0;
+            const PIECE_TYPE attacker = b.get_piece_board()[from];
+            const PIECE_TYPE victim = b.get_piece_board()[to];
+
+            // x10 so eg. P x Q > Q x Q
+            score = 10000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
+            return score;
+        }
+        // Killer moves
+        if (move == killer_moves[ply][0]) return 9000;
+        if (move == killer_moves[ply][1]) return 8000;
+
+        // Quiet moves from history
+        return history[b.color_to_move][from][to];
+    }
+
+    int negamax(Board &b, const int depth, const int ply, int alpha, const int beta) {
+        check_time();
+        if (stop_search) return 0;
+        ++nodes;
+
+        const int old_alpha = alpha;
+        const TTEntry* entry = tt::table.get(b.hash());
+        if (entry != nullptr && entry->depth >= depth) {
+            const int tt_score = score_from_tt(entry->score, ply);
+
+            if (entry->flag == HashFlag::EXACT) {return tt_score;}
+            if (entry->flag == HashFlag::ALPHA && tt_score <= alpha) {return alpha;}
+            if (entry->flag == HashFlag::BETA && tt_score >= beta) {return beta;}
+        }
+
+        if (depth == 0) {
+            return evaluate_board(b);
+        }
+
+        const moves::Move tt_move = (entry != nullptr) ? entry->best_move : 0;
+        moves::MoveList list;
+        moves::generate_legal_moves(b, list);
+
+        if (list.size() == 0) { // No legal moves, game over
+            if (b.is_square_attacked(b.king_sq[b.color_to_move], static_cast<COLOR>(b.color_to_move ^ 1))) {
+                return -MATE_VALUE + ply;
+            }
+            return 0; // Pat
+        }
+
+        // Points for moves
+        std::vector<int> scores(list.size());
+        for (int i = 0; i < list.size(); ++i) {
+            scores[i] = get_move_score(list.moves[i], tt_move, ply, b);
+        }
+
+
+        moves::Move best_move = 0;
+        int best_score = -MATE_VALUE - 1;
+
+        // main loop
+        for (int i = 0; i < list.size(); ++i) {
+            for (int j = i + 1; j < list.size(); ++j) {
+                if (scores[j] > scores[i]) {
+                    std::swap(scores[i], scores[j]);
+                    std::swap(list.moves[i], list.moves[j]);
+                }
+            }
+            const auto m = list.moves[i];
+
+            b.make_move(m);
+            const int score = -negamax(b, depth - 1, ply + 1,  -beta, -alpha);
+            b.undo_move(m);
+
+            if (score > best_score) {
+                best_score = score;
+                best_move = m;
             }
 
-            search::history[b.color_to_move][moves::get_from(m)][moves::get_to(m)] = depth * depth;
+            if (score >= beta) {
+                if (const auto f = moves::get_flag(m); f != moves::CAPTURE && f != moves::EN_PASSANT) {
+                    killer_moves[ply][1] = killer_moves[ply][0];
+                    killer_moves[ply][0] = m;
 
-            tt::table.store(b.hash(), depth, score_to_tt(beta, ply), HashFlag::BETA, m);
-            return beta;
-        }
-        if (score > alpha) {
-            alpha = score;
-        }
-    }
+                    history[b.color_to_move][moves::get_from(m)][moves::get_to(m)] += depth * depth;
+                }
 
-    HashFlag flag;
-    if (best_score <= old_alpha) flag = HashFlag::ALPHA;
-    else if (best_score >= beta) flag = HashFlag::BETA;
-    else flag = HashFlag::EXACT;
-
-    tt::table.store(b.hash(), depth, score_to_tt(best_score, ply), flag, best_move);
-
-    return best_score;
-}
-
-moves::Move find_best_move(Board &b, const int max_depth, const int max_time_ms) {
-    search::nodes = 0;
-    search::stop_search = false;
-    search::time_limit_ms = max_time_ms;
-    search::start_time = std::chrono::steady_clock::now();
-
-    // Use Iterative Deepening
-    for (int depth = 1; depth <= max_depth; ++depth) {
-        const int score = negamax(b, depth, 0, -MATE_THRESHOLD-1, MATE_THRESHOLD+1);
-        if (search::stop_search) break;
-
-        auto end_time = std::chrono::steady_clock::now();
-        const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - search::start_time).count();
-        const U64 nps = diff > 0 ? (search::nodes * 1000) / diff : 0;
-
-        if (config::verbose) {
-            if (const TTEntry* entry = tt::table.get(b.hash())) {
-                std::cout << "[info] depth " << depth
-                  << " | best move: " << moves::to_string(entry->best_move)
-                  << " |  score cp " << score
-                  << " | nodes " << search::nodes
-                  << " | nps " << nps
-                  << " | time " << diff << "ms" << std::endl;
+                tt::table.store(b.hash(), depth, score_to_tt(beta, ply), HashFlag::BETA, m);
+                return beta;
+            }
+            if (score > alpha) {
+                alpha = score;
             }
         }
 
+        HashFlag flag;
+        if (best_score <= old_alpha) flag = HashFlag::ALPHA;
+        else if (best_score >= beta) flag = HashFlag::BETA;
+        else flag = HashFlag::EXACT;
+
+        tt::table.store(b.hash(), depth, score_to_tt(best_score, ply), flag, best_move);
+
+        return best_score;
     }
 
-    if (const TTEntry* entry = tt::table.get(b.hash()); entry != nullptr) {
-        return entry->best_move;
+    std::string get_pv_line(Board& b, const int depth) {
+        std::string pv_str = "";
+        std::vector<moves::Move> moves_made;
+
+        for (int i = 0; i < depth; i++) {
+            const TTEntry* entry = tt::table.get(b.hash());
+            if (entry == nullptr || entry->best_move == 0) break;
+            pv_str += moves::to_string(entry->best_move) + " ";
+            b.make_move(entry->best_move);
+            moves_made.push_back(entry->best_move);
+        }
+
+        for (int i = moves_made.size() - 1; i >= 0; i--) {
+            b.undo_move(moves_made[i]);
+        }
+
+        return pv_str;
     }
 
-    return 0;
+    moves::Move find_best_move(Board &b, const int max_depth, const int max_time_ms) {
+        nodes = 0;
+        stop_search = false;
+        time_limit_ms = max_time_ms;
+        start_time = std::chrono::steady_clock::now();
+
+        // Use Iterative Deepening
+        for (int depth = 1; depth <= max_depth; ++depth) {
+            const int score = negamax(b, depth, 0, -MATE_THRESHOLD-1, MATE_THRESHOLD+1);
+            if (stop_search) break;
+
+            // In UCI style
+            if (config::verbose) {
+                auto end_time = std::chrono::steady_clock::now();
+                const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+                const U64 nps = diff > 0 ? (nodes * 1000) / diff : nodes;
+                std::string pv = get_pv_line(b, depth);
+
+                std::cout << "info depth " << depth
+                  << " score cp " << score
+                  << " nodes " << nodes
+                  << " nps " << nps
+                  << " time " << diff
+                  << " pv " << pv << std::endl;
+            }
+
+        }
+
+        if (const TTEntry* entry = tt::table.get(b.hash()); entry != nullptr) {
+            return entry->best_move;
+        }
+
+        return 0;
+    }
 }

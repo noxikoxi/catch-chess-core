@@ -16,10 +16,17 @@ build:windows --cxxopt=/arch:AVX2
 build:linux --cxxopt=-std=c++23
 build:linux --cxxopt=-Wall
 build:linux --cxxopt=-Wextra
-build:linux --cxxopt=-O2
+build:linux --cxxopt=-O3
+build:linux --copt=-DNDEBUG
 # BMI2 and POPCNT support
 build:linux --cxxopt=-mbmi2
 build:linux --cxxopt=-mpopcnt
+
+build:release -c opt
+build:release --copt=-O3
+build:release --copt=-march=native
+build:release --copt=-DNDEBUG
+build:release --strip=always
 
 test --test_output=all
 
