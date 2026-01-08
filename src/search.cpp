@@ -46,8 +46,8 @@ namespace search {
     }
 
     // Moves Ordering
-    int get_move_score(const moves::Move move, const moves::Move tt_move, const int ply, const Board& b) {
-        if (move == tt_move) return 1000000;
+    U64 get_move_score(const moves::Move move, const moves::Move tt_move, const int ply, const Board& b) {
+        if (move == tt_move) return 100000;
 
         const auto flag = moves::get_flag(move);
         const auto from = moves::get_from(move);
@@ -58,8 +58,8 @@ namespace search {
 
         // Promotions are good
         if (flag >= moves::PROMOTION_KNIGHT) {
-            const int promo_bonus = (flag == moves::PROMOTION_QUEEN) ? 9000 : 3000;
-            return 80000 + promo_bonus;
+            const int promo_bonus = (flag == moves::PROMOTION_QUEEN) ? 900 : 0;
+            return 8000 + promo_bonus;
         }
 
         // MVV-LVA (most valuable victim - least valuable attacker
@@ -69,20 +69,90 @@ namespace search {
             const PIECE_TYPE victim = b.get_piece_board()[to];
 
             // x10 so eg. P x Q > Q x Q
-            score = 10000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
+            score = 1000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
             return score;
         }
         // Killer moves
-        if (move == killer_moves[ply][0]) return 9000;
-        if (move == killer_moves[ply][1]) return 8000;
+        if (move == killer_moves[ply][0]) return 900;
+        if (move == killer_moves[ply][1]) return 800;
 
         // Quiet moves from history
         return history[b.color_to_move][from][to];
     }
 
+    inline int get_capture_score(const moves::Move move, const Board& b) {
+        const auto flag = moves::get_flag(move);
+
+        if (flag >= moves::PROMOTION_KNIGHT) {
+            return 8000 + (flag == moves::PROMOTION_QUEEN ? 900 : 0);
+        }
+
+        // MVV-LVA
+        const auto from = moves::get_from(move);
+        const auto to = moves::get_to(move);
+
+        const PIECE_TYPE attacker = b.get_piece_board()[from];
+        const PIECE_TYPE victim = b.get_piece_board()[to];
+
+        return 1000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
+    }
+
+
+    int quiescence(Board &b, int alpha, const int beta) {
+        check_time();
+        if (stop_search) return alpha;
+        ++nodes;
+        const int eval = evaluate_board(b);
+
+        // beta cutoff
+        if (eval >= beta) {
+            return beta;
+        }
+        if (alpha < eval) {
+            alpha = eval;
+        }
+
+        moves::MoveList captures;
+        moves::generate_legal_moves(b, captures, true);
+
+        std::vector<int> scores(captures.size());
+        for (int i = 0; i < captures.size(); ++i) {
+            scores[i] = get_capture_score(captures.moves[i], b);
+        }
+
+        for (int i = 0; i < captures.size(); ++i) {
+            for (int j = i + 1; j < captures.size(); ++j) {
+                if (scores[j] > scores[i]) {
+                    std::swap(scores[i], scores[j]);
+                    std::swap(captures.moves[i], captures.moves[j]);
+                }
+            }
+
+            const moves::Move m = captures.moves[i];
+
+            // Delta Pruning, do not check if even capture has lower score than alpha
+            const bool is_promo = moves::get_flag(m) >= moves::PROMOTION_KNIGHT;
+            const auto victim = b.get_piece_board()[moves::get_to(m)];
+            if (!is_promo && (eval + PIECE_VALUES[victim] + 200 < alpha)) continue;
+
+            b.make_move(m);
+            const int score = -quiescence(b, -beta, -alpha);
+            b.undo_move(m);
+
+            if (score >= beta) {
+                return beta;
+            }
+            if (score > alpha) {
+                alpha = score;
+            }
+        }
+
+        return alpha;
+    }
+
     int negamax(Board &b, const int depth, const int ply, int alpha, const int beta) {
         check_time();
-        if (stop_search) return 0;
+        if (stop_search) return alpha;
         ++nodes;
 
         const int old_alpha = alpha;
@@ -95,8 +165,8 @@ namespace search {
             if (entry->flag == HashFlag::BETA && tt_score >= beta) {return beta;}
         }
 
-        if (depth == 0) {
-            return evaluate_board(b);
+        if (depth <= 0) {
+            return quiescence(b, alpha, beta);
         }
 
         const moves::Move tt_move = (entry != nullptr) ? entry->best_move : 0;
@@ -111,7 +181,7 @@ namespace search {
         }
 
         // Points for moves
-        std::vector<int> scores(list.size());
+        std::vector<U64> scores(list.size());
         for (int i = 0; i < list.size(); ++i) {
             scores[i] = get_move_score(list.moves[i], tt_move, ply, b);
         }
@@ -166,7 +236,7 @@ namespace search {
     }
 
     std::string get_pv_line(Board& b, const int depth) {
-        std::string pv_str = "";
+        std::string pv_str;
         std::vector<moves::Move> moves_made;
 
         for (int i = 0; i < depth; i++) {
@@ -177,7 +247,7 @@ namespace search {
             moves_made.push_back(entry->best_move);
         }
 
-        for (int i = moves_made.size() - 1; i >= 0; i--) {
+        for (int i = moves_made.size() - 1; i >= 0; --i) {
             b.undo_move(moves_made[i]);
         }
 
@@ -188,6 +258,7 @@ namespace search {
         nodes = 0;
         stop_search = false;
         time_limit_ms = max_time_ms;
+        moves::Move best_move_so_far = 0;
         start_time = std::chrono::steady_clock::now();
 
         // Use Iterative Deepening
@@ -210,12 +281,10 @@ namespace search {
                   << " pv " << pv << std::endl;
             }
 
+            if (const TTEntry* entry = tt::table.get(b.hash()); entry != nullptr) {
+                best_move_so_far = entry->best_move;
+            }
         }
-
-        if (const TTEntry* entry = tt::table.get(b.hash()); entry != nullptr) {
-            return entry->best_move;
-        }
-
-        return 0;
+        return best_move_so_far;
     }
 }

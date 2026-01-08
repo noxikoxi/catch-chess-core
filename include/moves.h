@@ -62,7 +62,8 @@ namespace moves {
 
     // Generates pseudo-legal moves (king may be attacked after those moves)
     void generate_moves(const Board& board, MoveList& list);
-    void generate_legal_moves(Board& board, MoveList& list);
+    // qsearch = true: only captures, enpassant and promotions
+    void generate_legal_moves(Board& board, MoveList& list, bool qsearch = false);
 
     std::string to_string(Move move, bool uci=false);
 }

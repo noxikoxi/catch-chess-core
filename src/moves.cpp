@@ -15,17 +15,19 @@ namespace moves {
     constexpr short PAWN_RIGHT_SQ[2] = {9, -7};
     constexpr U64 PROMOTION_ROW[2] = {0xff000000000000, 0xff00};
 
-    inline void process_attacks(U64 attacks, const U64 enemy_pieces, const int from, MoveList& list) {
+    inline void process_attacks(U64 attacks, const U64 enemy_pieces, const int from, MoveList& list, const bool q_search = false) {
         while (attacks) {
             const int to = get_lsb_index(attacks);
             unset_lsb(attacks);
             // 0 -> QUIET, 1 -> CAPTURE
             const auto move_flag = static_cast<MoveFlag>((enemy_pieces >> to) & 1);
+            if (q_search && move_flag == QUIET) continue;
             list.add(create_move(from, to, move_flag));
+
         }
     }
 
-    template<PIECE_TYPE T>
+    template<PIECE_TYPE T, bool Q_SEARCH>
     void generate_piece_moves(const Board& board, MoveList& list, const COLOR color) {
         U64 pieces = board.get_piece_bitboard(color, T);
         const U64 enemy_pieces = board.occupied_bitboards[color ^ 1];
@@ -47,11 +49,11 @@ namespace moves {
             } else if constexpr (T == QUEEN) {
                 attacks = get_queen_attacks(from, all_pieces);
             }
-            process_attacks(attacks & ~own_pieces, enemy_pieces, from, list);
+            process_attacks(attacks & ~own_pieces, enemy_pieces, from, list, Q_SEARCH);
         }
     }
 
-    void generate_pawn_moves(const Board& board, MoveList& list, const COLOR color) {
+    void generate_pawn_moves(const Board& board, MoveList& list, const COLOR color, const bool only_captures = false) {
         const U64 pawns = board.get_piece_bitboard(color, PAWN);
         const U64 enemy_pieces = board.occupied_bitboards[color ^ 1];
         const U64 empty = ~board.occupied_bitboards[BOTH];
@@ -61,10 +63,6 @@ namespace moves {
         const int Right = PAWN_RIGHT_SQ[color];
         const U64 PromotionRow = PROMOTION_ROW[color];
 
-        U64 single_push = (color == WHITE) ? (pawns << 8) & empty : (pawns >> 8) & empty;
-        U64 double_push = (color == WHITE) ? ((single_push & ROW_3) << 8) & empty
-                                          : ((single_push & ROW_6) >> 8) & empty;
-
         U64 pawns_left_sq;
         U64 pawns_right_sq;
         if (color == WHITE) {
@@ -73,27 +71,6 @@ namespace moves {
         } else {
             pawns_left_sq = (pawns >> 9) & NOT_H_COL;
             pawns_right_sq = (pawns >> 7) & NOT_A_COL;
-        }
-
-        // Single pushes
-        while (single_push) {
-            const int to = get_lsb_index(single_push);
-            if (const int from = to - Push; (1ULL << from) & PromotionRow) { // Promotions
-                list.add(create_move(from, to, PROMOTION_QUEEN));
-                list.add(create_move(from, to, PROMOTION_ROOK));
-                list.add(create_move(from, to, PROMOTION_BISHOP));
-                list.add(create_move(from, to, PROMOTION_KNIGHT));
-            } else {
-                list.add(create_move(from, to, QUIET));
-            }
-            unset_lsb(single_push);
-        }
-
-        // Double pushes
-        while (double_push) {
-            const int to = get_lsb_index(double_push);
-            list.add(create_move(to - 2 * Push, to, QUIET));
-            unset_lsb(double_push);
         }
 
         // Captures (Left & Right)
@@ -118,7 +95,6 @@ namespace moves {
         // En-passant
         if (board.en_passant_square != NO_SQ) {
             const U64 target = 1ULL << board.en_passant_square;
-
             U64 left_ep = pawns_left_sq & target;
             U64 right_ep = pawns_right_sq & target;
 
@@ -132,6 +108,41 @@ namespace moves {
                 list.add(create_move(to - Right, to, EN_PASSANT));
                 unset_lsb(right_ep);
             }
+        }
+
+
+        U64 single_push = (color == WHITE) ? (pawns << 8) & empty : (pawns >> 8) & empty;
+        U64 double_push = 0;
+        if (!only_captures) {
+            double_push = (color == WHITE) ? ((single_push & ROW_3) << 8) & empty
+                                           : ((single_push & ROW_6) >> 8) & empty;
+        }
+
+        // Single pushes
+        while (single_push) {
+            const int to = get_lsb_index(single_push);
+            const int from = to - Push;
+            const bool is_promo = (1ULL << from) & PromotionRow;
+
+            if (!only_captures || is_promo) {
+                // Promotions
+                if (is_promo) {
+                    list.add(create_move(from, to, PROMOTION_QUEEN));
+                    list.add(create_move(from, to, PROMOTION_ROOK));
+                    list.add(create_move(from, to, PROMOTION_BISHOP));
+                    list.add(create_move(from, to, PROMOTION_KNIGHT));
+                } else {
+                    list.add(create_move(from, to, QUIET));
+                }
+            }
+            unset_lsb(single_push);
+        }
+
+        // Double pushes
+        while (double_push) {
+            const int to = get_lsb_index(double_push);
+            list.add(create_move(to - 2 * Push, to, QUIET));
+            unset_lsb(double_push);
         }
     }
 
@@ -176,17 +187,31 @@ namespace moves {
         list.moves_count = 0;
         const COLOR player = board.color_to_move;
         generate_pawn_moves(board, list, player);
-        generate_piece_moves<KNIGHT>(board, list, player);
-        generate_piece_moves<QUEEN>(board, list, player);
+        generate_piece_moves<KNIGHT, false>(board, list, player);
+        generate_piece_moves<QUEEN, false>(board, list, player);
         generate_castling(board, list, player);
-        generate_piece_moves<BISHOP>(board, list, player);
-        generate_piece_moves<ROOK>(board, list, player);
-        generate_piece_moves<KING>(board, list, player);
+        generate_piece_moves<BISHOP, false>(board, list, player);
+        generate_piece_moves<ROOK, false>(board, list, player);
+        generate_piece_moves<KING, false>(board, list, player);
     }
 
-    void generate_legal_moves(Board& board, MoveList& list) {
-        generate_moves(board, list);
+    void generate_moves_qsearch(const Board& board, MoveList& list) {
+        list.moves_count = 0;
+        const COLOR player = board.color_to_move;
+        generate_pawn_moves(board, list, player, true);
+        generate_piece_moves<KNIGHT, true>(board, list, player);
+        generate_piece_moves<QUEEN, true>(board, list, player);
+        generate_piece_moves<BISHOP, true>(board, list, player);
+        generate_piece_moves<ROOK, true>(board, list, player);
+        generate_piece_moves<KING, true>(board, list, player);
+    }
 
+    void generate_legal_moves(Board& board, MoveList& list, const bool qsearch) {
+        if (qsearch) {
+            generate_moves_qsearch(board, list);
+        }else {
+            generate_moves(board, list);
+        }
         int write_idx = 0;
         const auto enemy_color = static_cast<COLOR>(board.color_to_move ^ 1);
         const auto color = board.color_to_move;
