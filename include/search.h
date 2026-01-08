@@ -1,7 +1,6 @@
 #ifndef SEARCH_H
 #define SEARCH_H
 #include "board.h"
-#include "chrono"
 
 namespace search {
     extern U64 nodes;

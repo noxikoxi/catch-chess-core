@@ -11,26 +11,39 @@ UCIHandler::UCIHandler() {
 
 void UCIHandler::handle_go(std::istringstream& is) {
     std::string token;
-    int time_limit = 2000;
+    int wtime = 0, btime = 0, winc = 0, binc = 0, movestogo = 40;
+    bool has_movestogo = false;
     int depth_limit = search::DEPTH_LIMIT;
 
     while (is >> token) {
-        if (token == "wtime" && board.color_to_move == WHITE) {
-            int wtime; is >> wtime;
-            time_limit = wtime / 40; // Use 1/40 of remaining time
-        } else if (token == "btime" && board.color_to_move == BLACK) {
-            int btime; is >> btime;
-            time_limit = btime / 40;
-        } else if (token == "movetime") {
-            is >> time_limit;
-        } else if (token == "depth") {
-            is >> depth_limit;
+        if (token == "wtime") is >> wtime;
+        else if (token == "btime") is >> btime;
+        else if (token == "winc") is >> winc;
+        else if (token == "binc") is >> binc;
+        else if (token == "movestogo") {
+            is >> movestogo;
+            has_movestogo = true;
+        }
+        else if (token == "movetime") {
+            int mt; is >> mt;
+            const moves::Move best = search::find_best_move(board, depth_limit, mt);
+            std::cout << "bestmove " << moves::to_string(best, true) << std::endl;
+            return;
+        }else if (token == "depth") {
+            int dl; is >> dl;
+            depth_limit = dl;
         }
     }
 
-    // Save some time in each move
-    time_limit -= 100;
-    if (time_limit < 0) time_limit = 100;
+    const int my_time = (board.color_to_move == WHITE) ? wtime : btime;
+    const int my_inc = (board.color_to_move == WHITE) ? winc : binc;
+    int time_limit = 0;
+
+    if (has_movestogo) {
+        time_limit = my_time / (movestogo + 1);
+    } else {
+        time_limit = my_time / 40 + static_cast<int>(my_inc * 0.7);
+    }
 
     const moves::Move best = search::find_best_move(board, depth_limit, time_limit);
 
