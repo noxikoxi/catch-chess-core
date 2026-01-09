@@ -45,6 +45,10 @@ namespace search {
         }
     }
 
+    inline bool is_in_check(const Board &b) {
+        return b.is_square_attacked(b.king_sq[b.color_to_move], static_cast<COLOR>(b.color_to_move ^ 1));
+    }
+
     // Moves Ordering
     U64 get_move_score(const moves::Move move, const moves::Move tt_move, const int ply, const Board& b) {
         if (move == tt_move) return 100000;
@@ -158,7 +162,7 @@ namespace search {
         }
 
         // --- NULL MOVE PRUNING ---
-        if (depth >= 3 && ply > 0 && !b.is_square_attacked(b.king_sq[b.color_to_move], static_cast<COLOR>(b.color_to_move ^ 1))) {
+        if (depth >= 3 && ply > 0 && !is_in_check(b)) {
             // Avoid NMP with only pawns and king position
             const U64 pieces = b.occupied_bitboards[b.color_to_move];
             const U64 pawns = b.get_piece_bitboard(b.color_to_move, PAWN);
@@ -211,9 +215,35 @@ namespace search {
                 }
             }
             const auto m = list.moves[i];
+            int score = 0;
+            bool needs_full_search = true;
 
             b.make_move(m);
-            const int score = -negamax(b, depth - 1, ply + 1,  -beta, -alpha);
+
+            // --- LATE MOVE REDUCTION ---
+            if (depth >= 3 && i >= 4 && !is_in_check(b)) {
+                const auto flag = moves::get_flag(m);
+
+                // Only reduce quiet moves (not captures, not promotions, not killers)
+                if (flag != moves::CAPTURE && flag != moves::EN_PASSANT && flag < moves::PROMOTION_KNIGHT &&
+                    m != killer_moves[ply][0] && m != killer_moves[ply][1]) {
+
+                    const int reduction = (i > 12) ? 2 : 1; // Reduce more for very late moves
+
+                    // Search with reduced depth just to see if this move bad, null window (-alpha-1, -alpha)
+                    score = -negamax(b, depth - 1 - reduction, ply + 1, -alpha - 1, -alpha);
+
+                    // If score is still <= alpha, the move is likely bad.
+                    if (score <= alpha) {
+                        needs_full_search = false;
+                    }
+                }
+            }
+
+            if (needs_full_search) {
+                score = -negamax(b, depth - 1, ply + 1, -beta, -alpha);
+            }
+
             b.unmake_move(m);
 
             if (score > best_score) {
