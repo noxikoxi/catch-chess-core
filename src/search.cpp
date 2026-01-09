@@ -304,8 +304,8 @@ namespace search {
 
         moves::Move best_move_so_far = 0;
         int last_score = 0;
-        int alpha = -MATE_THRESHOLD - 1;
-        int beta = MATE_THRESHOLD + 1;
+        int alpha = -MATE_VALUE;
+        int beta = MATE_VALUE;
         int delta = 30;
 
         // Use Iterative Deepening
@@ -321,26 +321,28 @@ namespace search {
                 if (stop_search) break;
 
                 if (score <= alpha) {
-                    // fail-low: The position is worse than we thought, adjust window to the left.
+                    // fail-low: The position is worse than we thought.
                     alpha -= delta;
                     delta *= 2;
-                    if (alpha < -MATE_THRESHOLD) alpha = -MATE_THRESHOLD - 1;
-                }
-                else if (score >= beta) {
-                    // fail-high: The position is better than we thought, adjust window to the right.
+                    beta = (alpha + beta) / 2;
+                    if (alpha < -MATE_VALUE) alpha = -MATE_VALUE;
+                    if (score < -MATE_THRESHOLD) alpha = -MATE_VALUE;
+                }else if (score >= beta) {
+                    // fail-high: The position is better than we thought.
+                    alpha = (alpha + beta) / 2;
                     beta += delta;
                     delta *= 2;
-                    if (beta > MATE_THRESHOLD) beta = MATE_THRESHOLD + 1;
-                }
-                else {
+                    if (beta > MATE_VALUE) beta = MATE_VALUE;
+                    if (score > MATE_THRESHOLD) beta = MATE_VALUE;
+                }else {
                     last_score = score;
                     delta = 30;
                     break;
                 }
                 // If the window becomes too large, just do a full search
-                if (delta > 500) {
-                    alpha = -MATE_THRESHOLD - 1;
-                    beta = MATE_THRESHOLD + 1;
+                if (delta > 2000) {
+                    alpha = -MATE_VALUE;
+                    beta = MATE_VALUE;
                 }
             }
 
@@ -353,9 +355,18 @@ namespace search {
                 const U64 nps = diff > 0 ? (nodes * 1000) / diff : nodes;
                 std::string pv = get_pv_line(b, depth);
 
-                std::cout << "info depth " << depth
-                  << " score cp " << last_score
-                  << " nodes " << nodes
+                std::cout << "info depth " << depth << " ";
+
+                // Convert score to "moves to mate"
+                if (std::abs(last_score) > MATE_THRESHOLD) {
+                    const int mate_in_moves = (MATE_VALUE - std::abs(last_score) + 1) / 2;
+                    std::cout << "score mate " << (last_score > 0 ? mate_in_moves : -mate_in_moves);
+                } else {
+                    // Normal score in centipawns
+                    std::cout << "score cp " << last_score;
+                }
+
+                std::cout << " nodes " << nodes
                   << " nps " << nps
                   << " time " << diff
                   << " pv " << pv << std::endl;
