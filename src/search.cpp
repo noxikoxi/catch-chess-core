@@ -97,7 +97,6 @@ namespace search {
         return 1000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
     }
 
-
     int quiescence(Board &b, int alpha, const int beta) {
         check_time();
         if (stop_search) return alpha;
@@ -105,15 +104,11 @@ namespace search {
         const int eval = evaluate_board(b);
 
         // beta cutoff
-        if (eval >= beta) {
-            return beta;
-        }
-        if (alpha < eval) {
-            alpha = eval;
-        }
+        if (eval >= beta) { return beta;}
+        if (alpha < eval) { alpha = eval;}
 
         moves::MoveList captures;
-        moves::generate_legal_moves(b, captures, true);
+        moves::generate_moves_qsearch(b, captures);
 
         std::vector<int> scores(captures.size());
         for (int i = 0; i < captures.size(); ++i) {
@@ -130,21 +125,18 @@ namespace search {
 
             const moves::Move m = captures.moves[i];
 
-            // Delta Pruning, do not check if even capture has lower score than alpha
-            const bool is_promo = moves::get_flag(m) >= moves::PROMOTION_KNIGHT;
-            const auto victim = b.get_piece_board()[moves::get_to(m)];
-            if (!is_promo && (eval + PIECE_VALUES[victim] + 200 < alpha)) continue;
-
             b.make_move(m);
-            const int score = -quiescence(b, -beta, -alpha);
-            b.undo_move(m);
 
-            if (score >= beta) {
-                return beta;
+            if (b.is_square_attacked(b.king_sq[b.color_to_move ^ 1], b.color_to_move)) {
+                b.unmake_move(m);
+                continue;
             }
-            if (score > alpha) {
-                alpha = score;
-            }
+
+            const int score = -quiescence(b, -beta, -alpha);
+            b.unmake_move(m);
+
+            if (score >= beta) { return beta;}
+            if (score > alpha) { alpha = score;}
         }
 
         return alpha;
@@ -163,6 +155,27 @@ namespace search {
             if (entry->flag == HashFlag::EXACT) {return tt_score;}
             if (entry->flag == HashFlag::ALPHA && tt_score <= alpha) {return alpha;}
             if (entry->flag == HashFlag::BETA && tt_score >= beta) {return beta;}
+        }
+
+        // --- NULL MOVE PRUNING ---
+        if (depth >= 3 && ply > 0 && !b.is_square_attacked(b.king_sq[b.color_to_move], static_cast<COLOR>(b.color_to_move ^ 1))) {
+            // Avoid NMP with only pawns and king position
+            const U64 pieces = b.occupied_bitboards[b.color_to_move];
+            const U64 pawns = b.get_piece_bitboard(b.color_to_move, PAWN);
+            const U64 king = b.get_piece_bitboard(b.color_to_move, KING);
+
+            if ((pieces ^ (pawns | king)) != 0) {
+                b.make_null_move();
+                // Standard reduction in depth r=2
+                const int score = -negamax(b, depth - 3, ply + 1, -beta, -beta+1);
+                b.unmake_null_move();
+
+                if (score >= beta) {
+                    // Do not trust in mates, when pruning
+                    if (score >= MATE_THRESHOLD) return beta;
+                    return beta; // Cutoff
+                }
+            }
         }
 
         if (depth <= 0) {
@@ -186,7 +199,6 @@ namespace search {
             scores[i] = get_move_score(list.moves[i], tt_move, ply, b);
         }
 
-
         moves::Move best_move = 0;
         int best_score = -MATE_VALUE - 1;
 
@@ -202,7 +214,7 @@ namespace search {
 
             b.make_move(m);
             const int score = -negamax(b, depth - 1, ply + 1,  -beta, -alpha);
-            b.undo_move(m);
+            b.unmake_move(m);
 
             if (score > best_score) {
                 best_score = score;
@@ -248,7 +260,7 @@ namespace search {
         }
 
         for (int i = moves_made.size() - 1; i >= 0; --i) {
-            b.undo_move(moves_made[i]);
+            b.unmake_move(moves_made[i]);
         }
 
         return pv_str;

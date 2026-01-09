@@ -3,6 +3,7 @@
 
 namespace config {
     inline bool verbose = true;
+    inline int transposition_table_size = 1024; // in MB
     inline std::string author = "Tomasz Cach";
     inline std::string name = "Chess Engine";
 }

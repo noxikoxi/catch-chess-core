@@ -107,7 +107,7 @@ void Board::make_move(const moves::Move move) {
     board_hash ^= zobrist::color_key;
 }
 
-void Board::undo_move(const moves::Move move) {
+void Board::unmake_move(const moves::Move move) {
     const StateInfo& last_state = history.back();
     const auto enemy_color = color_to_move;
     color_to_move = static_cast<COLOR>(color_to_move ^ 1);
@@ -169,6 +169,39 @@ void Board::undo_move(const moves::Move move) {
     board_hash ^= zobrist::color_key;
 
     history.pop_back();
+}
+
+void Board::make_null_move() {
+    color_to_move = static_cast<COLOR>(color_to_move ^ 1);
+    board_hash ^= zobrist::color_key;
+    if (en_passant_square != NO_SQ) {
+        board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
+    }
+
+    StateInfo state{};
+    state.en_passant_square = en_passant_square;
+    state.possible_castling = possible_castling;
+    state.moves_without_capture = moves_without_capture + 1;
+    state.captured_piece = NO_PIECE;
+    history.push_back(state);
+
+    en_passant_square = NO_SQ;
+}
+
+void Board::unmake_null_move() {
+    color_to_move = static_cast<COLOR>(color_to_move ^ 1);
+    board_hash ^= zobrist::color_key;
+
+    auto const state = history.back();
+    history.pop_back();
+
+    en_passant_square = state.en_passant_square;
+    possible_castling = state.possible_castling;
+    moves_without_capture = state.moves_without_capture - 1;
+
+    if (en_passant_square != NO_SQ) {
+        board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
+    }
 }
 
 U64 Board::get_attacks_by_color(const COLOR color) const {

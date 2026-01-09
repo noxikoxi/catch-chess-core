@@ -1,6 +1,8 @@
 #include <random>
 #include "transposition_table.h"
 
+#include "config.h"
+
 namespace zobrist {
     U64 piece_keys[64][12];
     U64 color_key;
@@ -28,7 +30,7 @@ namespace zobrist {
 }
 
 namespace tt {
-    TranspositionTable table(1024);
+    TranspositionTable table(config::transposition_table_size);
 }
 
 TranspositionTable::TranspositionTable(const size_t mb_size) {

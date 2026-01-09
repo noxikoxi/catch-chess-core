@@ -57,7 +57,10 @@ public:
     const PIECE_TYPE* get_piece_board() const { return piece_board; }
 
     void make_move(moves::Move move);
-    void undo_move(moves::Move move);
+    void unmake_move(moves::Move move);
+    void make_null_move();
+    void unmake_null_move();
+
     void reset_position();
     void clear_position();
     void load_fen_position(std::string fen);

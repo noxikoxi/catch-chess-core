@@ -19,7 +19,7 @@ U64 perft(Board& board, const int depth) {
         if (!board.is_square_attacked(board.king_sq[color], enemy_color)) {
             nodes += perft(board, depth - 1);
         }
-        board.undo_move(list.moves[i]);
+        board.unmake_move(list.moves[i]);
     }
     return nodes;
 }

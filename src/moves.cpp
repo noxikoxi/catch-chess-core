@@ -224,7 +224,7 @@ namespace moves {
             if (!board.is_square_attacked(board.king_sq[color], enemy_color)) {
                 list.moves[write_idx++] = m;
             }
-            board.undo_move(m);
+            board.unmake_move(m);
         }
         list.moves_count = write_idx;
     }

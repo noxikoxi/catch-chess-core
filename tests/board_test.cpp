@@ -31,7 +31,7 @@ protected:
 
             perft_with_hash_check(depth - 1);
 
-            board.undo_move(m);
+            board.unmake_move(m);
             if (board.hash() != hash_before) {
                 throw std::runtime_error("Hash mismatch after undo_move!");
             }
@@ -50,7 +50,7 @@ TEST_F(BoardTest, MakeUndoQuietMove) {
     const moves::Move move = moves::create_move(E2, E4, moves::QUIET);
 
     board.make_move(move);
-    board.undo_move(move);
+    board.unmake_move(move);
 
     ASSERT_TRUE(board == board_copy);
 }
@@ -62,7 +62,7 @@ TEST_F(BoardTest, MakeUndoCapture) {
 
     const moves::Move capture = moves::create_move(E4, D5, moves::CAPTURE);
     board.make_move(capture);
-    board.undo_move(capture);
+    board.unmake_move(capture);
 
     ASSERT_TRUE(board == board_copy);
 }
@@ -74,7 +74,7 @@ TEST_F(BoardTest, MakeUndoKingCastle) {
 
     const moves::Move castle = moves::create_move(E1, G1, moves::KING_CASTLE);
     board.make_move(castle);
-    board.undo_move(castle);
+    board.unmake_move(castle);
     ASSERT_TRUE(board == board_copy);
 }
 
@@ -86,7 +86,7 @@ TEST_F(BoardTest, MakeUndoQueenCastle) {
 
     const moves::Move castle = moves::create_move(E1, C1, moves::QUEEN_CASTLE);
     board.make_move(castle);
-    board.undo_move(castle);
+    board.unmake_move(castle);
 
     ASSERT_TRUE(board == board_copy);
 }
@@ -100,7 +100,7 @@ TEST_F(BoardTest, MakeUndoEnPassant) {
     const Board board_copy = board;
     const moves::Move en_passant = moves::create_move(E5, D6, moves::EN_PASSANT);
     board.make_move(en_passant);
-    board.undo_move(en_passant);
+    board.unmake_move(en_passant);
 
     ASSERT_TRUE(board == board_copy);
 }
@@ -114,7 +114,7 @@ TEST_F(BoardTest, MakeUndoPromotion) {
 
     const moves::Move promotion = moves::create_move(B7, B8, moves::PROMOTION_QUEEN);
     board.make_move(promotion);
-    board.undo_move(promotion);
+    board.unmake_move(promotion);
 
     ASSERT_TRUE(board == board_copy);
 }
@@ -127,7 +127,7 @@ TEST_F(BoardTest, MakeUndoPromotionWithCapture) {
 
     const moves::Move promotion = moves::create_move(A7, B8, moves::PC_QUEEN);
     board.make_move(promotion);
-    board.undo_move(promotion);
+    board.unmake_move(promotion);
 
     ASSERT_TRUE(board == board_copy);
 }
@@ -220,7 +220,7 @@ TEST_F(BoardTest, ZobristIncrementalUpdate) {
 
         ASSERT_EQ(prev_hash, board.hash());
 
-        board.undo_move(m);
+        board.unmake_move(m);
         prev_hash = board.hash();
         board.generate_hash();
         ASSERT_EQ(prev_hash, board.hash());
