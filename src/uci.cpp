@@ -95,7 +95,7 @@ void UCIHandler::loop() {
             std::cout << "readyok" << std::endl;
         }else if (command == "position") {
             handle_position(is);
-        }else if (command == "uicnewgame") {
+        }else if (command == "ucinewgame") {
             tt::table.clear();
             search::clear_history();
         }else if (command == "go") {
