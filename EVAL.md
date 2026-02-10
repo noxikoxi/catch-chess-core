@@ -17,17 +17,39 @@
 | **v0.2.1** | Late move reduction, aspiration window, scoring in moves to mate.    |
 
 
-DUMMY DATA
-
 ## 🚀 Version-to-Version Progress (Startpos)
-| Version  | Date     | Max Depth | Total Nodes | Avg. NPS | Best Move |
-|:---------|:---------|:---------:|:-----------:|:--------:|:---------:|
-| **v0.1** | 01.02.26 |     7     |    1.2M     |   2.1M   |   e2e4    |
-| **v0.2** | 05.02.26 |     9     |    4.5M     |   4.8M   |   e2e4    |
-| **v0.3** | 10.02.26 |    13     |    21.5M    |   6.1M   |   e2e4    |
-
+| Version    | Date     | Max Depth | Seldepth | Total Nodes |  NPS  | Best Move |
+|:-----------|:---------|:---------:|:--------:|:-----------:|:-----:|:---------:|
+| **v0.1**   | -        |     -     |    -     |      -      |   -   |     -     |
+| **v0.2**   | -        |     -     |    -     |      -      |   -   |     -     |
+| **v0.2.1** | 10.02.26 |    13     |    33    |    681M     | 7.17M |   e2e4    |
 ---
 
+## 🚀 Version-to-Version Progress (Kiwiete)
+| Version    | Date     | Max Depth | Seldepth | Total Nodes | NPS  | Best Move |
+|:-----------|:---------|:---------:|:--------:|:-----------:|:----:|:---------:|
+| **v0.1**   | -        |     -     |    -     |      -      |  -   |     -     |
+| **v0.2**   | -        |     -     |    -     |      -      |  -   |     -     |
+| **v0.2.1** | 10.02.26 |    10     |    39    |    806M     | 8.5M |   e2xa6   |
+---
+
+## 🚀 Version-to-Version Progress (Middlegame)
+| Version    | Date     | Max Depth | Seldepth | Total Nodes | NPS  | Best Move |
+|:-----------|:---------|:---------:|:--------:|:-----------:|:----:|:---------:|
+| **v0.1**   | -        |     -     |    -     |      -      |  -   |     -     |
+| **v0.2**   | -        |     -     |    -     |      -      |  -   |     -     |
+| **v0.2.1** | 10.02.26 |    10     |    36    |    894M     | 9.4M |   c4c5    |
+---
+
+## 🚀 Version-to-Version Progress (Pawn Endgame)
+| Version    | Date     | Max Depth | Seldepth | Total Nodes | NPS  | Best Move |
+|:-----------|:---------|:---------:|:--------:|:-----------:|:----:|:---------:|
+| **v0.1**   | -        |     -     |    -     |      -      |  -   |     -     |
+| **v0.2**   | -        |     -     |    -     |      -      |  -   |     -     |
+| **v0.2.1** | 10.02.26 |    13     |    26    |    923M     | 9.7M |   g2xh3   |
+---
+
+DUMMY DATA
 ## 📊 Strength Measurement (Self-Play Matches)
 | Matchup       |  Score  | Games | $\Delta Elo$ | Status                             |
 |:--------------|:-------:|:-----:|:------------:|:-----------------------------------|
