@@ -14,6 +14,7 @@ namespace search {
     bool stop_search = false;
     std::chrono::steady_clock::time_point start_time;
     U64 nodes = 0;
+    int max_seldepth = 0;
     long time_limit_ms = 2000;
     moves::Move killer_moves[MAX_PLY][2];
     U64 history[2][64][64]; // color, from, to
@@ -101,10 +102,11 @@ namespace search {
         return 1000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
     }
 
-    int quiescence(Board &b, int alpha, const int beta) {
+    int quiescence(Board &b, int alpha, const int beta, const int ply) {
         check_time();
         if (stop_search) return alpha;
         ++nodes;
+        if (ply > max_seldepth) max_seldepth = ply;
         const int eval = evaluate_board(b);
 
         // beta cutoff
@@ -136,7 +138,7 @@ namespace search {
                 continue;
             }
 
-            const int score = -quiescence(b, -beta, -alpha);
+            const int score = -quiescence(b, -beta, -alpha, ply+1);
             b.unmake_move(m);
 
             if (score >= beta) { return beta;}
@@ -183,7 +185,7 @@ namespace search {
         }
 
         if (depth <= 0) {
-            return quiescence(b, alpha, beta);
+            return quiescence(b, alpha, beta, ply+1);
         }
 
         const moves::Move tt_move = (entry != nullptr) ? entry->best_move : 0;
@@ -310,6 +312,7 @@ namespace search {
 
         // Use Iterative Deepening
         for (int depth = 1; depth <= max_depth; ++depth) {
+            max_seldepth = 0;
             // --- ASPIRATION WINDOW LOGIC ---
             if (depth >= 5) {
                 alpha = last_score - delta;
@@ -347,6 +350,7 @@ namespace search {
             }
 
             if (stop_search) break;
+            if (max_seldepth < depth) max_seldepth = depth;
 
             // In UCI style
             if (config::verbose) {
@@ -355,7 +359,8 @@ namespace search {
                 const U64 nps = diff > 0 ? (nodes * 1000) / diff : nodes;
                 std::string pv = get_pv_line(b, depth);
 
-                std::cout << "info depth " << depth << " ";
+                std::cout << "info depth " << depth << " "
+                    << " seldepth " << max_seldepth << " ";
 
                 // Convert score to "moves to mate"
                 if (std::abs(last_score) > MATE_THRESHOLD) {
@@ -367,9 +372,9 @@ namespace search {
                 }
 
                 std::cout << " nodes " << nodes
-                  << " nps " << nps
-                  << " time " << diff
-                  << " pv " << pv << std::endl;
+                    << " nps " << nps
+                    << " time " << diff
+                    << " pv " << pv << std::endl;
             }
 
             if (const TTEntry* entry = tt::table.get(b.hash()); entry != nullptr) {

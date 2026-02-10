@@ -1,6 +1,8 @@
 #include <iostream>
 #include <sstream>
 #include "uci.h"
+
+#include "bench.h"
 #include "config.h"
 #include "search.h"
 
@@ -86,8 +88,13 @@ void UCIHandler::loop() {
         std::string command;
 
         is >> command;
-
-        if (command == "uci") {
+        if (command == "bench") {
+            int max_time = 90000;
+            if (!(is >> max_time)) {
+                max_time = 90000;
+            }
+            benchmark::bench(max_time);
+        }else if (command == "uci") {
             std::cout << "id name " << config::name << std::endl;
             std::cout << "id author " << config::author << std::endl;
             std::cout << "uciok" << std::endl;

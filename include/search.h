@@ -4,6 +4,7 @@
 
 namespace search {
     extern U64 nodes;
+    extern int max_seldepth;
     extern long time_limit_ms;
     extern bool stop_search;
     constexpr int MAX_PLY = 128;

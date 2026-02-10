@@ -1,0 +1,233 @@
+---------------------------------------------------------------------------
+v 0.1
+
+bench 95000
+Time limit set for: 95000 ms
+Benchmarking: Startpos...
+info depth 1 seldepth 1 score cp 50 nodes 21 nps 21 time 0 pv b1c3
+info depth 2 seldepth 2 score cp 0 nodes 112 nps 112 time 0 pv b1c3 b8c6
+info depth 3 seldepth 3 score cp 50 nodes 725 nps 725 time 0 pv b1c3 b8c6 g1f3
+info depth 4 seldepth 4 score cp 0 nodes 2243 nps 2243 time 0 pv b1c3 b8c6 g1f3 g8f6
+info depth 5 seldepth 5 score cp 70 nodes 22889 nps 4577800 time 5 pv e2e4 b8c6 f1b5 c6e5 b5xd7
+info depth 6 seldepth 6 score cp -45 nodes 101034 nps 3157312 time 32 pv e2e3 e7e5 g1e2 f8b4 e3e4 b4xd2
+info depth 7 seldepth 7 score cp 95 nodes 534888 nps 4146418 time 129 pv e2e3 b8c6 b1c3 c6b4 f1c4 g8f6 c4xf7
+info depth 8 seldepth 8 score cp -60 nodes 1555640 nps 2963123 time 525 pv e2e3 b8c6 b1c3 g8f6 g1f3 f6g4 e3e4 g4xf2
+info depth 9 seldepth 9 score cp 105 nodes 12187734 nps 3595201 time 3390 pv b1c3 e7e6 e2e4 b8c6 g1f3 f8b4 c3b5 g8f6 b5xc7
+info depth 10 seldepth 10 score cp -70 nodes 61243666 nps 3056376 time 20038 pv b1c3 d7d5 e2e3 d8d6 d2d4 a7a6 a2a3 b8c6 g1f3 c6xd4
+
+=================================
+Final Nodes: 346241024
+Overall NPS: 3644000
+Seldepth: 0
+Best Move: b1c3
+=================================
+Benchmarking: Kiwiete...
+info depth 1 seldepth 1 score cp 415 nodes 49 nps 49 time 0 pv f3xf6
+info depth 2 seldepth 2 score cp 80 nodes 368 nps 368 time 0 pv e2xa6 b4xc3
+info depth 3 seldepth 3 score cp 390 nodes 3699 nps 3699 time 0 pv e2xa6 b4xc3 f3xf6
+info depth 4 seldepth 4 score cp 60 nodes 11920 nps 2980000 time 4 pv e2xa6 b4xc3 d2xc3 h3xg2
+info depth 5 seldepth 5 score cp 317 nodes 140816 nps 3911555 time 36 pv d5xe6 b4xc3 e6xf7 e8f8 f3xf6
+info depth 6 seldepth 6 score cp -90 nodes 579172 nps 2719117 time 213 pv e2xa6 b4xc3 d2xc3 e6xd5 e5d3 h3xg2
+info depth 7 seldepth 7 score cp 225 nodes 4952333 nps 3914887 time 1265 pv e2xa6 b4xc3 d2xc3 h3xg2 h1g1 e6xd5 f3xf6
+info depth 8 seldepth 8 score cp -100 nodes 15405738 nps 2620469 time 5879 pv e2xa6 b4xc3 d2xc3 e6xd5 e5g4 h3xg2 g4xf6 g7xf6
+
+=================================
+Final Nodes: 373368832
+Overall NPS: 3930000
+Seldepth: 0
+Best Move: e2xa6
+=================================
+Benchmarking: Middlegame...
+info depth 1 seldepth 1 score cp 145 nodes 7 nps 7 time 0 pv d2d4
+info depth 2 seldepth 2 score cp -1082 nodes 95 nps 95 time 0 pv d2d4 b2xa1q
+info depth 3 seldepth 3 score cp -208 nodes 1015 nps 1015 time 0 pv d2d4 b2xa1q
+info depth 4 seldepth 4 score cp -606 nodes 16085 nps 4021250 time 4 pv g1h1 b2xa1q d1xa1 a3xb4
+info depth 5 seldepth 5 score cp -255 nodes 90526 nps 3352814 time 27 pv c4c5 a3xb4 c5xb6 b2xa1q d1xa1
+info depth 6 seldepth 6 score cp -644 nodes 697829 nps 3437581 time 203 pv g1h1 a3xb4 a1b1 g6xe4 d2d3 e4xf3
+info depth 7 seldepth 7 score cp -300 nodes 3577171 nps 3185370 time 1123 pv c4c5 b6xc5 b4xc5 a3xc5 d2d4 b2xa1q d4xc5
+info depth 8 seldepth 8 score cp -597 nodes 16206483 nps 3153625 time 5139 pv c4c5 b6xc5 b4xc5 a3xc5 d2d4 b2xa1q d1xa1 g7xh6
+info depth 9 seldepth 9 score cp -325 nodes 145777262 nps 2935684 time 49657 pv c4c5 b2xa1r d1xa1 b6xc5 b4xc5 a3xc5 d2d4 c5xa7 h6xf7
+
+=================================
+Final Nodes: 288524288
+Overall NPS: 3037000
+Seldepth: 0
+Best Move: d2d4
+=================================
+Benchmarking: Endgame...
+info depth 1 seldepth 1 score cp 100 nodes 17 nps 17 time 0 pv
+info depth 2 seldepth 2 score cp 83 nodes 90 nps 90 time 0 pv b4xf4 h4g5
+info depth 3 seldepth 3 score cp 438 nodes 595 nps 595 time 0 pv a6a7 h5xb5 a5xb5
+info depth 4 seldepth 4 score cp -10 nodes 3715 nps 3715 time 0 pv g2xh3 h4xh3 b4xf4 h5xb5
+info depth 5 seldepth 5 score cp 706 nodes 17792 nps 5930666 time 3 pv a6a7 h3xg2 b4xf4 h4g5 a7a8q
+info depth 6 seldepth 6 score cp 23 nodes 61385 nps 4721923 time 13 pv g2xh3 h4g5 a6a7 h5h8 c3c4 h8xh3
+info depth 7 seldepth 7 score cp 207 nodes 380002 nps 4935090 time 77 pv b4xf4 h4g5 a6a7 h3xg2 f4g4 g5xg4 a7a8q
+info depth 8 seldepth 8 score cp 55 nodes 999569 nps 4462361 time 224 pv g2xh3 e7e5 b4c4 c7c5 b5xc6 d6d5 c4c5
+info depth 9 seldepth 9 score cp 260 nodes 3988318 nps 4584273 time 870 pv g2xh3 h5h8 a6a7 h8a8 a5a6 c7c5 b5xc6 h4xh3
+info depth 10 seldepth 10 score cp 72 nodes 11124575 nps 4473090 time 2487 pv g2xh3 e7e5 a6a7 h5h8 b4c4 h4xh3 c4xc7 h3g4 a5b4
+info depth 11 seldepth 11 score cp 345 nodes 50497882 nps 4711502 time 10718 pv g2xh3 e7e5 a6a7 h5h8 a5a6 h4xh3 c3c4 h8a8 a6b7 a8xa7
+
+=================================
+Final Nodes: 489416704
+Overall NPS: 5151000
+Seldepth: 0
+Best Move: g2xh3
+=================================
+
+------------------------------------------------------------------------------------------------------------
+v 0.2
+
+bench 95000
+Time limit set for: 95000 ms
+Benchmarking: Startpos...
+info depth 1 seldepth 2 score cp 50 nodes 41 nps 41 time 0 pv b1c3
+info depth 2 seldepth 5 score cp 0 nodes 206 nps 206 time 0 pv b1c3 b8c6
+info depth 3 seldepth 6 score cp 50 nodes 1252 nps 1252 time 0 pv b1c3 b8c6 g1f3
+info depth 4 seldepth 11 score cp 0 nodes 3157 nps 3157 time 0 pv b1c3 b8c6 g1f3 g8f6
+info depth 5 seldepth 11 score cp 40 nodes 24677 nps 12338500 time 2 pv b1c3 b8c6 g1f3 g8f6 d2d4
+info depth 6 seldepth 16 score cp 0 nodes 50568 nps 8428000 time 6 pv b1c3 b8c6 g1f3 g8f6 d2d4 d7d5
+info depth 7 seldepth 16 score cp 35 nodes 342292 nps 9007684 time 38 pv e2e4 b8c6 g1f3 g8f6 e4e5 f6e4 b1c3
+info depth 8 seldepth 23 score cp 0 nodes 567440 nps 8106285 time 70 pv e2e4 b8c6 g1f3 g8f6 e4e5 f6g4 d2d4 d7d5
+info depth 9 seldepth 24 score cp 30 nodes 1869344 nps 8458570 time 221 pv e2e4 b8c6 d2d4 d7d5 e4xd5 d8xd5 g1f3 g8f6 b1c3
+info depth 10 seldepth 28 score cp 10 nodes 6319817 nps 7069146 time 894 pv e2e4 e7e6 b1c3 d7d5 d2d4 d5xe4 c3xe4 g8f6 e4xf6 d8xf6
+info depth 11 seldepth 32 score cp 25 nodes 154119235 nps 7603692 time 20269 pv e2e4 e7e5 g1f3 g8f6 b1c3 b8c6 d2d4 e5xd4 f3xd4 d7d5 c1g5
+
+=================================
+Final Nodes: 751902720
+Overall NPS: 7914000
+Seldepth: 37
+Best Move: e2e4
+=================================
+Benchmarking: Kiwiete...
+info depth 1 seldepth 20 score cp 80 nodes 8767 nps 8767 time 0 pv e2xa6
+info depth 2 seldepth 29 score cp 80 nodes 136596 nps 9756857 time 14 pv e2xa6 b4xc3
+info depth 3 seldepth 25 score cp 60 nodes 251574 nps 9317555 time 27 pv e2xa6 b4xc3 d2xc3
+info depth 4 seldepth 30 score cp 60 nodes 2393530 nps 9241428 time 259 pv e2xa6 b4xc3 d2xc3
+info depth 5 seldepth 33 score cp 50 nodes 8117029 nps 9244907 time 878 pv d5xe6 e7xe6 e2xa6 h3xg2 f3xg2
+info depth 6 seldepth 36 score cp 45 nodes 64768598 nps 8962030 time 7227 pv e2xa6 b4xc3 d2xc3 e6xd5 e4xd5 h3xg2
+info depth 7 seldepth 37 score cp 40 nodes 246433658 nps 9051741 time 27225 pv e2xa6 b4xc3 d2xc3 e6xd5 e5g4 h3xg2 f3xg2
+
+=================================
+Final Nodes: 831401984
+Overall NPS: 8751000
+Seldepth: 38
+Best Move: e2xa6
+=================================
+Benchmarking: Middlegame...
+info depth 1 seldepth 19 score cp -388 nodes 1639 nps 1639 time 0 pv c4c5
+info depth 2 seldepth 26 score cp -388 nodes 9650 nps 9650000 time 1 pv c4c5 b2xa1q
+info depth 3 seldepth 28 score cp -388 nodes 126796 nps 7924750 time 16 pv c4c5 b2xa1q b4xa3
+info depth 4 seldepth 30 score cp -388 nodes 865940 nps 8169245 time 106 pv c4c5 b2xa1q b4xa3 a1xd1
+info depth 5 seldepth 33 score cp -465 nodes 8126397 nps 8509316 time 955 pv c4c5 b6xc5 b4xc5 a3xc5 d2d4
+info depth 6 seldepth 36 score cp -465 nodes 42348234 nps 8902298 time 4757 pv c4c5 b6xc5 b4xc5 a3xc5 d2d4 b2xa1r
+info depth 7 seldepth 38 score cp -502 nodes 288468781 nps 9053693 time 31862 pv c4c5 a3xb4 a1b1 b6xc5 d2d4 g6xe4 a2a3
+
+=================================
+Final Nodes: 862486528
+Overall NPS: 9078000
+Seldepth: 38
+Best Move: c4c5
+=================================
+Benchmarking: Endgame...
+info depth 1 seldepth 6 score cp 100 nodes 54 nps 54 time 0 pv b4xf4
+info depth 2 seldepth 10 score cp 83 nodes 371 nps 371 time 0 pv b4xf4 h4g5
+info depth 3 seldepth 10 score cp 95 nodes 1834 nps 1834 time 0 pv g2xh3 e7e5 a6a7
+info depth 4 seldepth 14 score cp 90 nodes 8956 nps 8956000 time 1 pv g2xh3 e7e5 a6a7
+info depth 5 seldepth 14 score cp 110 nodes 35455 nps 8863750 time 4 pv g2xh3 e7e5 a6a7 h5h8 e2e3
+info depth 6 seldepth 17 score cp 105 nodes 124157 nps 8868357 time 14 pv g2xh3 h4xh3 a6a7 h5h8 b4c4 e7e5
+info depth 7 seldepth 18 score cp 115 nodes 459880 nps 9017254 time 51 pv g2xh3 e7e5 e2e3 h5h8 e3xf4 h4xh3 a6a7
+info depth 8 seldepth 20 score cp 100 nodes 2002762 nps 8940901 time 224 pv g2xh3 e7e5 e2e3 h5h8 e3xf4 h4xh3 a6a7 h3g3
+info depth 9 seldepth 22 score cp 110 nodes 7097539 nps 9289972 time 764 pv g2xh3 e7e5 e2e3 h4xh3 a6a7 h5h8 e3xf4 h3g3 f4f5
+info depth 10 seldepth 25 score cp 122 nodes 55473851 nps 9287435 time 5973 pv g2xh3 e7e5 a6a7 h5h8 a5a6 h4xh3 a6b7
+
+=================================
+Final Nodes: 976105472
+Overall NPS: 10274000
+Seldepth: 28
+Best Move: g2xh3
+=================================
+
+
+-------------------------------------------------------------------------------------------------------------------
+v 0.2.1
+
+bench 95000
+Time limit set for: 95000 ms
+Benchmarking: Startpos...
+info depth 1  seldepth 2 score cp 50 nodes 41 nps 41 time 0 pv b1c3
+info depth 2  seldepth 5 score cp 0 nodes 206 nps 206 time 0 pv b1c3 b8c6
+info depth 3  seldepth 6 score cp 50 nodes 527 nps 527 time 0 pv b1c3 b8c6 g1f3
+info depth 4  seldepth 9 score cp 0 nodes 2032 nps 2032 time 0 pv b1c3 b8c6 g1f3 g8f6
+info depth 5  seldepth 10 score cp 40 nodes 6139 nps 6139000 time 1 pv b1c3 b8c6 g1f3 g8f6 d2d4
+info depth 6  seldepth 15 score cp 0 nodes 29618 nps 5923600 time 5 pv b1c3 b8c6 g1f3 g8f6 d2d4 d7d5
+info depth 7  seldepth 14 score cp 20 nodes 44039 nps 6291285 time 7 pv b1c3 b8c6 g1f3 g8f6 d2d4 d7d5 e2e3
+info depth 8  seldepth 23 score cp 0 nodes 96585 nps 6036562 time 16 pv b1c3 b8c6 g1f3 g8f6 d2d4 d7d5 e2e3 e7e6
+info depth 9  seldepth 23 score cp 20 nodes 171104 nps 6110857 time 28 pv b1c3 b8c6 g1f3 g8f6 d2d4 d7d5 e2e3 e7e6 f1d3
+info depth 10  seldepth 28 score cp 20 nodes 997182 nps 5665806 time 176 pv e2e4 e7e5 g1f3 b8c6 b1c3 g8f6 d2d4 e5xd4 f3xd4 d7d5
+info depth 11  seldepth 28 score cp 25 nodes 1757748 nps 5615808 time 313 pv e2e4 e7e5 g1f3 g8f6 b1c3 b8c6 d2d4 e5xd4 f3xd4 d7d5 c1g5
+info depth 12  seldepth 31 score cp 20 nodes 3369529 nps 5644102 time 597 pv e2e4 e7e5 g1f3 g8f6 b1c3 b8c6 d2d4 e5xd4 f3xd4 d7d5 d4xc6 b7xc6
+info depth 13  seldepth 33 score cp 15 nodes 21497252 nps 5902595 time 3642 pv e2e4 e7e5 g1f3 g8f6 b1c3 b8c6 d2d4 e5xd4 f3xd4 f8b4 d1d3 d7d5 d4xc6
+
+=================================
+Final Nodes: 680982528
+Overall NPS: 7168000
+Seldepth: 41
+Best Move: e2e4
+=================================
+Benchmarking: Kiwiete...
+info depth 1  seldepth 20 score cp 80 nodes 7038 nps 7038 time 0 pv e2xa6
+info depth 2  seldepth 29 score cp 80 nodes 141651 nps 8332411 time 17 pv e2xa6 b4xc3
+info depth 3  seldepth 26 score cp 60 nodes 242841 nps 8373827 time 29 pv e2xa6 b4xc3 d2xc3
+info depth 4  seldepth 29 score cp 60 nodes 1915561 nps 8401583 time 228 pv e2xa6 b4xc3 d2xc3 h3xg2
+info depth 5  seldepth 29 score cp 50 nodes 2520388 nps 8209732 time 307 pv d5xe6 e7xe6 e2xa6 h3xg2 f3xg2
+info depth 6  seldepth 30 score cp 45 nodes 4455400 nps 7984587 time 558 pv e2xa6 b4xc3 d2xc3 e6xd5 e4xd5 h3xg2
+info depth 7  seldepth 34 score cp 40 nodes 10074675 nps 7809825 time 1290 pv e2xa6 b4xc3 d2xc3 e6xd5 e5g4 h3xg2 f3xg2
+info depth 8  seldepth 36 score cp 25 nodes 32371467 nps 8098940 time 3997 pv e2xa6 e6xd5 c3xd5 f6xd5 e5c4 h3xg2 f3xg2 e8g8
+info depth 9  seldepth 37 score cp -15 nodes 173667892 nps 8234998 time 21089 pv d5xe6 e7xe6 e2xa6 h3xg2 f3xg2 e6xe5 c3d1 d7d5 a6b5
+info depth 10  seldepth 39 score cp -25 nodes 682423078 nps 8429034 time 80961 pv e2xa6 e6xd5 c3xd5 f6xd5 a6b7 e7xe5 b7xa8 h3xg2 f3xg2 b6xa8
+
+=================================
+Final Nodes: 806086656
+Overall NPS: 8485000
+Seldepth: 41
+Best Move: e2xa6
+=================================
+Benchmarking: Middlegame...
+info depth 1  seldepth 19 score cp -388 nodes 1594 nps 1594 time 0 pv c4c5
+info depth 2  seldepth 26 score cp -388 nodes 9570 nps 9570000 time 1 pv c4c5 b2xa1r
+info depth 3  seldepth 26 score cp -388 nodes 58539 nps 11707800 time 5 pv c4c5 b2xa1r b4xa3
+info depth 4  seldepth 28 score cp -388 nodes 505965 nps 9546509 time 53 pv c4c5 b2xa1r b4xa3 a1xd1
+info depth 5  seldepth 32 score cp -465 nodes 1179815 nps 9670614 time 122 pv c4c5 b6xc5 b4xc5 a3xc5 d2d4
+info depth 6  seldepth 32 score cp -465 nodes 2225678 nps 9511444 time 234 pv c4c5 b6xc5 b4xc5 a3xc5 d2d4 b2xa1r
+info depth 7  seldepth 34 score cp -502 nodes 9629047 nps 9638685 time 999 pv c4c5 a3xb4 a1b1 b6xc5 d2d4 g6xe4 a2a3
+info depth 8  seldepth 34 score cp -502 nodes 23408610 nps 9442763 time 2479 pv c4c5 a3xb4 a1b1 b6xc5 d2d4 g6xe4 a2a3 b4xa3
+info depth 9  seldepth 37 score cp -522 nodes 111541554 nps 9150250 time 12190 pv c4c5 a3xb4 a1b1 b6xc5 d2d4 g6xe4 a4c2 c5xa7 f1e1
+info depth 10  seldepth 36 score cp -476 nodes 316330748 nps 9157858 time 34542 pv c4c5 a3xb4 a1b1 b6xa7 h6f5 f6xe4 f5xg7 e8f8 d2d3 a7xc5
+
+=================================
+Final Nodes: 894187520
+Overall NPS: 9412000
+Seldepth: 39
+Best Move: c4c5
+=================================
+Benchmarking: Endgame...
+info depth 1  seldepth 6 score cp 100 nodes 51 nps 51 time 0 pv b4xf4
+info depth 2  seldepth 10 score cp 83 nodes 378 nps 378 time 0 pv b4xf4
+info depth 3  seldepth 12 score cp 95 nodes 1789 nps 1789 time 0 pv g2xh3
+info depth 4  seldepth 14 score cp 90 nodes 4573 nps 4573 time 0 pv g2xh3
+info depth 5  seldepth 14 score cp 110 nodes 9380 nps 9380000 time 1 pv g2xh3 e7e5 a6a7 h5h8 e2e3
+info depth 6  seldepth 15 score cp 105 nodes 24299 nps 8099666 time 3 pv g2xh3 h5h8 a6a7 h4xh3 b4c4 e7e5
+info depth 7  seldepth 16 score cp 105 nodes 52319 nps 8719833 time 6 pv g2xh3 h4xh3 a6a7 h5h8 b4c4 e7e5
+info depth 8  seldepth 20 score cp 100 nodes 141881 nps 7882277 time 18 pv g2xh3 e7e5 e2e3 h5h8 e3xf4 h4xh3 a6a7 h3g3
+info depth 9  seldepth 20 score cp 110 nodes 341283 nps 7756431 time 44 pv g2xh3 e7e5 e2e3 h4xh3 a6a7 h5h8 e3xf4 h3g3 f4f5
+info depth 10  seldepth 22 score cp 105 nodes 873686 nps 7942600 time 110 pv g2xh3 e7e5 e2e4 f4f3 a6a7 f3f2 a7a8q f2f1q a8d8 h5g5
+info depth 11  seldepth 22 score cp 110 nodes 1903149 nps 7962966 time 239 pv g2xh3 e7e5 e2e3 h4xh3 a6a7 h5h8 e3xf4 h3g3 f4xe5 d6xe5 c3c4
+info depth 12  seldepth 25 score cp 207 nodes 21218655 nps 9241574 time 2296 pv g2xh3 h5h8 b4xf4 h4xh3 f4f7 e7e5 e2e4 h8a8 f7xc7 h3g4 a6a7 g4f4
+info depth 13  seldepth 26 score cp 272 nodes 277267004 nps 9264158 time 29929 pv g2xh3 h5h8 a6a7 e7e5 a5a6 h4xh3 a6b7 f4f3 e2xf3 c7c5 b5xc6 h8h7 c6c7
+
+=================================
+Final Nodes: 923269120
+Overall NPS: 9718000
+Seldepth: 30
+Best Move: g2xh3
+=================================
