@@ -16,6 +16,7 @@
 | **v0.2**   | Time managements improvements. Quiescence search, null move pruning. |
 | **v0.2.1** | Late move reduction, aspiration window, scoring in moves to mate.    |
 | **v0.3**   | Principal variation search, reverse futility pruning.                |
+| **v0.4**   | Static exchange evaluation, counter moves history.                   |
 
 
 ## 🚀 Version-to-Version Progress (Startpos)
@@ -25,6 +26,7 @@
 | **v0.2**   | 10.02.26 |    11     |    37    |    751M     | 7.9M  |   e2e4    |
 | **v0.2.1** | 10.02.26 |    13     |    41    |    681M     | 7.17M |   e2e4    |
 | **v0.3**   | 11.02.26 |    14     |    44    |    641M     | 6.75M |   e2e4    |
+| **v0.4**   | 11.02.26 |    20     |    38    |    390M     | 4.1M  |   e2e4    |
 ---
 
 ## 🚀 Version-to-Version Progress (Kiwiete)
@@ -34,6 +36,7 @@
 | **v0.2**   | 10.02.26 |     7     |    38    |   831.4M    | 8.75M |   e2xa6   |
 | **v0.2.1** | 10.02.26 |    10     |    41    |    806M     | 8.5M  |   e2xa6   |
 | **v0.3**   | 11.02.26 |    10     |    39    |    770M     | 8.1M  |   e2xa6   |
+| **v0.4**   | 11.02.26 |    18     |    34    |   437.5M    | 4.6M  |   e2xa6   |
 ---
 
 ## 🚀 Version-to-Version Progress (Middlegame)
@@ -43,6 +46,7 @@
 | **v0.2**   | 10.02.26 |     7     |    38    |   862.5M    | 9.07M |   c4c5    |
 | **v0.2.1** | 10.02.26 |    10     |    39    |    894M     | 9.4M  |   c4c5    |
 | **v0.3**   | 11.02.26 |    11     |    39    |   824.3M    | 8.7M  |   c4c5    |
+| **v0.4**   | 11.02.26 |    20     |    36    |   476.5M    |  5M   |   c4c5    |
 ---
 
 ## 🚀 Version-to-Version Progress (Pawn Endgame)
@@ -52,6 +56,7 @@
 | **v0.2**   | 10.02.26 |    10     |    28    |    976M     | 10.3M |     g2xh3     |
 | **v0.2.1** | 10.02.26 |    13     |    30    |    923M     | 9.7M  |     g2xh3     |
 | **v0.3**   | 11.02.26 |    13     |    30    |    750M     | 7.9M  |     g2xh3     |
+| **v0.4**   | 11.02.26 |    24     |    32    |    550M     | 5.8M  |     g2xh3     |
 ---
 
 DUMMY DATA
