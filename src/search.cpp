@@ -59,6 +59,7 @@ namespace search {
     // Killer Moves: 9,000 - 9,500
     // Countermoves: 8,000
     // History Moves:  0 - 7,999
+    // Losing Trades: 0 - 100
     U64 get_move_score(const moves::Move move, const moves::Move tt_move, const int ply, const Board& b, const moves::Move previous_move) {
         if (move == tt_move) return 100000;
 
@@ -73,15 +74,11 @@ namespace search {
             return 15000 + promo_bonus;
         }
 
-        // MVV-LVA (most valuable victim - least valuable attacker
+        // MVV-LVA (most valuable victim - least valuable attacker) with SEE
         if (is_capture) {
-            int score = 0;
-            const PIECE_TYPE attacker = b.get_piece_board()[from];
-            const PIECE_TYPE victim = b.get_piece_board()[to];
-
-            // x10 so eg. P x Q > Q x Q
-            score = 10000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
-            return score;
+            const auto trade_gain = see(b, move);
+            if (trade_gain < 0) return std::max(0, 100 + trade_gain);
+            return 10000 + trade_gain;
         }
         // Killer moves
         if (move == killer_moves[ply][0]) return 9500;
@@ -95,9 +92,9 @@ namespace search {
 
         // Quiet moves from history
         U64 hist_score = history[b.color_to_move][from][to];
-        if (hist_score > 7999) hist_score = 7999;
+        if (hist_score > 7899) hist_score = 7899;
 
-        return hist_score;
+        return 100 + hist_score;
     }
 
     inline int get_capture_score(const moves::Move move, const Board& b) {
@@ -137,6 +134,9 @@ namespace search {
         }
 
         for (int i = 0; i < captures.size(); ++i) {
+            // Skip not worth trades
+            if (see(b, captures.moves[i]) < 0) continue;
+
             for (int j = i + 1; j < captures.size(); ++j) {
                 if (scores[j] > scores[i]) {
                     std::swap(scores[i], scores[j]);

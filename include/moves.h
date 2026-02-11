@@ -33,13 +33,13 @@ namespace moves {
     };
 
     struct MoveList {
-        alignas(64) Move moves[256]; // 256 * 2B = 512B, aligned by 64 for CPU
+        alignas(64) Move moves[256] = {}; // 256 * 2B = 512B, aligned by 64 for CPU
         int moves_count = 0;
 
         void add(const Move m) { moves[moves_count++] = m; }
-        const Move* begin() const { return moves; }
-        const Move* end() const { return moves + moves_count; }
-        int size() const { return moves_count; }
+        [[nodiscard]] const Move* begin() const { return moves; }
+        [[nodiscard]] const Move* end() const { return moves + moves_count; }
+        [[nodiscard]] int size() const { return moves_count; }
         void print() const;
     };
 

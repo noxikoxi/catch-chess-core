@@ -366,6 +366,38 @@ bool Board::is_square_attacked(const SQUARE square, const COLOR attacker) const 
     return (get_attacks_by_color(attacker) & get_bitboard(square));
 }
 
+U64 Board::get_attackers_at_square(const SQUARE square, const U64 occ) const {
+    U64 attackers = 0;
+
+    // Pawns (square from which pawns can attack are opposite to what opponent can attack)
+    attackers |= pawn_attacks[WHITE][square] & piece_bitboards[6];
+    attackers |= pawn_attacks[BLACK][square] & piece_bitboards[0];
+
+    // Knights
+    attackers |= knight_attacks[square] & (piece_bitboards[KNIGHT] | piece_bitboards[KNIGHT + 6]);
+
+    // King
+    attackers |= king_attacks[square] & (piece_bitboards[KING] | piece_bitboards[KING + 6]);
+
+    // Sliding pieces (Bishops, Rooks, Queens)
+    attackers |= get_sliding_attackers(square, occ);
+
+    return attackers;
+}
+
+U64 Board::get_sliding_attackers(const SQUARE square, const U64 occ) const {
+    U64 attackers = 0;
+    const U64 bishops_queens = (piece_bitboards[BISHOP] | piece_bitboards[BISHOP + 6] |
+                                piece_bitboards[QUEEN]  | piece_bitboards[QUEEN + 6]);
+    const U64 rooks_queens   = (piece_bitboards[ROOK]   | piece_bitboards[ROOK + 6] |
+                                piece_bitboards[QUEEN]  | piece_bitboards[QUEEN + 6]);
+
+    attackers |= get_bishop_attacks(square, occ) & bishops_queens;
+    attackers |= get_rook_attacks(square, occ) & rooks_queens;
+
+    return attackers;
+}
+
 bool Board::operator==(const Board& other) const {
     for (int i = 0; i < 12; ++i) {
         if (piece_bitboards[i] != other.piece_bitboards[i]) return false;

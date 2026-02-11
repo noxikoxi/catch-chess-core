@@ -5,5 +5,7 @@
 constexpr int PIECE_VALUES[6] = {100, 300, 320, 500, 900, 0};
 
 int evaluate_board(const Board &b);
+// Static Exchange Evaluation
+int see(const Board &b, moves::Move m);
 
 #endif // EVALUATION_H

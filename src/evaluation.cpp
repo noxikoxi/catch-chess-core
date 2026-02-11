@@ -167,3 +167,69 @@ int evaluate_board(const Board &b) {
     // Negamax variant: * -1 for black
     return (b.color_to_move == WHITE) ? score : -score;
 }
+
+// --- Functions For SEE ---
+
+inline int get_piece_value(const PIECE_TYPE piece) {
+    if (piece == KING) return 10000;
+    return PIECE_VALUES[piece];
+}
+
+// attackers - squares from which pieces are attacking
+U64 get_least_valuable_attacker(const U64 attackers, const COLOR color, const Board& b, PIECE_TYPE& found_type) {
+    for (int piece = PAWN; piece <= KING; ++piece) {
+        const auto pt = static_cast<PIECE_TYPE>(piece);
+        if ( const U64 subset = attackers & b.get_piece_bitboard(color, pt) ) {
+            found_type = pt;
+            return subset & -subset; // Single bit
+        }
+    }
+    return 0; // No attackers found
+}
+
+int see(const Board &b, const moves::Move m) {
+    const auto from = moves::get_from(m);
+    const auto to = moves::get_to(m);
+
+    const auto piece_board= b.get_piece_board();
+    const PIECE_TYPE captured = piece_board[to];
+    PIECE_TYPE attacker = piece_board[from];
+
+    auto occ = b.occupied_bitboards[BOTH];
+    auto attackers = b.get_attackers_at_square(to, occ);
+
+    U64 from_bb = 1ULL << from;
+    const U64 sliding_pieces = b.get_combined_bitboard(BISHOP, ROOK, QUEEN, BISHOP+6, ROOK+6, QUEEN+6);
+
+    // Gain array to store potential score at each step
+    int gain[32], d = 0;
+    gain[0] = get_piece_value(captured);
+
+    // Simulate trades
+    do {
+        d++;
+        gain[d] = get_piece_value(attacker) - gain[d - 1];
+
+        // Return if failed trade
+        if (std::max(-gain[d-1], gain[d]) < 0) break;
+
+        // Update bitboards
+        attackers ^= from_bb;
+        occ ^= from_bb;
+
+        // Update new attacks (x-ray attacks)
+        if (from_bb & sliding_pieces) {
+            attackers |= b.get_sliding_attackers(to, occ);
+        }
+
+        attackers &= occ;
+
+        from_bb = get_least_valuable_attacker(attackers, static_cast<COLOR>((b.color_to_move + d) % 2), b, attacker);
+    }while (from_bb);
+
+    // Backtrack gains
+    while (--d > 0) {
+        gain[d-1] = -std::max(-gain[d-1], gain[d]);
+    }
+    return gain[0];
+}

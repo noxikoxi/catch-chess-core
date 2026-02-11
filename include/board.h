@@ -19,7 +19,7 @@ class Board {
     // white -> first 6
     U64 piece_bitboards[12] = {};
     // information what piece is on which square
-    PIECE_TYPE piece_board[64];
+    PIECE_TYPE piece_board[64] = {};
     std::vector<StateInfo> history;
     U64 board_hash = 0ULL;
 public:
@@ -49,12 +49,24 @@ public:
     void add_piece(COLOR color, PIECE_TYPE piece_type, SQUARE square);
     void remove_piece(COLOR color, PIECE_TYPE piece_type, SQUARE square);
 
-    U64 get_attacks_by_color(COLOR color) const;
-    bool is_square_attacked(SQUARE square, COLOR attacker) const;
-    U64 get_piece_bitboard(const COLOR color, const PIECE_TYPE piece) const {
+    [[nodiscard]] U64 get_attacks_by_color(COLOR color) const;
+    [[nodiscard]] bool is_square_attacked(SQUARE square, COLOR attacker) const;
+
+    // Returns a bitboard of all pieces of both colors attacking a square
+    [[nodiscard]] U64 get_attackers_at_square(SQUARE square, U64 occ) const;
+    // Return a bitboard of all sliding pieces of both colors attakcing a square
+    [[nodiscard]] U64 get_sliding_attackers(SQUARE square, U64 occ) const;
+
+    [[nodiscard]] U64 get_piece_bitboard(const COLOR color, const PIECE_TYPE piece) const {
         return piece_bitboards[color * 6 + piece];
     }
-    const PIECE_TYPE* get_piece_board() const { return piece_board; }
+    [[nodiscard]] const PIECE_TYPE* get_piece_board() const { return piece_board; }
+
+    template<typename... Args>
+    [[nodiscard]] U64 get_combined_bitboard(Args... indices) const{
+        // Fold expression (C++17) - OR on all arguments
+        return (piece_bitboards[indices] | ...);
+    }
 
     void make_move(moves::Move move);
     void unmake_move(moves::Move move);
@@ -65,10 +77,10 @@ public:
     void clear_position();
     void load_fen_position(std::string fen);
 
-    U64 hash() const {return board_hash;}
+    [[nodiscard]] U64 hash() const {return board_hash;}
     void generate_hash();
 
-    COLOR get_color_at_sq(const SQUARE sq) const {
+    [[nodiscard]] COLOR get_color_at_sq(const SQUARE sq) const {
         if (get_bit(occupied_bitboards[BLACK], sq)) {
             return BLACK;
         }
