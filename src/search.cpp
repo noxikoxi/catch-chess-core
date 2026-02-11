@@ -218,31 +218,40 @@ namespace search {
             }
             const auto m = list.moves[i];
             int score = 0;
-            bool needs_full_search = true;
 
             b.make_move(m);
 
-            // --- LATE MOVE REDUCTION ---
-            if (depth >= 3 && i >= 4 && !is_in_check(b)) {
-                const auto flag = moves::get_flag(m);
+            // --- Principle Variation Search ---
+            if (i == 0) {
+                // First move with full window
+                score = -negamax(b, depth - 1, ply + 1, -beta, -alpha);
+            }else{
+                // Other moves on null window
 
-                // Only reduce quiet moves (not captures, not promotions, not killers)
-                if (flag != moves::CAPTURE && flag != moves::EN_PASSANT && flag < moves::PROMOTION_KNIGHT &&
-                    m != killer_moves[ply][0] && m != killer_moves[ply][1]) {
+                // --- LATE MOVE REDUCTION ---
+                if (depth >= 3 && i >= 4 && !is_in_check(b)) {
+                    const auto flag = moves::get_flag(m);
+                    // Only reduce quiet moves (not captures, not promotions, not killers)
+                    if (flag != moves::CAPTURE && flag != moves::EN_PASSANT && flag < moves::PROMOTION_KNIGHT &&
+                        m != killer_moves[ply][0] && m != killer_moves[ply][1]) {
 
-                    const int reduction = (i > 12) ? 2 : 1; // Reduce more for very late moves
-
-                    // Search with reduced depth just to see if this move bad, null window (-alpha-1, -alpha)
-                    score = -negamax(b, depth - 1 - reduction, ply + 1, -alpha - 1, -alpha);
-
-                    // If score is still <= alpha, the move is likely bad.
-                    if (score <= alpha) {
-                        needs_full_search = false;
+                        const int reduction = (i > 12) ? 2 : 1; // Reduce more for very late moves
+                        // Search with reduced depth just to see if this move is bad, null window (-alpha-1, -alpha)
+                        score = -negamax(b, depth - 1 - reduction, ply + 1, -alpha - 1, -alpha);
+                    }else {
+                        // Without depth reduction, but still null window from PVS
+                        score = -negamax(b, depth - 1, ply + 1, -alpha - 1, -alpha);
                     }
+                }else {
+                    // Move not qualified for reduction, but still null window from PVS
+                    score = -negamax(b, depth - 1, ply + 1, -alpha - 1, -alpha);
                 }
             }
 
-            if (needs_full_search) {
+            // Full Search required
+            // score > alpha means this move can be better than the first one
+            // if score >= beta, opponent won't allow us to play this move, full search not needed
+            if (score > alpha && score < beta) {
                 score = -negamax(b, depth - 1, ply + 1, -beta, -alpha);
             }
 

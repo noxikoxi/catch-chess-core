@@ -12,22 +12,25 @@
 | **Endgame Tablebases**       |       ❌       |       ❌       | Tables for endgames positions.           |
 
 ## ⚡ Search & Performance Optimizations
-| Optimization            | Engine (Code) | Thesis (Text) |
-|:------------------------|:-------------:|:-------------:|
-| **Alpha-Beta Search**   |       ✅       |       ✅       |
-| **Zobrist Hashing**     |       ✅       |       ✅       |
-| **Move Ordering + ID**  |       ✅       |       ✅       |
-| **Killer Moves**        |       ✅       |       ✅       |
-| **Moves History**       |       ✅       |       ✅       |
-| **MVV-LVA Captures**    |       ✅       |       ✅       |
-| **Quiescence Search**   |       ✅       |       ❌       |
-| **Transposition Table** |       ✅       |       ✅       |
-| **Null Move Pruning**   |       ✅       |       ❌       |
-| **Late Move Reduction** |       ✅       |       ❌       |
-| **Aspiration Windows**  |       ✅       |       ❌       |
-| **Mate Search logic**   |       ✅       |      $-$      |
-| **Time Management**     |       ✅       |      $-$      |
-
+| Optimization                   | Engine (Code) | Thesis (Text) |
+|:-------------------------------|:-------------:|:-------------:|
+| **Alpha-Beta Search**          |       ✅       |       ✅       |
+| **Zobrist Hashing**            |       ✅       |       ✅       |
+| **Move Ordering + ID**         |       ✅       |       ✅       |
+| **Killer Moves**               |       ✅       |       ✅       |
+| **Moves History**              |       ✅       |       ✅       |
+| **MVV-LVA Captures**           |       ✅       |       ✅       |
+| **Quiescence Search**          |       ✅       |       ❌       |
+| **Transposition Table**        |       ✅       |       ✅       |
+| **Null Move Pruning**          |       ✅       |       ❌       |
+| **Late Move Reduction**        |       ✅       |       ❌       |
+| **Aspiration Windows**         |       ✅       |       ❌       |
+| **Mate Search logic**          |       ✅       |      $-$      |
+| **Time Management**            |       ✅       |      $-$      |
+| **Principal Variation Search** |       ✅       |       ❌       |
+| **Reverse Futurity Pruning**   |       ❌       |       ❌       |
+| **Static Evaluation Change**   |       ❌       |       ❌       |
+| **History Heuristic**          |       ❌       |       ❌       |
 ---
 
 ## 🧠 Evaluation Function
