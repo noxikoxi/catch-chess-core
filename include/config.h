@@ -4,6 +4,7 @@
 namespace config {
     inline bool verbose = true;
     inline int transposition_table_size = 1024; // in MB
+    constexpr int RFP_MARGIN_BASE = 120;
     inline std::string author = "Tomasz Cach";
     inline std::string name = "Chess Engine";
 }

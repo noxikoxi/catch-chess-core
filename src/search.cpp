@@ -163,6 +163,15 @@ namespace search {
             if (entry->flag == HashFlag::BETA && tt_score >= beta) {return beta;}
         }
 
+        // --- REVERSE FUTILITY PRUNING (Static Null Move Pruning) ---
+        // Should work only on low depth
+        if (depth <= 3 && !is_in_check(b) && std::abs(beta) < MATE_THRESHOLD) {
+            const int margin = config::RFP_MARGIN_BASE * depth; // Error margin, depending on depth
+            if (evaluate_board(b) - margin >= beta) {
+                return beta; // Cutoff: Position is so good, that probably we will win every move
+            }
+        }
+
         // --- NULL MOVE PRUNING ---
         if (depth >= 3 && ply > 0 && !is_in_check(b)) {
             // Avoid NMP with only pawns and king position
