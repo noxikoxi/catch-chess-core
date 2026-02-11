@@ -17,11 +17,13 @@ namespace search {
     int max_seldepth = 0;
     long time_limit_ms = 2000;
     moves::Move killer_moves[MAX_PLY][2];
+    moves::Move counter_moves[64][64];
     U64 history[2][64][64]; // color, from, to
 
 
     void clear_history() {
         std::memset(history, 0, sizeof(history));
+        std::memset(counter_moves, 0, sizeof(counter_moves));
     }
 
     inline int score_to_tt(const int score, const int ply) {
@@ -51,20 +53,24 @@ namespace search {
     }
 
     // Moves Ordering
-    U64 get_move_score(const moves::Move move, const moves::Move tt_move, const int ply, const Board& b) {
+    // TT Move: 100,000
+    // Promotions: 15,000 - 15,900
+    // Winning Captures: 10,000 - 18,900
+    // Killer Moves: 9,000 - 9,500
+    // Countermoves: 8,000
+    // History Moves:  0 - 7,999
+    U64 get_move_score(const moves::Move move, const moves::Move tt_move, const int ply, const Board& b, const moves::Move previous_move) {
         if (move == tt_move) return 100000;
 
         const auto flag = moves::get_flag(move);
         const auto from = moves::get_from(move);
         const auto to = moves::get_to(move);
-
-        // MVV-LVA (most valuable victim - least valuable attacker)
         const bool is_capture = (flag == moves::CAPTURE || flag == moves::EN_PASSANT);
 
         // Promotions are good
         if (flag >= moves::PROMOTION_KNIGHT) {
             const int promo_bonus = (flag == moves::PROMOTION_QUEEN) ? 900 : 0;
-            return 8000 + promo_bonus;
+            return 15000 + promo_bonus;
         }
 
         // MVV-LVA (most valuable victim - least valuable attacker
@@ -74,15 +80,24 @@ namespace search {
             const PIECE_TYPE victim = b.get_piece_board()[to];
 
             // x10 so eg. P x Q > Q x Q
-            score = 1000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
+            score = 10000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
             return score;
         }
         // Killer moves
-        if (move == killer_moves[ply][0]) return 900;
-        if (move == killer_moves[ply][1]) return 800;
+        if (move == killer_moves[ply][0]) return 9500;
+        if (move == killer_moves[ply][1]) return 9000;
+
+        if (previous_move != 0) {
+            if (move == counter_moves[moves::get_from(previous_move)][moves::get_to(previous_move)]) {
+                return 8000;
+            }
+        }
 
         // Quiet moves from history
-        return history[b.color_to_move][from][to];
+        U64 hist_score = history[b.color_to_move][from][to];
+        if (hist_score > 7999) hist_score = 7999;
+
+        return hist_score;
     }
 
     inline int get_capture_score(const moves::Move move, const Board& b) {
@@ -148,7 +163,7 @@ namespace search {
         return alpha;
     }
 
-    int negamax(Board &b, const int depth, const int ply, int alpha, const int beta) {
+    int negamax(Board &b, const int depth, const int ply, int alpha, const int beta, const moves::Move previous_move=0) {
         check_time();
         if (stop_search) return alpha;
         ++nodes;
@@ -211,7 +226,7 @@ namespace search {
         // Points for moves
         std::vector<U64> scores(list.size());
         for (int i = 0; i < list.size(); ++i) {
-            scores[i] = get_move_score(list.moves[i], tt_move, ply, b);
+            scores[i] = get_move_score(list.moves[i], tt_move, ply, b, previous_move);
         }
 
         moves::Move best_move = 0;
@@ -233,7 +248,7 @@ namespace search {
             // --- Principle Variation Search ---
             if (i == 0) {
                 // First move with full window
-                score = -negamax(b, depth - 1, ply + 1, -beta, -alpha);
+                score = -negamax(b, depth - 1, ply + 1, -beta, -alpha, m);
             }else{
                 // Other moves on null window
 
@@ -246,14 +261,14 @@ namespace search {
 
                         const int reduction = (i > 12) ? 2 : 1; // Reduce more for very late moves
                         // Search with reduced depth just to see if this move is bad, null window (-alpha-1, -alpha)
-                        score = -negamax(b, depth - 1 - reduction, ply + 1, -alpha - 1, -alpha);
+                        score = -negamax(b, depth - 1 - reduction, ply + 1, -alpha - 1, -alpha, m);
                     }else {
                         // Without depth reduction, but still null window from PVS
-                        score = -negamax(b, depth - 1, ply + 1, -alpha - 1, -alpha);
+                        score = -negamax(b, depth - 1, ply + 1, -alpha - 1, -alpha, m);
                     }
                 }else {
                     // Move not qualified for reduction, but still null window from PVS
-                    score = -negamax(b, depth - 1, ply + 1, -alpha - 1, -alpha);
+                    score = -negamax(b, depth - 1, ply + 1, -alpha - 1, -alpha, m);
                 }
             }
 
@@ -261,7 +276,7 @@ namespace search {
             // score > alpha means this move can be better than the first one
             // if score >= beta, opponent won't allow us to play this move, full search not needed
             if (score > alpha && score < beta) {
-                score = -negamax(b, depth - 1, ply + 1, -beta, -alpha);
+                score = -negamax(b, depth - 1, ply + 1, -beta, -alpha, m);
             }
 
             b.unmake_move(m);
@@ -277,6 +292,10 @@ namespace search {
                     killer_moves[ply][0] = m;
 
                     history[b.color_to_move][moves::get_from(m)][moves::get_to(m)] += depth * depth;
+
+                    if (previous_move != 0) {
+                        counter_moves[moves::get_from(previous_move)][moves::get_to(previous_move)] = m;
+                    }
                 }
 
                 tt::table.store(b.hash(), depth, score_to_tt(beta, ply), HashFlag::BETA, m);

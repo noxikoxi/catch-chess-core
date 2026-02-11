@@ -30,7 +30,7 @@
 | **Principal Variation Search** |       ✅       |       ❌       |
 | **Reverse Futurity Pruning**   |       ✅       |       ❌       |
 | **Static Evaluation Change**   |       ❌       |       ❌       |
-| **History Heuristic**          |       ❌       |       ❌       |
+| **History Heuristic**          |       ✅       |       ❌       |
 ---
 
 ## 🧠 Evaluation Function

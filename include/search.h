@@ -10,7 +10,6 @@ namespace search {
     constexpr int MAX_PLY = 128;
     constexpr int DEPTH_LIMIT = 128;
 
-    int negamax(Board &b, int depth, int ply, int alpha, int beta );
     moves::Move find_best_move(Board& b, int max_depth, int max_time_ms=10000);
     void clear_history();
 }
