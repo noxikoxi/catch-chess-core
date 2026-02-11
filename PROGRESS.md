@@ -28,7 +28,7 @@
 | **Mate Search logic**          |       ✅       |      $-$      |
 | **Time Management**            |       ✅       |      $-$      |
 | **Principal Variation Search** |       ✅       |       ❌       |
-| **Reverse Futurity Pruning**   |       ❌       |       ❌       |
+| **Reverse Futurity Pruning**   |       ✅       |       ❌       |
 | **Static Evaluation Change**   |       ❌       |       ❌       |
 | **History Heuristic**          |       ❌       |       ❌       |
 ---
