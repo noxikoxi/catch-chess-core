@@ -86,6 +86,23 @@ constexpr int king_endgame_value_table[64] = {
     -50,-30,-30,-30,-30,-30,-30,-50
 };
 
+// [piece_type][mobility_range][phase: 0-MG, 1-EG]
+// mobility range: 0, 1, 2, 4, 8, 12
+constexpr int mobility_points[4][6][2] = {
+    { // 1: KNIGHT
+            {-20, -30}, {-10, -15}, {0, 0}, {10, 10}, {15, 15}, {20, 20}
+    },
+    { // 2: BISHOP
+            {-20, -30}, {-10, -15}, {0, 0}, {15, 15}, {30, 35}, {45, 50}
+    },
+    { // 3: ROOK
+            {-15, -25}, {-5, -15}, {0, 0}, {15, 20}, {35, 50}, {55, 80}
+    },
+    { // 4: QUEEN
+            {-10, -20}, {-5, -10}, {0, 0}, {10, 15}, {25, 45}, {45, 90}
+    },
+};
+
 constexpr int knight_phase = 1;
 constexpr int bishop_phase = 1;
 constexpr int rook_phase = 2;
@@ -139,6 +156,51 @@ int get_king_value(U64 bb, const COLOR c, const int phase) {
     return score;
 }
 
+int get_mobility_index(const int count) {
+    if (count <= 2) return count; // 0, 1, 2
+    if (count <= 4) return 3;    // 3-4
+    if (count <= 8) return 4;    // 5-8
+    return 5;                    // 9+
+}
+
+template<PIECE_TYPE T>
+void add_mobility_score(const Board &b, const U64 mobility_area, const COLOR c, int& mg, int& eg) {
+    const U64 occupancy = b.occupied_bitboards[BOTH];
+    U64 pieces = b.get_piece_bitboard(c, T);
+    while (pieces) {
+        const auto sq = static_cast<SQUARE>(get_lsb_index(pieces));
+
+        U64 attacks = 0;
+        if constexpr (T == KNIGHT)      attacks = knight_attacks[sq];
+        else if constexpr (T == BISHOP) attacks = get_bishop_attacks(sq, occupancy);
+        else if constexpr (T == ROOK)   attacks = get_rook_attacks(sq, occupancy);
+        else if constexpr (T == QUEEN)  attacks = get_queen_attacks(sq, occupancy);
+
+        // Free spaces that piece can move to
+        const auto move_count = count_bits(attacks & mobility_area);
+        const auto moves_idx = get_mobility_index(move_count);
+
+        mg += mobility_points[T-1][moves_idx][0]; // Middle game points
+        eg += mobility_points[T-1][moves_idx][1]; // End game points
+
+        unset_lsb(pieces);
+    }
+}
+
+int get_all_mobility(const Board& b, const int phase, const COLOR c) {
+    const auto enemy_color = static_cast<COLOR>(c ^ 1);
+    const U64 mobility_area = ~(b.occupied_bitboards[c] | get_pawn_attacks(b.get_piece_bitboard(enemy_color, PAWN), enemy_color));
+    int mg = 0;
+    int eg = 0;
+
+    add_mobility_score<KNIGHT>(b, mobility_area, c, mg, eg);
+    add_mobility_score<BISHOP>(b, mobility_area, c, mg, eg);
+    add_mobility_score<ROOK>(b, mobility_area, c, mg, eg);
+    add_mobility_score<QUEEN>(b, mobility_area, c, mg, eg);
+
+    return (mg * phase + eg * (total_phase - phase)) / total_phase;
+}
+
 int evaluate_board(const Board &b) {
     int white_score = 0;
     int black_score = 0;
@@ -162,6 +224,10 @@ int evaluate_board(const Board &b) {
 
     white_score += get_king_value(b.get_piece_bitboard(WHITE, KING), WHITE, phase);
     black_score += get_king_value(b.get_piece_bitboard(BLACK, KING), BLACK, phase);
+
+    // MOBILITY
+    white_score += get_all_mobility(b, phase, WHITE);
+    black_score += get_all_mobility(b, phase, BLACK);
 
     const int score = white_score - black_score;
     // Negamax variant: * -1 for black

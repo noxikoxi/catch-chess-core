@@ -40,8 +40,8 @@ namespace search {
         return score;
     }
 
-    void check_time() {
-        if ((nodes & 2047) == 0) {
+    void check_time(const int nodes_check=config::CHECK_TIME_AFTER_NODES) {
+        if ((nodes & nodes_check) == 0) {
             const auto current_time = std::chrono::steady_clock::now();
             const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(current_time - search::start_time).count();
             if (diff >= time_limit_ms) {
@@ -117,7 +117,7 @@ namespace search {
     }
 
     int quiescence(Board &b, int alpha, const int beta, const int ply) {
-        check_time();
+        check_time(config::CHECK_TIME_AFTER_NODES / 2);
         if (stop_search) return alpha;
         ++nodes;
         if (ply > max_seldepth) max_seldepth = ply;

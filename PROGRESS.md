@@ -39,7 +39,7 @@
 | **Material Balance**    |       ✅       |       ✅       | Base piece values (e.g., P=100, N=320).            |
 | **Piece-Square Tables** |       ✅       |       ✅       | Position-based bonuses for all pieces.             |
 | **Endgame Mop-up**      |       ✅       |       ❌       | Pushing enemy king to edges.                       |
-| **Mobility**            |      🏗️      |       ❌       | Rewarding piece activity (number of safe moves).   |
+| **Mobility**            |       ✅       |       ❌       | Rewarding piece activity (number of safe moves).   |
 | **King Safety**         |      🏗️      |       ❌       | Shield pawns, king tropism, open files.            |
 | **Pawn Structure**      |       ❌       |       ❌       | Doubled, isolated, and passed pawns.               |
 | **Tapered Evaluation**  |       ❌       |       ❌       | Interpolating MG/EG values for smooth transitions. |
