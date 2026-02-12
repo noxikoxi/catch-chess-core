@@ -168,6 +168,11 @@ namespace search {
         if (stop_search) return alpha;
         ++nodes;
 
+        // Draw
+        if (ply > 0 && (b.is_repetition() || b.moves_without_capture >= 100)) {
+            return 0;
+        }
+
         const int old_alpha = alpha;
         const TTEntry* entry = tt::table.get(b.hash());
         if (entry != nullptr && entry->depth >= depth) {
@@ -202,8 +207,7 @@ namespace search {
 
                 if (score >= beta) {
                     // Do not trust in mates, when pruning
-                    if (score >= MATE_THRESHOLD) return beta;
-                    return beta; // Cutoff
+                    return score >= MATE_THRESHOLD ? beta : score;
                 }
             }
         }
@@ -417,6 +421,11 @@ namespace search {
             if (const TTEntry* entry = tt::table.get(b.hash()); entry != nullptr) {
                 best_move_so_far = entry->best_move;
             }
+        }
+        if (best_move_so_far == 0) {
+            moves::MoveList list;
+            moves::generate_legal_moves(b, list);
+            return list.moves[0];
         }
         return best_move_so_far;
     }

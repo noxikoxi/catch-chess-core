@@ -39,7 +39,7 @@ public:
 
     void clear() const;
     void store(U64 key, int depth, int score, HashFlag flag, moves::Move best_move) const;
-    TTEntry* get(U64 key) const;
+    [[nodiscard]] TTEntry* get(U64 key) const;
 };
 
 namespace tt {

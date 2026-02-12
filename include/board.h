@@ -9,6 +9,7 @@
 #include "types.h"
 
 struct StateInfo {
+    U64 board_hash;
     int en_passant_square;
     PIECE_TYPE captured_piece;
     U8 possible_castling;
@@ -72,6 +73,9 @@ public:
     void unmake_move(moves::Move move);
     void make_null_move();
     void unmake_null_move();
+
+    [[nodiscard]] bool is_repetition() const;
+    [[nodiscard]] int get_moves_without_capture() const;
 
     void reset_position();
     void clear_position();

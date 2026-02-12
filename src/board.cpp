@@ -44,19 +44,20 @@ void Board::make_move(const moves::Move move) {
     const moves::MoveFlag flag = moves::get_flag(move);
     const auto enemy_color = static_cast<COLOR>(color_to_move ^ 1);
 
-    // take current hash values from en passant and castling
-    board_hash ^= zobrist::castle_keys[possible_castling];
-    if (en_passant_square != NO_SQ) {
-        board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
-    }
-
     StateInfo state{};
+    state.board_hash = board_hash;
     state.en_passant_square = en_passant_square;
     state.possible_castling = possible_castling;
     state.moves_without_capture = moves_without_capture;
     state.captured_piece = ((flag == moves::CAPTURE) || (flag >= moves::PC_KNIGHT)) ? piece_board[to] : NO_PIECE;
     if (flag == moves::EN_PASSANT) state.captured_piece = PAWN;
     history.push_back(state);
+
+    // take current hash values from en passant and castling
+    board_hash ^= zobrist::castle_keys[possible_castling];
+    if (en_passant_square != NO_SQ) {
+        board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
+    }
 
     if (moving_piece == PAWN || flag == moves::CAPTURE || (flag >= moves::PC_KNIGHT)) {
         moves_without_capture = 0;
@@ -179,6 +180,7 @@ void Board::make_null_move() {
     }
 
     StateInfo state{};
+    state.board_hash = board_hash;
     state.en_passant_square = en_passant_square;
     state.possible_castling = possible_castling;
     state.moves_without_capture = moves_without_capture + 1;
@@ -202,6 +204,22 @@ void Board::unmake_null_move() {
     if (en_passant_square != NO_SQ) {
         board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
     }
+}
+
+bool Board::is_repetition() const {
+    const auto size = static_cast<int>(history.size());
+    if (size < 4 || moves_without_capture < 4) return false;
+
+    auto end = std::max(0, size - moves_without_capture);
+
+    for (auto i = size - 2; i >= end; i -= 2) {
+        if (history[i].board_hash == board_hash) return true;
+    }
+    return false;
+}
+
+int Board::get_moves_without_capture() const {
+    return history.back().moves_without_capture;
 }
 
 U64 Board::get_attacks_by_color(const COLOR color) const {
