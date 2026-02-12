@@ -20,6 +20,8 @@ namespace search {
     moves::Move counter_moves[64][64];
     U64 history[2][64][64]; // color, from, to
 
+    uint8_t global_age = 0;
+
 
     void clear_history() {
         std::memset(history, 0, sizeof(history));
@@ -302,7 +304,7 @@ namespace search {
                     }
                 }
 
-                tt::table.store(b.hash(), depth, score_to_tt(beta, ply), HashFlag::BETA, m);
+                tt::table.store(b.hash(), depth, score_to_tt(beta, ply), HashFlag::BETA, m, global_age);
                 return beta;
             }
             if (score > alpha) {
@@ -315,7 +317,7 @@ namespace search {
         else if (best_score >= beta) flag = HashFlag::BETA;
         else flag = HashFlag::EXACT;
 
-        tt::table.store(b.hash(), depth, score_to_tt(best_score, ply), flag, best_move);
+        tt::table.store(b.hash(), depth, score_to_tt(best_score, ply), flag, best_move, global_age);
 
         return best_score;
     }
@@ -344,6 +346,7 @@ namespace search {
         stop_search = false;
         time_limit_ms = max_time_ms;
         start_time = std::chrono::steady_clock::now();
+        ++global_age;
 
         moves::Move best_move_so_far = 0;
         int last_score = 0;

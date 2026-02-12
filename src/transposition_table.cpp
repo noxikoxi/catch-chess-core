@@ -43,16 +43,17 @@ TranspositionTable::~TranspositionTable() {
 }
 
 void TranspositionTable::clear() const {
-    for (size_t i = 0; i < size; i++) table[i] = TTEntry{0, 0, 0, HashFlag::EXACT, 0};
+    for (size_t i = 0; i < size; i++) table[i] = TTEntry{0, 0, 0, 0, HashFlag::EXACT, 0};
 }
 
-void TranspositionTable::store(const U64 key, const int depth, const int score, const HashFlag flag, const moves::Move best_move) const {
+void TranspositionTable::store(const U64 key, const int depth, const int score, const HashFlag flag, const moves::Move best_move, const uint8_t age) const {
     TTEntry& entry = table[key % size];
 
-    if (entry.key == 0 || depth >= entry.depth) {
+    if (entry.key == 0 || entry.age != age || depth >= entry.depth) {
         entry.key = key;
         entry.score = static_cast<int16_t>(score);
         entry.depth = static_cast<uint16_t>(depth);
+        entry.age = age;
         entry.flag = flag;
         entry.best_move = best_move;
     }

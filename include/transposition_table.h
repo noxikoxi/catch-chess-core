@@ -11,7 +11,7 @@ namespace zobrist {
     extern U64 en_passant_columns_keys[8]; // for each square
 
     void init();
-    inline int get_piece_idx(PIECE_TYPE piece, COLOR color) {
+    inline int get_piece_idx(const PIECE_TYPE piece, const COLOR color) {
         return static_cast<int>(piece) + (color == BLACK ? 6 : 0);
     }
 }
@@ -26,6 +26,7 @@ struct TTEntry {
     U64 key;
     int16_t score;
     uint16_t depth;
+    uint8_t age;
     HashFlag flag;
     moves::Move best_move;
 };
@@ -38,7 +39,7 @@ public:
     ~TranspositionTable();
 
     void clear() const;
-    void store(U64 key, int depth, int score, HashFlag flag, moves::Move best_move) const;
+    void store(U64 key, int depth, int score, HashFlag flag, moves::Move best_move, uint8_t age) const;
     [[nodiscard]] TTEntry* get(U64 key) const;
 };
 
