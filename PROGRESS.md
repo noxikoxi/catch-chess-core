@@ -41,7 +41,8 @@
 | **Endgame Mop-up**      |       ✅       |       ❌       | Pushing enemy king to edges.                       |
 | **Mobility**            |       ✅       |       ❌       | Rewarding piece activity (number of safe moves).   |
 | **King Safety**         |      🏗️      |       ❌       | Shield pawns, king tropism, open files.            |
-| **Pawn Structure**      |       ❌       |       ❌       | Doubled, isolated, and passed pawns.               |
+| **Single Pawn**         |       ✅       |       ❌       | Doubled, isolated, and passed pawns.               |
+| **Pawn Groups**         |      🏗️      |       ❌       | Pawn chain, islands, connected.                    |
 | **Tapered Evaluation**  |       ❌       |       ❌       | Interpolating MG/EG values for smooth transitions. |
 
 ---

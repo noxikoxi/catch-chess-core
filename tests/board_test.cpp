@@ -2,7 +2,7 @@
 #include <vector>
 #include "board.h"
 
-#include "bitboard.h"
+#include "engine_init.h"
 #include "moves.h"
 #include "types.h"
 
@@ -10,6 +10,7 @@ class BoardTest : public ::testing::Test {
 protected:
     Board board;
     void SetUp() override {
+        Engine::init();
         board.reset_position();
     }
 
@@ -20,7 +21,7 @@ protected:
         generate_legal_moves(board, list);
 
         for (const auto m : list) {
-            U64 hash_before = board.hash();
+            const U64 hash_before = board.hash();
 
             board.make_move(m);
             const U64 hash_after_move = board.hash();
@@ -203,6 +204,45 @@ TEST_F(BoardTest, IsSquareAttackedPawn) {
     EXPECT_FALSE(board.is_square_attacked(D2, BLACK));
 }
 
+TEST_F(BoardTest, ZobristSameHashAfterNMoves) {
+    const std::vector test_moves = {
+        moves::create_move(E2, E4, moves::QUIET),
+        moves::create_move(E7, E5, moves::QUIET),
+        moves::create_move(G1, F3, moves::QUIET),
+    };
+
+    for (const auto& m : test_moves) {
+        board.make_move(m);
+    }
+
+    const auto h = board.hash();
+    board.generate_hash();
+    ASSERT_EQ(h, board.hash());
+}
+
+TEST_F(BoardTest, ZobristSameHashAfterNMovesWithUnmake) {
+    const std::vector test_moves = {
+        moves::create_move(E2, E4, moves::QUIET),
+        moves::create_move(E7, E5, moves::QUIET),
+        moves::create_move(G1, F3, moves::QUIET),
+    };
+
+    for (const auto& m : test_moves) {
+        board.make_move(m);
+    }
+    board.unmake_move(test_moves[2]);
+
+    const auto h = board.hash();
+    board.generate_hash();
+    ASSERT_EQ(h, board.hash());
+
+    board.unmake_move(test_moves[1]);
+
+    const auto h1 = board.hash();
+    board.generate_hash();
+    ASSERT_EQ(h1, board.hash());
+}
+
 TEST_F(BoardTest, ZobristIncrementalUpdate) {
     const std::vector test_moves = {
         moves::create_move(E2, E4, moves::QUIET),
@@ -214,15 +254,11 @@ TEST_F(BoardTest, ZobristIncrementalUpdate) {
     };
 
     for (const auto& m : test_moves) {
+        std::cout << m << std::endl;
         board.make_move(m);
-        auto prev_hash = board.hash();
+        const auto prev_hash = board.hash();
         board.generate_hash();
 
-        ASSERT_EQ(prev_hash, board.hash());
-
-        board.unmake_move(m);
-        prev_hash = board.hash();
-        board.generate_hash();
         ASSERT_EQ(prev_hash, board.hash());
     }
 }
@@ -235,12 +271,14 @@ TEST_F(BoardTest, ZobristTransposition) {
     board.make_move(moves::create_move(E7, E5, moves::QUIET));
     board.make_move(moves::create_move(G1, F3, moves::QUIET));
     board.make_move(moves::create_move(B8, A6, moves::QUIET));
+    board.make_move(moves::create_move(F1, B5, moves::QUIET));
 
     b2.reset_position();
     b2.make_move(moves::create_move(G1, F3, moves::QUIET));
     b2.make_move(moves::create_move(B8, A6, moves::QUIET));
     b2.make_move(moves::create_move(E2, E4, moves::QUIET));
     b2.make_move(moves::create_move(E7, E5, moves::QUIET));
+    b2.make_move(moves::create_move(F1, B5, moves::QUIET));
 
     ASSERT_EQ(board.hash(), b2.hash());
 }

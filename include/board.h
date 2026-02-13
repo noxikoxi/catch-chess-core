@@ -5,7 +5,6 @@
 
 #include "bitboard.h"
 #include "moves.h"
-#include "transposition_table.h"
 #include "types.h"
 
 struct StateInfo {
@@ -37,9 +36,6 @@ public:
 
     Board(){
         for (int i = 0; i < 64; ++i) piece_board[i] = NO_PIECE;
-        precompute_attack_tables();
-        zobrist::init();
-        tt::table.clear();
     }
     void print() const;
 
@@ -55,7 +51,7 @@ public:
 
     // Returns a bitboard of all pieces of both colors attacking a square
     [[nodiscard]] U64 get_attackers_at_square(SQUARE square, U64 occ) const;
-    // Return a bitboard of all sliding pieces of both colors attakcing a square
+    // Return a bitboard of all sliding pieces of both colors attacking a square
     [[nodiscard]] U64 get_sliding_attackers(SQUARE square, U64 occ) const;
 
     [[nodiscard]] U64 get_piece_bitboard(const COLOR color, const PIECE_TYPE piece) const {

@@ -86,6 +86,24 @@ constexpr int king_endgame_value_table[64] = {
     -50,-30,-30,-30,-30,-30,-30,-50
 };
 
+// Single Pawn Masks
+constexpr U64 pawn_neighboring_cols[8] = {
+    COLS_MASKS[1],
+    COLS_MASKS[0] | COLS_MASKS[2],
+    COLS_MASKS[1] | COLS_MASKS[3],
+    COLS_MASKS[2] | COLS_MASKS[4],
+    COLS_MASKS[3] | COLS_MASKS[4],
+    COLS_MASKS[4] | COLS_MASKS[5],
+    COLS_MASKS[5] | COLS_MASKS[6],
+    COLS_MASKS[6]
+};
+
+// values for passed pawns per row (0-7)
+constexpr int passed_pawn_bonus[2][8] = {
+    {0, 0, 5, 10, 20, 60, 120, 0}, // MG
+    {0, 0, 10, 20, 40, 120, 240, 0} // EG
+};
+
 // [piece_type][mobility_range][phase: 0-MG, 1-EG]
 // mobility range: 0, 1, 2, 4, 8, 12
 constexpr int mobility_points[4][6][2] = {
@@ -103,19 +121,48 @@ constexpr int mobility_points[4][6][2] = {
     },
 };
 
+alignas(64) U64 passed_pawn_cols_masks[2][64] = {};
+
+void precompute_evaluation_masks() {
+    // passed_pawn_cols_masks
+    for (int sq = 0; sq < 64; ++sq) {
+        const int row = sq / 8;
+        const int col = sq % 8;
+        const U64 adjacent_files = COLS_MASKS[col] | pawn_neighboring_cols[col];
+
+        // WHITE
+        U64 white_rows_ahead = 0;
+        for (int next_row = row + 1; next_row < 8; ++next_row) {
+            white_rows_ahead |= ROWS_MASKS[next_row];
+        }
+        passed_pawn_cols_masks[WHITE][sq] = adjacent_files & white_rows_ahead;
+
+        // BLACK
+        U64 black_rows_ahead = 0;
+        for (int next_row = row - 1; next_row >= 0; --next_row) {
+            black_rows_ahead |= ROWS_MASKS[next_row];
+        }
+        passed_pawn_cols_masks[BLACK][sq] = adjacent_files & black_rows_ahead;
+    }
+}
+
 constexpr int knight_phase = 1;
 constexpr int bishop_phase = 1;
 constexpr int rook_phase = 2;
 constexpr int queen_phase = 4;
 constexpr int total_phase = 24;
 
-int calculate_phase(const Board &b) {
+inline int calculate_phase(const Board &b) {
     int phase = 0;
     phase += count_bits(b.get_piece_bitboard(WHITE, KNIGHT) | b.get_piece_bitboard(BLACK, KNIGHT)) * knight_phase;
     phase += count_bits(b.get_piece_bitboard(WHITE, BISHOP) | b.get_piece_bitboard(BLACK, BISHOP)) * bishop_phase;
     phase += count_bits(b.get_piece_bitboard(WHITE, ROOK)   | b.get_piece_bitboard(BLACK, ROOK))   * rook_phase;
     phase += count_bits(b.get_piece_bitboard(WHITE, QUEEN)  | b.get_piece_bitboard(BLACK, QUEEN))  * queen_phase;
     return phase;
+}
+
+inline int get_phase_score(const int mg_score, const int eg_score, const int phase) {
+    return (mg_score * phase + eg_score * (total_phase - phase)) / total_phase;
 }
 
 template<PIECE_TYPE T, COLOR C>
@@ -150,7 +197,7 @@ int get_king_value(U64 bb, const COLOR c, const int phase) {
         const int mg = king_midgame_value_table[sq];
         const int eg = king_endgame_value_table[sq];
         // Interpolation
-        score += (mg * phase + eg * (total_phase - phase)) / total_phase;
+        score += get_phase_score(mg, eg, phase);
         unset_lsb(bb);
     }
     return score;
@@ -198,7 +245,65 @@ int get_all_mobility(const Board& b, const int phase, const COLOR c) {
     add_mobility_score<ROOK>(b, mobility_area, c, mg, eg);
     add_mobility_score<QUEEN>(b, mobility_area, c, mg, eg);
 
-    return (mg * phase + eg * (total_phase - phase)) / total_phase;
+    return get_phase_score(mg, eg, phase);
+}
+
+// Relative row for a pawn (how close one is to promotion)
+inline int get_relative_row(const int square, const COLOR c) {
+    const int row = square / 8;
+    return (c == WHITE) ? row : 7 - row;
+}
+
+// Passed pawn (no opponents in front on the same and adjacent cols)
+template <COLOR C>
+void add_passed_pawns_score(const U64 own_pawns, const U64 enemy_pawns, int &mg, int &eg) {
+    for (const unsigned long cols_mask : COLS_MASKS) {
+        const U64 pawns_in_col = own_pawns & cols_mask;
+        if (!pawns_in_col) continue;
+
+        int furthest_sq;
+        if constexpr (C == WHITE) {
+            furthest_sq = get_msb_index(pawns_in_col);
+        } else {
+            furthest_sq = get_lsb_index(pawns_in_col);
+        }
+
+        if (!(enemy_pawns & passed_pawn_cols_masks[C][furthest_sq])) {
+            const int rel_row = get_relative_row(furthest_sq, C);
+            mg += passed_pawn_bonus[0][rel_row];
+            eg += passed_pawn_bonus[1][rel_row];
+        }
+    }
+}
+
+template <COLOR C>
+int get_single_pawn_score(const Board& b, const int phase) {
+    int mg = 0, eg = 0;
+    const U64 pawns = b.get_piece_bitboard(C, PAWN);
+    const auto enemy_color = static_cast<COLOR>(C ^ 1);
+
+    // 1. Isolated & Doubled
+    for (int col = 0; col < 8; ++col) {
+        const U64 col_pawns = pawns & COLS_MASKS[col];
+        if (!col_pawns) continue;
+
+        // Doubled
+        const int count = count_bits(col_pawns);
+        if (count > 1) {
+            mg -= (count - 1) * 15;
+            eg -= (count - 1) * 20;
+        }
+
+        // Isolated
+        if (!(pawn_neighboring_cols[col] & pawns)) {
+            mg -= count * 10;
+            eg -= count * 15;
+        }
+    }
+
+    // 2. Passed Pawn
+    add_passed_pawns_score<C>(pawns, b.get_piece_bitboard(enemy_color, PAWN), mg, eg);
+    return get_phase_score(mg, eg, phase);
 }
 
 int evaluate_board(const Board &b) {
@@ -228,6 +333,10 @@ int evaluate_board(const Board &b) {
     // MOBILITY
     white_score += get_all_mobility(b, phase, WHITE);
     black_score += get_all_mobility(b, phase, BLACK);
+
+    // PAWNS
+    white_score += get_single_pawn_score<WHITE>(b, phase);
+    black_score += get_single_pawn_score<BLACK>(b, phase);
 
     const int score = white_score - black_score;
     // Negamax variant: * -1 for black

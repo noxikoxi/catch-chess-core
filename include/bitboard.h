@@ -4,6 +4,28 @@
 #include <immintrin.h>
 #include "types.h"
 
+constexpr U64 COLS_MASKS[8] = {
+    0x101010101010101,
+    0x202020202020202,
+    0x404040404040404,
+    0x808080808080808,
+    0x1010101010101010,
+    0x2020202020202020,
+    0x4040404040404040,
+    0x8080808080808080,
+};
+
+constexpr U64 ROWS_MASKS[8] = {
+    0xff,
+    0xff00,
+    0xff0000,
+    0xff000000,
+    0xff00000000,
+    0xff0000000000,
+    0xff000000000000,
+    0xff00000000000000,
+};
+
 constexpr U64 NOT_A_COL = 0xfefefefefefefefe;
 constexpr U64 NOT_H_COL = 0x7f7f7f7f7f7f7f7f;
 constexpr U64 NOT_GH_COL = 0x3f3f3f3f3f3f3f3f;
@@ -64,8 +86,13 @@ inline int count_bits(const U64 bitboard) {
 }
 
 inline int get_lsb_index(const U64 bitboard) {
-    // returns the number of trailing 0-bits starting at lsb
+    // returns the number of trailing 0-bits
     return __builtin_ctzll(bitboard);
+}
+
+inline int get_msb_index(const U64 bitboard) {
+    // returns the number of leading 0-bits
+    return 63 ^ __builtin_clzll(bitboard);
 }
 
 inline void unset_lsb(U64& bitboard) {

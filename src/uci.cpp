@@ -5,6 +5,7 @@
 #include "bench.h"
 #include "config.h"
 #include "search.h"
+#include "transposition_table.h"
 
 UCIHandler::UCIHandler() {
     config::verbose = true;
@@ -105,6 +106,7 @@ void UCIHandler::loop() {
         }else if (command == "ucinewgame") {
             tt::table.clear();
             search::clear_history();
+            board.reset_position();
         }else if (command == "go") {
             handle_go(is);
         }else if (command == "stop") {

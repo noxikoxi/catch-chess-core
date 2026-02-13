@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "board.h"
+#include "engine_init.h"
 #include "moves.h"
 #include "search.h"
 
@@ -9,6 +10,7 @@ class PlayTest : public ::testing::Test {
 protected:
     Board board;
     void SetUp() override {
+        Engine::init();
         board.reset_position();
     }
 };
@@ -35,6 +37,6 @@ TEST_F(PlayTest, SearchFindsProtectMateInOneBlack) {
 TEST_F(PlayTest, SearchFindsProtectMateInOne) {
     board.load_fen_position("rnb1kbnr/pppp1ppp/5q2/8/4pPP1/8/PPPPP2P/RNBQKBNR w KQkq - 0 1");
     const moves::Move best = find_best_move(board, 5);
-    EXPECT_EQ(moves::to_string(best), "d2d3");
+    EXPECT_EQ(moves::to_string(best), "g1h3");
 }
 

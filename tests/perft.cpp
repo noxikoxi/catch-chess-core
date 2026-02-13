@@ -4,58 +4,64 @@
 #include "board.h"
 #include "moves.h"
 #include "bitboard.h"
-
-U64 perft(Board& board, const int depth) {
-    if (depth == 0) return 1ULL;
-
-    U64 nodes = 0;
-    moves::MoveList list;
-    moves::generate_moves(board, list);
-    const auto enemy_color = static_cast<COLOR>(board.color_to_move ^ 1);
-    const auto color = board.color_to_move;
-
-    for (int i = 0; i < list.size(); i++) {
-        board.make_move(list.moves[i]);
-        if (!board.is_square_attacked(board.king_sq[color], enemy_color)) {
-            nodes += perft(board, depth - 1);
-        }
-        board.unmake_move(list.moves[i]);
-    }
-    return nodes;
-}
+#include "engine_init.h"
 
 struct TestCase {
     int depth;
     U64 expected_nodes;
 };
 
-void run_perft_test(Board& board, std::vector<TestCase>tests) {
-    for (const auto&[depth, expected_nodes] : tests) {
-        auto start = std::chrono::high_resolution_clock::now();
-
-        U64 result = perft(board, depth);
-
-        auto end = std::chrono::high_resolution_clock::now();
-        std::chrono::duration<double> elapsed = end - start;
-
-        std::cout << "[ PERFT ] Depth: " << depth
-                  << " | Nodes: " << result
-                  << " | Time: " << std::fixed << std::setprecision(5) << elapsed.count() << "s";
-
-        if (elapsed.count() > 0) {
-            std::cout << " | NPS: " << static_cast<U64>(result / elapsed.count());
-        }
-        std::cout << std::endl;
-
-        EXPECT_EQ(result, expected_nodes) << "Failed at depth " << depth;
-    }
-}
-
-TEST(PerftTest, StartPosition) {
+class PerftTest: public ::testing::Test {
+protected:
     Board board;
-    board.reset_position();
-    precompute_attack_tables();
+    void SetUp() override {
+        Engine::init();
+        board.reset_position();
+    }
 
+    U64 perft(const int depth) {
+        if (depth == 0) return 1ULL;
+
+        U64 nodes = 0;
+        moves::MoveList list;
+        moves::generate_moves(board, list);
+        const auto enemy_color = static_cast<COLOR>(board.color_to_move ^ 1);
+        const auto color = board.color_to_move;
+
+        for (int i = 0; i < list.size(); i++) {
+            board.make_move(list.moves[i]);
+            if (!board.is_square_attacked(board.king_sq[color], enemy_color)) {
+                nodes += perft(depth - 1);
+            }
+            board.unmake_move(list.moves[i]);
+        }
+        return nodes;
+    }
+
+    void run_perft_test(std::vector<TestCase>tests) {
+        for (const auto&[depth, expected_nodes] : tests) {
+            auto start = std::chrono::high_resolution_clock::now();
+
+            U64 result = perft(depth);
+
+            auto end = std::chrono::high_resolution_clock::now();
+            std::chrono::duration<double> elapsed = end - start;
+
+            std::cout << "[ PERFT ] Depth: " << depth
+                      << " | Nodes: " << result
+                      << " | Time: " << std::fixed << std::setprecision(5) << elapsed.count() << "s";
+
+            if (elapsed.count() > 0) {
+                std::cout << " | NPS: " << static_cast<U64>(result / elapsed.count());
+            }
+            std::cout << std::endl;
+
+            EXPECT_EQ(result, expected_nodes) << "Failed at depth " << depth;
+        }
+    }
+};
+
+TEST_F(PerftTest, StartPosition) {
     const std::vector<TestCase> tests = {
         {1, 20ULL},
         {2, 400ULL},
@@ -65,14 +71,11 @@ TEST(PerftTest, StartPosition) {
         {6, 119060324ULL},
         {7, 3195901860ULL}
     };
-
-    run_perft_test(board, tests);
+    run_perft_test(tests);
 }
 
-TEST(PerftTest, Kiwipete) {
-    Board board;
+TEST_F(PerftTest, Kiwipete) {
     board.load_fen_position("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -");
-    precompute_attack_tables();
 
     const std::vector<TestCase> tests = {
         {1, 48ULL},
@@ -83,11 +86,10 @@ TEST(PerftTest, Kiwipete) {
         {6, 8031647685ULL},
     };
 
-    run_perft_test(board, tests);
+    run_perft_test(tests);
 }
 
-TEST(PerftTest, Position3) {
-    Board board;
+TEST_F(PerftTest, Position3) {
     board.load_fen_position("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1");
     precompute_attack_tables();
 
@@ -102,11 +104,10 @@ TEST(PerftTest, Position3) {
         {8, 3009794393ULL},
     };
 
-    run_perft_test(board, tests);
+    run_perft_test(tests);
 }
 
-TEST(PerftTest, Position4) {
-    Board board;
+TEST_F(PerftTest, Position4) {
     board.load_fen_position("r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1");
     precompute_attack_tables();
 
@@ -119,11 +120,10 @@ TEST(PerftTest, Position4) {
         {6, 706045033ULL},
     };
 
-    run_perft_test(board, tests);
+    run_perft_test(tests);
 }
 
-TEST(PerftTest, Position5) {
-    Board board;
+TEST_F(PerftTest, Position5) {
     board.load_fen_position("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8");
     precompute_attack_tables();
 
@@ -135,11 +135,10 @@ TEST(PerftTest, Position5) {
         {5, 89941194ULL},
     };
 
-    run_perft_test(board, tests);
+    run_perft_test(tests);
 }
 
-TEST(PerftTest, Position6) {
-    Board board;
+TEST_F(PerftTest, Position6) {
     board.load_fen_position("r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10");
     precompute_attack_tables();
 
@@ -152,11 +151,10 @@ TEST(PerftTest, Position6) {
         {6, 6923051137ULL}
     };
 
-    run_perft_test(board, tests);
+    run_perft_test(tests);
 }
 
-TEST(PerftTest, PromoteToCheck) {
-    Board board;
+TEST_F(PerftTest, PromoteToCheck) {
     board.load_fen_position("4k3/1P6/8/8/8/8/K7/8 w - - 0 1");
     precompute_attack_tables();
 
@@ -164,11 +162,10 @@ TEST(PerftTest, PromoteToCheck) {
         {6, 217342ULL}
     };
 
-    run_perft_test(board, tests);
+    run_perft_test(tests);
 }
 
-TEST(PerftTest, Stalemate) {
-    Board board;
+TEST_F(PerftTest, Stalemate) {
     board.load_fen_position("K1k5/8/P7/8/8/8/8/8 w - - 0 1");
     precompute_attack_tables();
 
@@ -176,5 +173,5 @@ TEST(PerftTest, Stalemate) {
         {6, 2217ULL}
     };
 
-    run_perft_test(board, tests);
+    run_perft_test( tests);
 }

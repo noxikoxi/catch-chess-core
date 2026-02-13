@@ -4,6 +4,8 @@
 #include "utils.h"
 #include "board.h"
 
+#include "transposition_table.h"
+
 using std::cout;
 
 static constexpr U8 castling_update[64] = {
@@ -473,7 +475,7 @@ void Board::generate_hash() {
     }
     // Side to move
     if (color_to_move == BLACK) {
-        board_hash ^= zobrist::color_key;
+    board_hash ^= zobrist::color_key;
     }
     // Castling
     board_hash ^= zobrist::castle_keys[possible_castling];
