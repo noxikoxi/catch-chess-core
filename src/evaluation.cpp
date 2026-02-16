@@ -104,6 +104,11 @@ constexpr int passed_pawn_bonus[2][8] = {
     {0, 0, 10, 20, 40, 120, 240, 0} // EG
 };
 
+constexpr int chain_bonus[2][8] = {
+    {0, 10, 15, 20, 30, 40, 50, 0}, // MG
+    {0, 15, 20, 25, 35, 45, 60, 0} // EG
+};
+
 // [piece_type][mobility_range][phase: 0-MG, 1-EG]
 // mobility range: 0, 1, 2, 4, 8, 12
 constexpr int mobility_points[4][6][2] = {
@@ -254,57 +259,139 @@ inline int get_relative_row(const int square, const COLOR c) {
     return (c == WHITE) ? row : 7 - row;
 }
 
+// This function converts 64 bits pawns bitboard to 8bit (only columns with pawns)
+inline uint8_t get_cols_mask(U64 pawns) {
+    pawns |= pawns >> 8;
+    pawns |= pawns >> 16;
+    pawns |= pawns >> 32;
+    return static_cast<uint8_t>(pawns); // Only last 8 bits
+}
+
 // Passed pawn (no opponents in front on the same and adjacent cols)
 template <COLOR C>
-void add_passed_pawns_score(const U64 own_pawns, const U64 enemy_pawns, int &mg, int &eg) {
-    for (const unsigned long cols_mask : COLS_MASKS) {
-        const U64 pawns_in_col = own_pawns & cols_mask;
-        if (!pawns_in_col) continue;
+U64 get_passed_pawns_mask(const Board& b, U64 my_pawns) {
+    const U64 enemy_pawns = b.get_piece_bitboard(static_cast<COLOR>(C ^ 1), PAWN);
+    U64 passed = 0;
 
-        int furthest_sq;
-        if constexpr (C == WHITE) {
-            furthest_sq = get_msb_index(pawns_in_col);
-        } else {
-            furthest_sq = get_lsb_index(pawns_in_col);
+    while (my_pawns) {
+        const int sq = get_lsb_index(my_pawns);
+        if (!(enemy_pawns & passed_pawn_cols_masks[C][sq])) {
+            passed |= (1ULL << sq);
         }
-
-        if (!(enemy_pawns & passed_pawn_cols_masks[C][furthest_sq])) {
-            const int rel_row = get_relative_row(furthest_sq, C);
-            mg += passed_pawn_bonus[0][rel_row];
-            eg += passed_pawn_bonus[1][rel_row];
-        }
+        unset_lsb(my_pawns);
     }
+    return passed;
 }
 
 template <COLOR C>
-int get_single_pawn_score(const Board& b, const int phase) {
-    int mg = 0, eg = 0;
+int evaluate_pawns(const Board& b, const int phase) {
     const U64 pawns = b.get_piece_bitboard(C, PAWN);
-    const auto enemy_color = static_cast<COLOR>(C ^ 1);
+    int mg = 0, eg = 0;
+    if (!pawns) return 0;
 
-    // 1. Isolated & Doubled
-    for (int col = 0; col < 8; ++col) {
-        const U64 col_pawns = pawns & COLS_MASKS[col];
-        if (!col_pawns) continue;
+    //  Duo (Phalanx) - Two pawns in the same row
+    const U64 duo_mask = ((pawns << 1) & ~COLS_MASKS[0]) |
+                         ((pawns >> 1) & ~COLS_MASKS[7]);
+    const U64 duo_pawns = pawns & duo_mask;
 
-        // Doubled
-        const int count = count_bits(col_pawns);
-        if (count > 1) {
-            mg -= (count - 1) * 15;
-            eg -= (count - 1) * 20;
-        }
-
-        // Isolated
-        if (!(pawn_neighboring_cols[col] & pawns)) {
-            mg -= count * 10;
-            eg -= count * 15;
-        }
+    // Pawn Chain (Defended) - Protected pawns
+    // Check which squares are attacked by our pawns
+    // and see if any of our other pawns stand there.
+    U64 chain_pawns = 0;
+    if constexpr (C == WHITE) {
+        chain_pawns = pawns & (((pawns << 7) & ~COLS_MASKS[7]) | ((pawns << 9) & ~COLS_MASKS[0]));
+    } else {
+        chain_pawns = pawns & (((pawns >> 7) & ~COLS_MASKS[0]) | ((pawns >> 9) & ~COLS_MASKS[7]));
     }
 
-    // 2. Passed Pawn
-    add_passed_pawns_score<C>(pawns, b.get_piece_bitboard(enemy_color, PAWN), mg, eg);
+    // Passed Pawns
+    const U64 passed_pawns = get_passed_pawns_mask<C>(b, pawns);
+
+    // Duo Passed Pawns
+    const U64 duo_passed = passed_pawns & duo_pawns;
+
+    // Single Passed Pawn
+    const U64 single_passed = passed_pawns ^ duo_passed;
+
+    // --- Calculate Score  ---
+
+    // Score Chain
+    U64 temp = chain_pawns;
+    while (temp) {
+        const int sq = get_lsb_index(temp);
+        const int row = get_relative_row(sq, C);
+        mg += chain_bonus[0][row];
+        eg += chain_bonus[1][row];
+        unset_lsb(temp);
+    }
+
+    // Score Single Passed
+    temp = single_passed;
+    while (temp) {
+        const int sq = get_lsb_index(temp);
+        const int row = get_relative_row(sq, C);
+        mg += passed_pawn_bonus[0][row];
+        eg += passed_pawn_bonus[1][row];
+        unset_lsb(temp);
+    }
+
+    // Score Duo
+    temp = duo_pawns;
+    while (temp) {
+        const int sq = get_lsb_index(temp);
+        const int row = get_relative_row(sq, C);
+
+        // Duo is strong in MG for center control
+        mg += 3 + row;
+        eg += 2 + row;
+        unset_lsb(temp);
+    }
+
+    // Score Duo Passed
+    temp = duo_passed;
+    while (temp) {
+        const int sq = get_lsb_index(temp);
+        const int row = get_relative_row(sq, C);
+        mg += (passed_pawn_bonus[0][row] * 3) / 2;
+        eg += (passed_pawn_bonus[1][row] * 3) / 2;
+        unset_lsb(temp);
+    }
+
+    const auto pawns_cols = get_cols_mask(pawns);
+    const int total_pawn_count = count_bits(pawns);
+    const int cols_with_pawns_count = count_bits(pawns_cols);
+
+    // Doubled
+    if (const int doubled_count = total_pawn_count - cols_with_pawns_count; doubled_count > 0) {
+        mg -= doubled_count * 15;
+        eg -= doubled_count * 20;
+    }
+
+    // Pawn Islands
+    const uint8_t islands_mask = pawns_cols & ~(pawns_cols << 1);
+    if (const int n_islands = count_bits(islands_mask); n_islands > 1) {
+        mg += (n_islands - 1) * -10;
+        eg += (n_islands - 1) * -15;
+    }
+
+    // Isolated Pawns
+    const uint8_t left_neighbors = pawns_cols << 1;
+    const uint8_t right_neighbors = pawns_cols >> 1;
+    uint8_t isolated_cols = pawns_cols & ~(left_neighbors | right_neighbors);
+
+    while (isolated_cols) {
+        const int col = get_lsb_index(isolated_cols);
+        const int count_in_col = count_bits(pawns & COLS_MASKS[col]);
+
+        mg -= count_in_col * 10;
+        eg -= count_in_col * 15;
+
+        isolated_cols &= (isolated_cols - 1);
+    }
+
     return get_phase_score(mg, eg, phase);
 }
+
 
 int evaluate_board(const Board &b) {
     int white_score = 0;
@@ -334,9 +421,9 @@ int evaluate_board(const Board &b) {
     white_score += get_all_mobility(b, phase, WHITE);
     black_score += get_all_mobility(b, phase, BLACK);
 
-    // PAWNS
-    white_score += get_single_pawn_score<WHITE>(b, phase);
-    black_score += get_single_pawn_score<BLACK>(b, phase);
+    // PAWNS and PAWNS STRUCTURE
+    white_score += evaluate_pawns<WHITE>(b, phase);
+    black_score += evaluate_pawns<BLACK>(b, phase);
 
     const int score = white_score - black_score;
     // Negamax variant: * -1 for black
