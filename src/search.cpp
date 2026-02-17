@@ -106,6 +106,11 @@ namespace search {
             return 8000 + (flag == moves::PROMOTION_QUEEN ? 900 : 0);
         }
 
+        if (flag == moves::EN_PASSANT) {
+            // Pawn is a victim and attacker
+            return 1000 + (100 * 10) - 100;
+        }
+
         // MVV-LVA
         const auto from = moves::get_from(move);
         const auto to = moves::get_to(move);
@@ -113,7 +118,7 @@ namespace search {
         const PIECE_TYPE attacker = b.get_piece_board()[from];
         const PIECE_TYPE victim = b.get_piece_board()[to];
 
-        return 1000 + (PIECE_VALUES[victim] * 10) - PIECE_VALUES[attacker];
+        return 1000 + (CAPTURES_VALUES[victim] * 10) - CAPTURES_VALUES[attacker];
     }
 
     int quiescence(Board &b, int alpha, const int beta, const int ply) {
