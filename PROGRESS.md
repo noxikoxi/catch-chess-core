@@ -42,8 +42,8 @@
 | **Mobility**            |       ✅       |       ❌       | Rewarding piece activity (number of safe moves).   |
 | **King Safety**         |      🏗️      |       ❌       | Shield pawns, king tropism, open files.            |
 | **Single Pawn**         |       ✅       |       ❌       | Doubled, isolated, and passed pawns.               |
-| **Pawn Groups**         |      🏗️      |       ❌       | Pawn chain, islands, connected.                    |
-| **Tapered Evaluation**  |       ❌       |       ❌       | Interpolating MG/EG values for smooth transitions. |
+| **Pawn Groups**         |       ✅       |       ❌       | Pawn chain, islands, duo pawns.                    |
+| **Tapered Evaluation**  |       ✅       |       ❌       | Interpolating MG/EG values for smooth transitions. |
 
 ---
 

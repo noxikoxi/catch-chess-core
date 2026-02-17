@@ -352,7 +352,7 @@ namespace search {
         int last_score = 0;
         int alpha = -MATE_VALUE;
         int beta = MATE_VALUE;
-        int delta = 30;
+        int delta = 50;
 
         // Use Iterative Deepening
         for (int depth = 1; depth <= max_depth; ++depth) {
@@ -369,25 +369,29 @@ namespace search {
 
                 if (score <= alpha) {
                     // fail-low: The position is worse than we thought.
-                    alpha -= delta;
-                    delta *= 2;
-                    beta = (alpha + beta) / 2;
-                    if (alpha < -MATE_VALUE) alpha = -MATE_VALUE;
-                    if (score < -MATE_THRESHOLD) alpha = -MATE_VALUE;
+                    alpha = std::max(-MATE_VALUE, alpha - delta);
+
+                    if (alpha <= -MATE_THRESHOLD) {
+                        alpha = -MATE_VALUE;
+                        if (score <= -MATE_VALUE) break;
+                    }
+                    delta += delta / 2;
                 }else if (score >= beta) {
                     // fail-high: The position is better than we thought.
-                    alpha = (alpha + beta) / 2;
-                    beta += delta;
-                    delta *= 2;
-                    if (beta > MATE_VALUE) beta = MATE_VALUE;
-                    if (score > MATE_THRESHOLD) beta = MATE_VALUE;
+                    beta = std::min(MATE_VALUE, beta + delta);
+
+                    if (beta > MATE_THRESHOLD) {
+                        beta = MATE_VALUE;
+                        if (score >= MATE_VALUE) break;
+                    }
+                    delta += delta / 2;
                 }else {
                     last_score = score;
-                    delta = 30;
+                    delta = 50;
                     break;
                 }
                 // If the window becomes too large, just do a full search
-                if (delta > 2000) {
+                if (delta > 2500) {
                     alpha = -MATE_VALUE;
                     beta = MATE_VALUE;
                 }

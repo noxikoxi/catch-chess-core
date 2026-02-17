@@ -105,8 +105,8 @@ constexpr int passed_pawn_bonus[2][8] = {
 };
 
 constexpr int chain_bonus[2][8] = {
-    {0, 10, 15, 20, 30, 40, 50, 0}, // MG
-    {0, 15, 20, 25, 35, 45, 60, 0} // EG
+    {0, 5, 10, 12, 15, 20, 24, 0}, // MG
+    {0, 7, 12, 18, 20, 24, 30, 0} // EG
 };
 
 // [piece_type][mobility_range][phase: 0-MG, 1-EG]
@@ -352,8 +352,8 @@ int evaluate_pawns(const Board& b, const int phase) {
     while (temp) {
         const int sq = get_lsb_index(temp);
         const int row = get_relative_row(sq, C);
-        mg += (passed_pawn_bonus[0][row] * 3) / 2;
-        eg += (passed_pawn_bonus[1][row] * 3) / 2;
+        mg += passed_pawn_bonus[0][row] + 15;
+        eg += passed_pawn_bonus[1][row] + 25;
         unset_lsb(temp);
     }
 
@@ -391,7 +391,6 @@ int evaluate_pawns(const Board& b, const int phase) {
 
     return get_phase_score(mg, eg, phase);
 }
-
 
 int evaluate_board(const Board &b) {
     int white_score = 0;
