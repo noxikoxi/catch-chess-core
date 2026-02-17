@@ -100,29 +100,29 @@ constexpr U64 pawn_neighboring_cols[8] = {
 
 // values for passed pawns per row (0-7)
 constexpr int passed_pawn_bonus[2][8] = {
-    {0, 0, 5, 10, 20, 60, 120, 0}, // MG
-    {0, 0, 10, 20, 40, 120, 240, 0} // EG
+    {0, 0, 5, 10, 20, 40, 80, 0}, // MG
+    {0, 0, 7, 15, 30, 100, 160, 0} // EG
 };
 
 constexpr int chain_bonus[2][8] = {
-    {0, 5, 10, 12, 15, 20, 24, 0}, // MG
-    {0, 7, 12, 18, 20, 24, 30, 0} // EG
+    {0, 3, 6, 9, 12, 15, 18, 0}, // MG
+    {0, 5, 10, 12, 15, 20, 25, 0} // EG
 };
 
 // [piece_type][mobility_range][phase: 0-MG, 1-EG]
 // mobility range: 0, 1, 2, 4, 8, 12
 constexpr int mobility_points[4][6][2] = {
     { // 1: KNIGHT
-            {-20, -30}, {-10, -15}, {0, 0}, {10, 10}, {15, 15}, {20, 20}
+            {-10, -20}, {-10, -15}, {0, 0}, {10, 10}, {15, 15}, {20, 20}
     },
     { // 2: BISHOP
-            {-20, -30}, {-10, -15}, {0, 0}, {15, 15}, {30, 35}, {45, 50}
+            {-10, -20}, {-10, -15}, {0, 0}, {15, 15}, {24, 28}, {28, 35}
     },
     { // 3: ROOK
-            {-15, -25}, {-5, -15}, {0, 0}, {15, 20}, {35, 50}, {55, 80}
+            {-10, -20}, {-5, -15}, {0, 0}, {15, 20}, {28, 42}, {35, 60}
     },
     { // 4: QUEEN
-            {-10, -20}, {-5, -10}, {0, 0}, {10, 15}, {25, 45}, {45, 90}
+            {-5, -15}, {-5, -10}, {0, 0}, {10, 15}, {20, 35}, {40, 60}
     },
 };
 
@@ -363,15 +363,15 @@ int evaluate_pawns(const Board& b, const int phase) {
 
     // Doubled
     if (const int doubled_count = total_pawn_count - cols_with_pawns_count; doubled_count > 0) {
-        mg -= doubled_count * 15;
-        eg -= doubled_count * 20;
+        mg -= doubled_count * 10;
+        eg -= doubled_count * 15;
     }
 
     // Pawn Islands
     const uint8_t islands_mask = pawns_cols & ~(pawns_cols << 1);
     if (const int n_islands = count_bits(islands_mask); n_islands > 1) {
-        mg += (n_islands - 1) * -10;
-        eg += (n_islands - 1) * -15;
+        mg += (n_islands - 1) * -6;
+        eg += (n_islands - 1) * -10;
     }
 
     // Isolated Pawns
@@ -383,8 +383,8 @@ int evaluate_pawns(const Board& b, const int phase) {
         const int col = get_lsb_index(isolated_cols);
         const int count_in_col = count_bits(pawns & COLS_MASKS[col]);
 
-        mg -= count_in_col * 10;
-        eg -= count_in_col * 15;
+        mg -= count_in_col * 8;
+        eg -= count_in_col * 12;
 
         isolated_cols &= (isolated_cols - 1);
     }
