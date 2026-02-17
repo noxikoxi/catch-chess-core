@@ -100,13 +100,40 @@ constexpr U64 pawn_neighboring_cols[8] = {
 
 // values for passed pawns per row (0-7)
 constexpr int passed_pawn_bonus[2][8] = {
-    {0, 0, 5, 10, 20, 40, 80, 0}, // MG
-    {0, 0, 7, 15, 30, 100, 160, 0} // EG
+    {0, 0, 10, 20, 40, 60, 100, 0}, // MG
+    {0, 0, 15, 30, 60, 160, 260, 0} // EG
 };
 
 constexpr int chain_bonus[2][8] = {
     {0, 3, 6, 9, 12, 15, 18, 0}, // MG
     {0, 5, 10, 12, 15, 20, 25, 0} // EG
+};
+
+constexpr int shield_penalty[3] = { 0, 10, 30 };
+constexpr int storm_penalty[8] = { 0, 50, 30, 15, 5, 0, 0, 0 };
+
+// Tables with wighted attack points for king safety
+constexpr int attack_weight[6] = {
+    0,      // NO_PIECE
+    0,      // PAWN
+    2,      // KNIGHT
+    2,      // BISHOP
+    3,      // ROOK
+    5       // QUEEN
+};
+
+// Table to get score from cummulative attack points on king
+static const int safety_table[100] = {
+    0,  0,   1,   2,   3,   5,   7,   9,  12,  15,
+  18,  22,  26,  30,  35,  39,  44,  50,  56,  62,
+  68,  75,  82,  85,  89,  97, 105, 113, 122, 131,
+ 140, 150, 169, 180, 191, 202, 213, 225, 237, 248,
+ 260, 272, 283, 295, 307, 319, 330, 342, 354, 366,
+ 377, 389, 401, 412, 424, 436, 448, 459, 471, 483,
+ 494, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+ 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+ 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+ 500, 500, 500, 500, 500, 500, 500, 500, 500, 500
 };
 
 // [piece_type][mobility_range][phase: 0-MG, 1-EG]
@@ -195,18 +222,20 @@ int get_value_from_table(U64 bb) {
     return s;
 }
 
-int get_king_value(U64 bb, const COLOR c, const int phase) {
-    int score = 0;
+template<COLOR C>
+void add_king_value(U64 bb, int &mg, int &eg) {
     while (bb) {
         int sq = get_lsb_index(bb);
-        if (c == WHITE) sq = INVERSE_POS[sq];
-        const int mg = king_midgame_value_table[sq];
-        const int eg = king_endgame_value_table[sq];
-        // Interpolation
-        score += get_phase_score(mg, eg, phase);
+        if constexpr (C == WHITE) {
+            sq = INVERSE_POS[sq];
+            mg += king_midgame_value_table[sq];
+            eg += king_endgame_value_table[sq];
+        }else {
+            mg -= king_midgame_value_table[sq];
+            eg -= king_endgame_value_table[sq];
+        }
         unset_lsb(bb);
     }
-    return score;
 }
 
 int get_mobility_index(const int count) {
@@ -216,10 +245,10 @@ int get_mobility_index(const int count) {
     return 5;                    // 9+
 }
 
-template<PIECE_TYPE T>
-void add_mobility_score(const Board &b, const U64 mobility_area, const COLOR c, int& mg, int& eg) {
+template<PIECE_TYPE T, COLOR C>
+void add_mobility_score(const Board &b, const U64 mobility_area, int& mg, int& eg) {
     const U64 occupancy = b.occupied_bitboards[BOTH];
-    U64 pieces = b.get_piece_bitboard(c, T);
+    U64 pieces = b.get_piece_bitboard(C, T);
     while (pieces) {
         const auto sq = static_cast<SQUARE>(get_lsb_index(pieces));
 
@@ -233,25 +262,27 @@ void add_mobility_score(const Board &b, const U64 mobility_area, const COLOR c, 
         const auto move_count = count_bits(attacks & mobility_area);
         const auto moves_idx = get_mobility_index(move_count);
 
-        mg += mobility_points[T-1][moves_idx][0]; // Middle game points
-        eg += mobility_points[T-1][moves_idx][1]; // End game points
+        if constexpr (C == WHITE) {
+            mg += mobility_points[T-1][moves_idx][0]; // Middle game points
+            eg += mobility_points[T-1][moves_idx][1]; // End game points
+        }else {
+            mg -= mobility_points[T-1][moves_idx][0]; // Middle game points
+            eg -= mobility_points[T-1][moves_idx][1]; // End game points
+        }
 
         unset_lsb(pieces);
     }
 }
 
-int get_all_mobility(const Board& b, const int phase, const COLOR c) {
-    const auto enemy_color = static_cast<COLOR>(c ^ 1);
-    const U64 mobility_area = ~(b.occupied_bitboards[c] | get_pawn_attacks(b.get_piece_bitboard(enemy_color, PAWN), enemy_color));
-    int mg = 0;
-    int eg = 0;
+template<COLOR C>
+void add_all_mobility(const Board& b, int &mg, int &eg) {
+    const auto enemy_color = static_cast<COLOR>(C ^ 1);
+    const U64 mobility_area = ~(b.occupied_bitboards[C] | get_pawn_attacks(b.get_piece_bitboard(enemy_color, PAWN), enemy_color));
 
-    add_mobility_score<KNIGHT>(b, mobility_area, c, mg, eg);
-    add_mobility_score<BISHOP>(b, mobility_area, c, mg, eg);
-    add_mobility_score<ROOK>(b, mobility_area, c, mg, eg);
-    add_mobility_score<QUEEN>(b, mobility_area, c, mg, eg);
-
-    return get_phase_score(mg, eg, phase);
+    add_mobility_score<KNIGHT, C>(b, mobility_area, mg, eg);
+    add_mobility_score<BISHOP, C>(b, mobility_area, mg, eg);
+    add_mobility_score<ROOK, C>(b, mobility_area, mg, eg);
+    add_mobility_score<QUEEN, C>(b, mobility_area, mg, eg);
 }
 
 // Relative row for a pawn (how close one is to promotion)
@@ -398,11 +429,11 @@ ScorePair get_pawn_score(const Board& b) {
     const auto idx = key & PHT_MASK;
 
     if (pawn_hash_table[idx].key == key) {
-        // Retrurn from cache
+        // Return from cache
         return {pawn_hash_table[idx].mg_score, pawn_hash_table[idx].eg_score};
     }
 
-    // Not in cache, need calcaulations
+    // Not in cache, need calculations
     const ScorePair white = evaluate_pawns<WHITE>(b);
     const ScorePair black = evaluate_pawns<BLACK>(b);
 
@@ -417,8 +448,130 @@ ScorePair get_pawn_score(const Board& b) {
     return {total_mg, total_eg};
 }
 
+// -- KING SAFETY ---
+
+template <COLOR C>
+int evaluate_pawn_pos_penalty(const int king_row, const int king_col, const int king_sq, const U64 my_pawns, const U64 enemy_pawns) {
+    // After castling king should have pawns in front
+    int penalty = 0;
+    const U64 storm_zone = passed_pawn_cols_masks[C][king_sq];
+    int no_shield_pawns_count = (king_col == 0 || king_col == 7) ? 2 : 3;
+
+    // Rows in front of the King (distance from king in rows)
+    const int r1 = (C == WHITE) ? king_row + 1 : king_row - 1;
+    const int r2 = (C == WHITE) ? king_row + 2 : king_row - 2;
+
+    if (r1 < 0 || r1 > 7) return 0;
+
+    // Check Shield
+    if (const auto p_bb_1 = my_pawns & storm_zone & ROWS_MASKS[r1]; p_bb_1) {
+        const auto pawns_count = count_bits(p_bb_1);
+        no_shield_pawns_count -= pawns_count;
+    }
+    if (const auto p_bb_2 = my_pawns & storm_zone & ROWS_MASKS[r2]; p_bb_2) {
+        const auto pawns_count = count_bits(p_bb_2);
+        no_shield_pawns_count -= pawns_count;
+        penalty += pawns_count * shield_penalty[1];
+    }
+
+    penalty += no_shield_pawns_count * shield_penalty[2];
+
+    // Check Pawn Storm
+    U64 stormers = enemy_pawns & storm_zone;
+
+    while (stormers) {
+        const int sq = get_lsb_index(stormers);
+        const int row = sq / 8;
+        penalty += storm_penalty[std::abs(row - king_row)];
+        unset_lsb(stormers);
+    }
+
+    return penalty;
+}
+
+template <COLOR C>
+int evaluate_king_safety(const Board& b) {
+    int score = 0;
+    const int king_sq = b.king_sq[C];
+    const int king_col = king_sq % 8;
+    const int king_row = king_sq / 8;
+
+    const auto pawns = b.get_piece_bitboard(C, PAWN);
+    const auto enemy_pawns = b.get_piece_bitboard(static_cast<COLOR>(C^1), PAWN);
+
+    // Pawn Shield & Pawn Storm
+    // King's Side & Queen's Side
+    if (king_col <= 2 || king_col >= 5) {
+        score -= evaluate_pawn_pos_penalty<C>(king_row, king_col, king_sq, pawns, enemy_pawns);
+    }else {
+        // King in center
+        // Penalty for no castling
+        score -= 50;
+    }
+
+    // Attacker Count
+    const auto enemy = static_cast<COLOR>(C ^ 1);
+    const U64 king_zone = king_attacks[king_sq];
+    const U64 occupancy = b.occupied_bitboards[BOTH];
+
+    int attack_units = 0;
+    int attackers_count = 0;
+
+    // Need to consider attacks from every opponent's piece
+
+    // KNIGHTS
+    U64 knights = b.get_piece_bitboard(enemy, KNIGHT);
+    while (knights) {
+        if (const int sq = get_lsb_index(knights); knight_attacks[sq] & king_zone) {
+            attack_units += attack_weight[KNIGHT];
+            attackers_count++;
+        }
+        unset_lsb(knights);
+    }
+
+    // BISHOPS
+    U64 bishops = b.get_piece_bitboard(enemy, BISHOP);
+    while (bishops) {
+        if (const int sq = get_lsb_index(bishops); get_bishop_attacks(sq, occupancy) & king_zone) {
+            attack_units += attack_weight[BISHOP];
+            attackers_count++;
+        }
+        unset_lsb(bishops);
+    }
+
+    // ROOKS
+    U64 rooks = b.get_piece_bitboard(enemy, ROOK);
+    while (rooks) {
+        if (const int sq = get_lsb_index(rooks); get_rook_attacks(sq, occupancy) & king_zone) {
+            attack_units += attack_weight[ROOK];
+            attackers_count++;
+        }
+        unset_lsb(rooks);
+    }
+
+    // QUEENS
+    U64 queens = b.get_piece_bitboard(enemy, QUEEN);
+    while (queens) {
+        if (const int sq = get_lsb_index(queens); get_queen_attacks(sq, occupancy) & king_zone) {
+            attack_units += attack_weight[QUEEN];
+            attackers_count++;
+        }
+        unset_lsb(queens);
+    }
+
+    // Only one attacker is not important
+    if (attackers_count > 1) {
+        // Table index safety
+        if (attack_units > 99) attack_units = 99;
+        score -= safety_table[attack_units];
+    }
+
+    return score;
+}
+
 int evaluate_board(const Board &b) {
     int total_score = 0;
+    int mg=0, eg=0;
     const int phase = calculate_phase(b);
     for (int type = PAWN; type <= QUEEN; ++type) {
         total_score += count_bits(b.get_piece_bitboard(WHITE, static_cast<PIECE_TYPE>(type))) * PIECE_VALUES[type];
@@ -437,18 +590,25 @@ int evaluate_board(const Board &b) {
     total_score -= get_value_from_table<ROOK, BLACK>(b.get_piece_bitboard(BLACK, ROOK));
     total_score -= get_value_from_table<QUEEN, BLACK>(b.get_piece_bitboard(BLACK, QUEEN));
 
-    total_score += get_king_value(b.get_piece_bitboard(WHITE, KING), WHITE, phase);
-    total_score -= get_king_value(b.get_piece_bitboard(BLACK, KING), BLACK, phase);
+    add_king_value<WHITE>(b.get_piece_bitboard(WHITE, KING), mg, eg);
+    add_king_value<BLACK>(b.get_piece_bitboard(BLACK, KING), mg, eg);
 
     // MOBILITY
-    total_score += get_all_mobility(b, phase, WHITE);
-    total_score -= get_all_mobility(b, phase, BLACK);
+    add_all_mobility<WHITE>(b, mg, eg);
+    add_all_mobility<BLACK>(b, mg, eg);
 
     // PAWNS and PAWNS STRUCTURE
     const ScorePair pawn_score = get_pawn_score(b);
-    total_score += get_phase_score(pawn_score.mg, pawn_score.eg, phase);
+    mg += pawn_score.mg;
+    eg += pawn_score.eg;
 
+    // King Safety (should not be calculated in late game)
+    if (phase >= 4) {
+        mg +=  evaluate_king_safety<WHITE>(b);
+        mg -=  evaluate_king_safety<BLACK>(b);
+    }
     // Negamax variant: * -1 for black
+    total_score += get_phase_score(mg, eg, phase);
     return (b.color_to_move == WHITE) ? total_score : -total_score;
 }
 

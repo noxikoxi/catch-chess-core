@@ -40,7 +40,7 @@
 | **Piece-Square Tables** |       ✅       |       ✅       | Position-based bonuses for all pieces.             |
 | **Endgame Mop-up**      |       ✅       |       ❌       | Pushing enemy king to edges.                       |
 | **Mobility**            |       ✅       |       ❌       | Rewarding piece activity (number of safe moves).   |
-| **King Safety**         |      🏗️      |       ❌       | Shield pawns, king tropism, open files.            |
+| **King Safety**         |       ✅       |       ❌       | Pawn shield, pawn storm, king's attackers.         |
 | **Single Pawn**         |       ✅       |       ❌       | Doubled, isolated, and passed pawns.               |
 | **Pawn Groups**         |       ✅       |       ❌       | Pawn chain, islands, duo pawns.                    |
 | **Pawn Hash Tables**    |       ✅       |       ❌       | Tables with pawn structure hash.                   |
