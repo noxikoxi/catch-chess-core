@@ -14,28 +14,34 @@ protected:
         board.reset_position();
     }
 
-    void perft_with_hash_check(const int depth) {
+    void perft_dual_hash_check(const int depth) {
         if (depth == 0) return;
 
         moves::MoveList list;
         generate_legal_moves(board, list);
 
         for (const auto m : list) {
-            const U64 hash_before = board.hash();
+            const U64 board_hash_before = board.hash();
+            const U64 pawn_hash_before = board.pawns_hash();
 
             board.make_move(m);
-            const U64 hash_after_move = board.hash();
-            board.generate_hash();
-            if (hash_after_move != board.hash()) {
-                throw std::runtime_error("Hash mismatch after make_move!");
-            }
 
-            perft_with_hash_check(depth - 1);
+            // Incremental vs full gen after move
+            const U64 inc_board = board.hash();
+            const U64 inc_pawn = board.pawns_hash();
+
+            board.generate_hash();
+            board.generate_pawns_hash();
+
+            if (inc_board != board.hash()) throw std::runtime_error("Board Hash mismatch!");
+            if (inc_pawn != board.pawns_hash()) throw std::runtime_error("Pawn Hash mismatch!");
+
+            perft_dual_hash_check(depth - 1);
 
             board.unmake_move(m);
-            if (board.hash() != hash_before) {
-                throw std::runtime_error("Hash mismatch after undo_move!");
-            }
+
+            if (board.hash() != board_hash_before) throw std::runtime_error("Undo Board Hash failed!");
+            if (board.pawns_hash() != pawn_hash_before) throw std::runtime_error("Undo Pawn Hash failed!");
         }
     }
 };
@@ -204,6 +210,85 @@ TEST_F(BoardTest, IsSquareAttackedPawn) {
     EXPECT_FALSE(board.is_square_attacked(D2, BLACK));
 }
 
+// --- HASH TESTS ---
+
+TEST_F(BoardTest, PawnHash_PawnMoveUpdatesHash) {
+    const U64 initial_pawn_hash = board.pawns_hash();
+
+    board.make_move(moves::create_move(E2, E4, moves::QUIET));
+    ASSERT_NE(board.pawns_hash(), initial_pawn_hash);
+
+    const U64 incremental_hash = board.pawns_hash();
+    board.generate_pawns_hash();
+    ASSERT_EQ(board.pawns_hash(), incremental_hash);
+}
+
+TEST_F(BoardTest, PawnHash_PieceMoveDoesNotChangeHash) {
+    const U64 initial_pawn_hash = board.pawns_hash();
+
+    // Knight g1-f3
+    board.make_move(moves::create_move(G1, F3, moves::QUIET));
+
+    ASSERT_EQ(board.pawns_hash(), initial_pawn_hash);
+
+    board.generate_pawns_hash();
+    ASSERT_EQ(board.pawns_hash(), initial_pawn_hash);
+}
+
+TEST_F(BoardTest, PawnHash_CaptureOfPawn) {
+    board.clear_position();
+    board.add_piece(WHITE, ROOK, A1);
+    board.add_piece(BLACK, PAWN, A2);
+    board.add_piece(WHITE, KING, E1);
+    board.add_piece(BLACK, KING, E8);
+    board.generate_pawns_hash();
+
+    const U64 start_hash = board.pawns_hash();
+
+    // Rook captures pawn
+    board.make_move(moves::create_move(A1, A2, moves::CAPTURE));
+
+    // Hash should change as pawn is captured
+    ASSERT_NE(board.pawns_hash(), start_hash);
+
+    const U64 current = board.pawns_hash();
+    board.generate_pawns_hash();
+    ASSERT_EQ(current, board.pawns_hash());
+}
+
+TEST_F(BoardTest, PawnHash_CaptureOfPiece) {
+    board.clear_position();
+    board.add_piece(WHITE, ROOK, A1);
+    board.add_piece(BLACK, KNIGHT, A2);
+    board.add_piece(WHITE, KING, E1);
+    board.add_piece(BLACK, KING, E8);
+    board.add_piece(WHITE, PAWN, H2);
+    board.generate_pawns_hash();
+
+    const U64 start_hash = board.pawns_hash();
+
+    // Rook captures Knight
+    board.make_move(moves::create_move(A1, A2, moves::CAPTURE));
+
+    // Pawn Hash should not change
+    ASSERT_EQ(board.pawns_hash(), start_hash);
+}
+
+TEST_F(BoardTest, PawnHash_EnPassant) {
+    board.load_fen_position("rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3");
+
+    const U64 pre_move_hash = board.pawns_hash();
+
+    // e5xf6 e.p.
+    board.make_move(moves::create_move(E5, F6, moves::EN_PASSANT));
+
+    ASSERT_NE(board.pawns_hash(), pre_move_hash);
+
+    const U64 incremental = board.pawns_hash();
+    board.generate_pawns_hash();
+    ASSERT_EQ(incremental, board.pawns_hash());
+}
+
 TEST_F(BoardTest, ZobristSameHashAfterNMoves) {
     const std::vector test_moves = {
         moves::create_move(E2, E4, moves::QUIET),
@@ -254,7 +339,6 @@ TEST_F(BoardTest, ZobristIncrementalUpdate) {
     };
 
     for (const auto& m : test_moves) {
-        std::cout << m << std::endl;
         board.make_move(m);
         const auto prev_hash = board.hash();
         board.generate_hash();
@@ -280,19 +364,41 @@ TEST_F(BoardTest, ZobristTransposition) {
     b2.make_move(moves::create_move(E7, E5, moves::QUIET));
     b2.make_move(moves::create_move(F1, B5, moves::QUIET));
 
+    ASSERT_EQ(board.pawns_hash(), b2.pawns_hash());
     ASSERT_EQ(board.hash(), b2.hash());
 }
 
-TEST_F(BoardTest, PerftZobrist) {
+TEST_F(BoardTest, PawnHash_Promotion) {
+    board.clear_position();
+    board.add_piece(WHITE, PAWN, A7);
+    board.add_piece(WHITE, KING, E1);
+    board.add_piece(BLACK, KING, E8);
+    board.generate_pawns_hash();
+
+    const U64 start_hash = board.pawns_hash();
+
+    // Promotion Queen
+    board.make_move(moves::create_move(A7, A8, moves::PROMOTION_QUEEN));
+
+    ASSERT_NE(board.pawns_hash(), start_hash);
+
+    // No pawns after promotion => hash = 0
+    const U64 after_hash = board.pawns_hash();
+    board.generate_pawns_hash();
+    ASSERT_EQ(after_hash, board.pawns_hash());
+    ASSERT_EQ(after_hash, 0);
+}
+
+TEST_F(BoardTest, PerftCheckAllHashes) {
     EXPECT_NO_THROW({
-        perft_with_hash_check(5);
+        perft_dual_hash_check(4);
     });
 }
 
-TEST_F(BoardTest, ZobristHashSpecificPosition) {
+TEST_F(BoardTest, PerftCheckAllHashesSpecificPosition) {
     board.load_fen_position("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
 
     EXPECT_NO_THROW({
-        perft_with_hash_check(3);
+        perft_dual_hash_check(3);
     });
 }

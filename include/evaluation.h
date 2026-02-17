@@ -1,8 +1,27 @@
 #ifndef EVALUATION_H
 #define EVALUATION_H
+#include <cstring>
+#include "config.h"
 #include "board.h"
 
 constexpr int PIECE_VALUES[6] = {100, 300, 320, 500, 900, 0};
+
+struct ScorePair {
+    int mg;
+    int eg;
+};
+
+struct PawnEntry {
+    U64 key;      // Zobrist hash of a pawn structure
+    int mg_score;
+    int eg_score;
+};
+
+static PawnEntry pawn_hash_table[config::PAWN_HASH_TABLE_SIZE] = {};
+
+inline void clear_pawn_cache() {
+    std::memset(pawn_hash_table, 0, sizeof(pawn_hash_table));
+}
 
 void precompute_evaluation_masks();
 

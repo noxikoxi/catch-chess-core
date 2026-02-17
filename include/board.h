@@ -6,9 +6,11 @@
 #include "bitboard.h"
 #include "moves.h"
 #include "types.h"
+#include "transposition_table.h"
 
 struct StateInfo {
     U64 board_hash;
+    U64 pawns_board_hash;
     int en_passant_square;
     PIECE_TYPE captured_piece;
     U8 possible_castling;
@@ -22,6 +24,7 @@ class Board {
     PIECE_TYPE piece_board[64] = {};
     std::vector<StateInfo> history;
     U64 board_hash = 0ULL;
+    U64 pawns_board_hash = 0ULL;
 public:
     U64 occupied_bitboards[3] = {};
     SQUARE king_sq[2] = {};
@@ -43,8 +46,30 @@ public:
     bool operator==(const Board& other) const;
     friend std::ostream& operator<<(std::ostream& os, const Board& board);
 
-    void add_piece(COLOR color, PIECE_TYPE piece_type, SQUARE square);
-    void remove_piece(COLOR color, PIECE_TYPE piece_type, SQUARE square);
+    template <bool UpdateHash = true>
+    void add_piece(const COLOR color, const PIECE_TYPE piece_type, const SQUARE square) {
+        set_bit(piece_bitboards[color * 6 + piece_type], square);
+        set_bit(occupied_bitboards[color], square);
+        set_bit(occupied_bitboards[BOTH], square);
+        piece_board[square] = piece_type;
+
+        if constexpr (UpdateHash) {
+            board_hash ^= zobrist::piece_keys[square][zobrist::get_piece_idx(piece_type, color)];
+            if (piece_type == PAWN) pawns_board_hash ^= zobrist::piece_keys[square][zobrist::get_piece_idx(PAWN, color)];
+        }
+    }
+    template <bool UpdateHash = true>
+    void remove_piece(const COLOR color, const PIECE_TYPE piece_type, const SQUARE square) {
+        unset_bit(piece_bitboards[color * 6 + piece_type], square);
+        unset_bit(occupied_bitboards[color], square);
+        unset_bit(occupied_bitboards[BOTH], square);
+        piece_board[square] = NO_PIECE;
+
+        if constexpr (UpdateHash) {
+            board_hash ^= zobrist::piece_keys[square][zobrist::get_piece_idx(piece_type, color)];
+            if (piece_type == PAWN) pawns_board_hash ^= zobrist::piece_keys[square][zobrist::get_piece_idx(PAWN, color)];
+        }
+    }
 
     [[nodiscard]] U64 get_attacks_by_color(COLOR color) const;
     [[nodiscard]] bool is_square_attacked(SQUARE square, COLOR attacker) const;
@@ -78,7 +103,9 @@ public:
     void load_fen_position(std::string fen);
 
     [[nodiscard]] U64 hash() const {return board_hash;}
+    [[nodiscard]] U64 pawns_hash() const {return pawns_board_hash;}
     void generate_hash();
+    void generate_pawns_hash();
 
     [[nodiscard]] COLOR get_color_at_sq(const SQUARE sq) const {
         if (get_bit(occupied_bitboards[BLACK], sq)) {

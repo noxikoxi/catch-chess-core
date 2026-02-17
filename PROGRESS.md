@@ -43,6 +43,7 @@
 | **King Safety**         |      🏗️      |       ❌       | Shield pawns, king tropism, open files.            |
 | **Single Pawn**         |       ✅       |       ❌       | Doubled, isolated, and passed pawns.               |
 | **Pawn Groups**         |       ✅       |       ❌       | Pawn chain, islands, duo pawns.                    |
+| **Pawn Hash Tables**    |       ✅       |       ❌       | Tables with pawn structure hash.                   |
 | **Tapered Evaluation**  |       ✅       |       ❌       | Interpolating MG/EG values for smooth transitions. |
 
 ---

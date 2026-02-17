@@ -127,6 +127,7 @@ constexpr int mobility_points[4][6][2] = {
 };
 
 alignas(64) U64 passed_pawn_cols_masks[2][64] = {};
+constexpr unsigned int PHT_MASK = config::PAWN_HASH_TABLE_SIZE - 1;
 
 void precompute_evaluation_masks() {
     // passed_pawn_cols_masks
@@ -284,10 +285,10 @@ U64 get_passed_pawns_mask(const Board& b, U64 my_pawns) {
 }
 
 template <COLOR C>
-int evaluate_pawns(const Board& b, const int phase) {
+ScorePair evaluate_pawns(const Board& b) {
     const U64 pawns = b.get_piece_bitboard(C, PAWN);
     int mg = 0, eg = 0;
-    if (!pawns) return 0;
+    if (!pawns) return {0 ,0};
 
     //  Duo (Phalanx) - Two pawns in the same row
     const U64 duo_mask = ((pawns << 1) & ~COLS_MASKS[0]) |
@@ -389,44 +390,66 @@ int evaluate_pawns(const Board& b, const int phase) {
         isolated_cols &= (isolated_cols - 1);
     }
 
-    return get_phase_score(mg, eg, phase);
+    return {mg, eg};
+}
+
+ScorePair get_pawn_score(const Board& b) {
+    const U64 key = b.pawns_hash();
+    const auto idx = key & PHT_MASK;
+
+    if (pawn_hash_table[idx].key == key) {
+        // Retrurn from cache
+        return {pawn_hash_table[idx].mg_score, pawn_hash_table[idx].eg_score};
+    }
+
+    // Not in cache, need calcaulations
+    const ScorePair white = evaluate_pawns<WHITE>(b);
+    const ScorePair black = evaluate_pawns<BLACK>(b);
+
+    const int total_mg = white.mg - black.mg;
+    const int total_eg = white.eg - black.eg;
+
+    // Store in memory
+    pawn_hash_table[idx].key = key;
+    pawn_hash_table[idx].mg_score = total_mg;
+    pawn_hash_table[idx].eg_score = total_eg;
+
+    return {total_mg, total_eg};
 }
 
 int evaluate_board(const Board &b) {
-    int white_score = 0;
-    int black_score = 0;
+    int total_score = 0;
     const int phase = calculate_phase(b);
     for (int type = PAWN; type <= QUEEN; ++type) {
-        white_score += count_bits(b.get_piece_bitboard(WHITE, static_cast<PIECE_TYPE>(type))) * PIECE_VALUES[type];
-        black_score += count_bits(b.get_piece_bitboard(BLACK, static_cast<PIECE_TYPE>(type))) * PIECE_VALUES[type];
+        total_score += count_bits(b.get_piece_bitboard(WHITE, static_cast<PIECE_TYPE>(type))) * PIECE_VALUES[type];
+        total_score -= count_bits(b.get_piece_bitboard(BLACK, static_cast<PIECE_TYPE>(type))) * PIECE_VALUES[type];
     }
     // PST
-    white_score += get_value_from_table<PAWN, WHITE>(b.get_piece_bitboard(WHITE, PAWN));
-    white_score += get_value_from_table<KNIGHT, WHITE>(b.get_piece_bitboard(WHITE, KNIGHT));
-    white_score += get_value_from_table<BISHOP, WHITE>(b.get_piece_bitboard(WHITE, BISHOP));
-    white_score += get_value_from_table<ROOK, WHITE>(b.get_piece_bitboard(WHITE, ROOK));
-    white_score += get_value_from_table<QUEEN, WHITE>(b.get_piece_bitboard(WHITE, QUEEN));
+    total_score += get_value_from_table<PAWN, WHITE>(b.get_piece_bitboard(WHITE, PAWN));
+    total_score += get_value_from_table<KNIGHT, WHITE>(b.get_piece_bitboard(WHITE, KNIGHT));
+    total_score += get_value_from_table<BISHOP, WHITE>(b.get_piece_bitboard(WHITE, BISHOP));
+    total_score += get_value_from_table<ROOK, WHITE>(b.get_piece_bitboard(WHITE, ROOK));
+    total_score += get_value_from_table<QUEEN, WHITE>(b.get_piece_bitboard(WHITE, QUEEN));
 
-    black_score += get_value_from_table<PAWN, BLACK>(b.get_piece_bitboard(BLACK, PAWN));
-    black_score += get_value_from_table<KNIGHT, BLACK>(b.get_piece_bitboard(BLACK, KNIGHT));
-    black_score += get_value_from_table<BISHOP, BLACK>(b.get_piece_bitboard(BLACK, BISHOP));
-    black_score += get_value_from_table<ROOK, BLACK>(b.get_piece_bitboard(BLACK, ROOK));
-    black_score += get_value_from_table<QUEEN, BLACK>(b.get_piece_bitboard(BLACK, QUEEN));
+    total_score -= get_value_from_table<PAWN, BLACK>(b.get_piece_bitboard(BLACK, PAWN));
+    total_score -= get_value_from_table<KNIGHT, BLACK>(b.get_piece_bitboard(BLACK, KNIGHT));
+    total_score -= get_value_from_table<BISHOP, BLACK>(b.get_piece_bitboard(BLACK, BISHOP));
+    total_score -= get_value_from_table<ROOK, BLACK>(b.get_piece_bitboard(BLACK, ROOK));
+    total_score -= get_value_from_table<QUEEN, BLACK>(b.get_piece_bitboard(BLACK, QUEEN));
 
-    white_score += get_king_value(b.get_piece_bitboard(WHITE, KING), WHITE, phase);
-    black_score += get_king_value(b.get_piece_bitboard(BLACK, KING), BLACK, phase);
+    total_score += get_king_value(b.get_piece_bitboard(WHITE, KING), WHITE, phase);
+    total_score -= get_king_value(b.get_piece_bitboard(BLACK, KING), BLACK, phase);
 
     // MOBILITY
-    white_score += get_all_mobility(b, phase, WHITE);
-    black_score += get_all_mobility(b, phase, BLACK);
+    total_score += get_all_mobility(b, phase, WHITE);
+    total_score -= get_all_mobility(b, phase, BLACK);
 
     // PAWNS and PAWNS STRUCTURE
-    white_score += evaluate_pawns<WHITE>(b, phase);
-    black_score += evaluate_pawns<BLACK>(b, phase);
+    const ScorePair pawn_score = get_pawn_score(b);
+    total_score += get_phase_score(pawn_score.mg, pawn_score.eg, phase);
 
-    const int score = white_score - black_score;
     // Negamax variant: * -1 for black
-    return (b.color_to_move == WHITE) ? score : -score;
+    return (b.color_to_move == WHITE) ? total_score : -total_score;
 }
 
 // --- Functions For SEE ---
