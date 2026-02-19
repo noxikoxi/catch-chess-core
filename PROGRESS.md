@@ -20,17 +20,17 @@
 | **Killer Moves**               |       ✅       |       ✅       |
 | **Moves History**              |       ✅       |       ✅       |
 | **MVV-LVA Captures**           |       ✅       |       ✅       |
-| **Quiescence Search**          |       ✅       |       ❌       |
+| **Quiescence Search**          |       ✅       |       ✅       |
 | **Transposition Table**        |       ✅       |       ✅       |
-| **Null Move Pruning**          |       ✅       |       ❌       |
-| **Late Move Reduction**        |       ✅       |       ❌       |
-| **Aspiration Windows**         |       ✅       |       ❌       |
+| **Null Move Pruning**          |       ✅       |       ✅       |
+| **Late Move Reduction**        |       ✅       |       ✅       |
+| **Aspiration Windows**         |       ✅       |       ✅       |
 | **Mate Search logic**          |       ✅       |      $-$      |
 | **Time Management**            |       ✅       |      $-$      |
-| **Principal Variation Search** |       ✅       |       ❌       |
-| **Reverse Futurity Pruning**   |       ✅       |       ❌       |
-| **Static Evaluation Change**   |       ✅       |       ❌       |
-| **History Heuristic**          |       ✅       |       ❌       |
+| **Principal Variation Search** |       ✅       |       ✅       |
+| **Reverse Futurity Pruning**   |       ✅       |       ✅       |
+| **Static Evaluation Change**   |       ✅       |       ✅       |
+| **Counter Moves**              |       ✅       |       ✅       |
 ---
 
 ## 🧠 Evaluation Function
@@ -39,12 +39,12 @@
 | **Material Balance**    |       ✅       |       ✅       | Base piece values (e.g., P=100, N=320).                                                      |
 | **Piece-Square Tables** |       ✅       |       ✅       | Position-based bonuses for all pieces.                                                       |
 | **PeSTO Tables**        |       ✅       |       ✅       | Position-based values for pieces, bonuses for all pieces. Calculated from millions of games. |
-| **Mobility**            |       ✅       |       ❌       | Rewarding piece activity (number of safe moves).                                             |
-| **King Safety**         |       ✅       |       ❌       | Pawn shield, pawn storm, king's attackers.                                                   |
-| **Single Pawn**         |       ✅       |       ❌       | Doubled, isolated, and passed pawns.                                                         |
-| **Pawn Groups**         |       ✅       |       ❌       | Pawn chain, islands, duo pawns.                                                              |
-| **Pawn Hash Tables**    |       ✅       |       ❌       | Tables with pawn structure hash.                                                             |
-| **Tapered Evaluation**  |       ✅       |       ❌       | Interpolating MG/EG values for smooth transitions.                                           |
+| **Mobility**            |       ✅       |       ✅       | Rewarding piece activity (number of safe moves).                                             |
+| **King Safety**         |       ✅       |       ✅       | Pawn shield, pawn storm, king's attackers.                                                   |
+| **Single Pawn**         |       ✅       |       ✅       | Doubled, isolated, and passed pawns.                                                         |
+| **Pawn Groups**         |       ✅       |       ✅       | Pawn chain, islands, duo pawns.                                                              |
+| **Pawn Hash Tables**    |       ✅       |      $-$      | Tables with pawn structure hash.                                                             |
+| **Tapered Evaluation**  |       ✅       |       ✅       | Interpolating MG/EG values for smooth transitions.                                           |
 
 ---
 
@@ -58,6 +58,7 @@
 | **`go`**         | `wtime`, `btime`, `winc`, `binc`, `depth`, `movestogo`, `movetime` |   ✅    | Starts search with time/depth limits.        |
 | **`stop`**       | —                                                                  |   ✅    | Interrupts current search.                   |
 | **`quit`**       | —                                                                  |   ✅    | Exits the application.                       |
+| **`option`**     | `Hash`                                                             |   ✅    | Sets Hash size for transposition table.      |
 
 ---
 

@@ -59,6 +59,13 @@ void TranspositionTable::store(const U64 key, const int depth, const int score, 
     }
 }
 
+void TranspositionTable::resize(const size_t mb_size) {
+    delete[] table;
+    size = (mb_size * 1024 * 1024) / sizeof(TTEntry);
+    table = new TTEntry[size];
+    clear();
+}
+
 TTEntry* TranspositionTable::get(const U64 key) const {
     TTEntry& entry = table[key % size];
     if (entry.key == key) return &entry;

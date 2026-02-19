@@ -99,7 +99,17 @@ void UCIHandler::loop() {
         }else if (command == "uci") {
             std::cout << "id name " << config::name << std::endl;
             std::cout << "id author " << config::author << std::endl;
+            std::cout << "option name Hash type spin default 1024 min 128 max 16384" << std::endl;
             std::cout << "uciok" << std::endl;
+        }else if (command == "setoption") {
+            std::string name_token, option_name, value_token;
+            int value;
+            is >> name_token >> option_name >> value_token >> value;
+
+            if (option_name == "Hash") {
+                config::transposition_table_size = value;
+                tt::table.resize(value);
+            }
         }else if (command == "isready") {
             std::cout << "readyok" << std::endl;
         }else if (command == "position") {

@@ -581,7 +581,7 @@ int evaluate_king_safety(const Board& b) {
     }else {
         // King in center
         // Penalty for no castling
-        score -= 50;
+        score -= 25;
     }
 
     // Attacker Count

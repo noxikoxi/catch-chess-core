@@ -40,6 +40,8 @@ public:
 
     void clear() const;
     void store(U64 key, int depth, int score, HashFlag flag, moves::Move best_move, uint8_t age) const;
+    void resize(size_t mb_size);
+
     [[nodiscard]] TTEntry* get(U64 key) const;
 };
 

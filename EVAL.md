@@ -64,10 +64,74 @@
 | **v1.0**   | 17.02.26 |    23     |    31    |    438M     | 4.6M  |   g2xh3   |
 ---
 
-DUMMY DATA
+## Tested Engines
+| Engine            | ELO  |
+|:------------------|:----:|
+| pigeon 1.5.1      | 1753 |
+| BikJump 2.0       | 2061 |
+| KhepriChess 4.0.1 | 2201 |
+| Fornax 0.4        | 2466 |
+| Fruit 2.1         | 2685 |
+
+--------------------------------------------------
+Results of current vs pigeon-1.5.1 (40/900, NULL, NULL - 512MB):
+Elo: 449.35 +/- 224.26, nElo: 702.71 +/- 96.30
+LOS: 100.00 %, DrawRatio: 8.00 %, PairsRatio: inf
+Games: 50, Wins: 44, Losses: 1, Draws: 5, Points: 46.5 (93.00 %)
+Ptnml(0-2): [0, 0, 2, 3, 20], WL/DD Ratio: 1.00
+--------------------------------------------------
+Finished match
+Total Time: 03:24:59 (hours:minutes:seconds)
+
+--------------------------------------------------
+Results of current vs bikjump (40/900, NULL, NULL - 32MB):
+Elo: 552.08 +/- nan, nElo: 976.26 +/- 96.30
+LOS: 100.00 %, DrawRatio: 4.00 %, PairsRatio: inf
+Games: 50, Wins: 47, Losses: 1, Draws: 2, Points: 48.0 (96.00 %)
+Ptnml(0-2): [0, 0, 1, 2, 22], WL/DD Ratio: inf
+--------------------------------------------------
+Finished match
+Total Time: 04:27:35 (hours:minutes:seconds)
+
+Results of current vs fornax (40/900, NULL, 512MB):
+Elo: -155.54 +/- 92.89, nElo: -190.43 +/- 96.30
+LOS: 0.01 %, DrawRatio: 20.00 %, PairsRatio: 0.25
+Games: 50, Wins: 8, Losses: 29, Draws: 13, Points: 14.5 (29.00 %)
+Ptnml(0-2): [9, 7, 5, 4, 0], WL/DD Ratio: 4.00
+--------------------------------------------------
+
+--------------------------------------------------
+Results of current vs kheprichess (40/900, NULL, 512MB):
+Elo: 56.07 +/- 58.97, nElo: 94.13 +/- 96.30
+LOS: 97.23 %, DrawRatio: 44.00 %, PairsRatio: 2.50
+Games: 50, Wins: 23, Losses: 15, Draws: 12, Points: 29.0 (58.00 %)
+Ptnml(0-2): [0, 4, 11, 8, 2], WL/DD Ratio: inf
+--------------------------------------------------
+Finished match
+Total Time: 04:56:29 (hours:minutes:seconds)
+
+
+Finished game 50 (fruit21 vs current): 1-0 {White mates}
+--------------------------------------------------
+Results of current vs fruit21 (40/900, NULL, 512MB):
+Elo: -477.99 +/- 339.64, nElo: -738.93 +/- 96.30
+LOS: 0.00 %, DrawRatio: 8.00 %, PairsRatio: 0.00
+Games: 50, Wins: 2, Losses: 46, Draws: 2, Points: 3.0 (6.00 %)
+Ptnml(0-2): [21, 2, 2, 0, 0], WL/DD Ratio: inf
+--------------------------------------------------
+Finished match
+Total Time: 04:28:41 (hours:minutes:seconds)
+
+
+
 ## 📊 Strength Measurement (Self-Play Matches)
-| Matchup       |  Score  | Games | $\Delta Elo$ | Status                             |
-|:--------------|:-------:|:-----:|:------------:|:-----------------------------------|
-| v0.3 vs v0.2  | 75 - 25 |  100  |     +191     | Massive gain from LMR/NMP.         |
-| v0.3 vs v0.3a | 52 - 48 |  100  |     +14      | Small tuning, within error margin. |
+| Matchup                   |    Score     | Games | $\Delta Elo$ |
+|:--------------------------|:------------:|:-----:|:------------:|
+| v1.0 vs pigeon 1.5.1      |  44 - 5 - 1  |  50   |   + 449.35   |
+| v1.0 vs BikJump 2.0       |  47 - 2 - 1  |  50   |   + 552.08   |
+| v1.0 vs kheprichess 4.0.1 | 23 - 12 - 15 |  50   |    +56.07    |
+| v1.0 vs Fornax 0.4        | 8 - 13 - 29  |  50   |   - 155.54   |
+| v1.0 vs Fruit 2.1         |  2 - 2 - 46  |  50   |   - 477.99   |
+
+
 
