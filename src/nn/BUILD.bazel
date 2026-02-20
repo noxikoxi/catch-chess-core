@@ -1,0 +1,33 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+
+package(default_visibility = ["//visibility:public"])
+
+py_library(
+    name = "dataloader",
+    srcs = ["dataloader.py"],
+    deps = [
+        "@pypi//torch",
+        "@pypi//numpy",
+        "@pypi//chess"
+    ],
+)
+
+py_binary(
+    name = "nn",
+    srcs = ["nn.py"],
+    main = "nn.py",
+    deps = [
+        "//src/nn:dataloader"
+    ],
+)
+
+py_binary(
+    name = "pgn_parser",
+    srcs = ["pgn_parser.py"],
+    main = "pgn_parser.py",
+    deps = [
+        "@pypi//chess",
+        "@pypi//numpy"
+    ],
+)

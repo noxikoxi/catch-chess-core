@@ -84,14 +84,15 @@ Finished match
 Total Time: 03:24:59 (hours:minutes:seconds)
 
 --------------------------------------------------
-Results of current vs bikjump (40/900, NULL, NULL - 32MB):
-Elo: 552.08 +/- nan, nElo: 976.26 +/- 96.30
+Results of current vs bikjump (40/900, NULL, 512MB, UHO_2024_6mvs_+085_+094.pgn):
+Elo: 449.35 +/- 175.96, nElo: 796.29 +/- 96.30
 LOS: 100.00 %, DrawRatio: 4.00 %, PairsRatio: inf
-Games: 50, Wins: 47, Losses: 1, Draws: 2, Points: 48.0 (96.00 %)
-Ptnml(0-2): [0, 0, 1, 2, 22], WL/DD Ratio: inf
+Games: 50, Wins: 44, Losses: 1, Draws: 5, Points: 46.5 (93.00 %)
+Ptnml(0-2): [0, 0, 1, 5, 19], WL/DD Ratio: inf
 --------------------------------------------------
 Finished match
-Total Time: 04:27:35 (hours:minutes:seconds)
+Total Time: 03:42:58 (hours:minutes:seconds)
+
 
 Results of current vs fornax (40/900, NULL, 512MB):
 Elo: -155.54 +/- 92.89, nElo: -190.43 +/- 96.30
