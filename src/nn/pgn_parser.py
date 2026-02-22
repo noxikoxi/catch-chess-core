@@ -1,10 +1,13 @@
 import argparse
+import struct
+import time
+import os
 import pathlib
 import chess.pgn
 import numpy as np
 
 def bitboard_to_array(bb: int):
-    return np.unpackbits(np.array([bb], dtype='<u8').view(np.uint8), bitorder='little').reshape(8, 8).astype(np.int8)
+    return np.unpackbits(np.array([bb], dtype='<u8').view(np.uint8), bitorder='little').reshape(8, 8).astype(np.uint8)
 
 def to_bitboard_table(board: chess.Board):
     """
@@ -16,7 +19,7 @@ def to_bitboard_table(board: chess.Board):
         - 1 table for halfmoves.
         - 1 table for 3-fold rules (1 if 2 repetitions were made, else 0)
     """
-    data_tensor = np.zeros((20, 8, 8), dtype=np.int8)
+    data_tensor = np.zeros((20, 8, 8), dtype=np.uint8)
     layer_idx = 0
     # Pieces (0 - 11)
     for color in [chess.WHITE, chess.BLACK]:
@@ -26,24 +29,16 @@ def to_bitboard_table(board: chess.Board):
             layer_idx += 1
 
     # Turn (12)
-    if not board.turn:
-        data_tensor[12] = np.ones((8, 8), dtype=np.int8)
+    if not board.turn: data_tensor[12] = 1
 
     # White King-side (13)
-    if board.has_kingside_castling_rights(chess.WHITE):
-        data_tensor[13] = np.ones((8, 8), dtype=np.int8)
-
+    if board.has_kingside_castling_rights(chess.WHITE): data_tensor[13] = 1
     # White Queen-side (14)
-    if board.has_queenside_castling_rights(chess.WHITE):
-        data_tensor[14] = np.ones((8, 8), dtype=np.int8)
-
+    if board.has_queenside_castling_rights(chess.WHITE): data_tensor[14] = 1
     # Black King-side (15)
-    if board.has_kingside_castling_rights(chess.BLACK):
-        data_tensor[15] = np.ones((8, 8), dtype=np.int8)
-
+    if board.has_kingside_castling_rights(chess.BLACK): data_tensor[15] = 1
     # Black Queen-side (16)
-    if board.has_queenside_castling_rights(chess.BLACK):
-        data_tensor[16] = np.ones((8, 8), dtype=np.int8)
+    if board.has_queenside_castling_rights(chess.BLACK): data_tensor[16] = 1
 
     # EN-passant (17)
     if board.ep_square is not None:
@@ -51,11 +46,11 @@ def to_bitboard_table(board: chess.Board):
         data_tensor[17, row, col] = 1
 
     # Halfmoves (18)
-    data_tensor[18] = np.full((8, 8), board.halfmove_clock, dtype=np.int8)
+    data_tensor[18] = board.halfmove_clock
 
     # Repetitions (19)
     if board.is_repetition(2):
-        data_tensor[19] = np.ones((8, 8), dtype=np.int8)
+        data_tensor[19] = 1
 
     return data_tensor
 
@@ -81,49 +76,82 @@ class PGNParser:
         if self.pgn_path.suffix != '.pgn':
             print(f"Warning: File {self.pgn_path.name} is not in pgn format.")
 
-    def parse(self):
-        with open(self.pgn_path, "r") as f:
-            while True:
-                game = chess.pgn.read_game(f)
-                if game is None:
-                    break
+    def parse_and_export(self, output_path: pathlib.Path):
+        total_size = os.path.getsize(self.pgn_path)
+        start_time = time.time()
 
-                # Game result for Value Head
-                result_str = game.headers.get("Result", "*")
-                game_result = 0.0
-                if result_str == "1-0":
-                    game_result = 1.0
-                elif result_str == "0-1":
-                    game_result = -1.0
+        with open(output_path, "ab") as output_file:
+            position_counter = 0
+            game_counter = 0
 
-                board = game.board()
-                for move in game.mainline_moves():
-                    # Position before move
-                    # [12][64][64]
-                    X = to_bitboard_table(board)
+            with open(self.pgn_path, "r", encoding="latin-1") as input_file :
+                while True:
+                    game = chess.pgn.read_game(input_file)
+                    if game is None:
+                        break
 
-                    # Move made (Policy)
-                    y_policy = encode_move(move)
+                    # Game result for Value Head
+                    result_str = game.headers.get("Result", "*")
+                    game_result = 0.0
+                    if result_str == "1-0":
+                        game_result = 1.0
+                    elif result_str == "0-1":
+                        game_result = -1.0
 
-                    # Final value as tensor
-                    y_value = game_result if board.turn == chess.WHITE else -game_result
+                    board = game.board()
+                    for move in game.mainline_moves():
+                        # Prepare data
+                        x_data = to_bitboard_table(board)
+                        y_policy = encode_move(move)
+                        y_value = game_result if board.turn == chess.WHITE else -game_result
 
-                    yield X, y_policy, y_value
+                        # Write to file
+                        output_file.write(x_data.tobytes())  # 1280 bytes
+                        output_file.write(struct.pack('<H', y_policy))  # 2 bytes (uint16)
+                        output_file.write(struct.pack('<f', y_value))  # 4 bytes (float32)
 
-                    board.push(move)
+                        position_counter += 1
+                        board.push(move)
 
+                    game_counter += 1
+                    if (game_counter % 200) == 0:
+                        # Calculate progress
+                        current_pos = input_file.tell()
+                        elapsed = time.time() - start_time
+                        progress = current_pos / total_size
 
+                        # Speed and ETA
+                        pos_per_sec = position_counter / elapsed if elapsed > 0 else 0
+                        eta_seconds = (elapsed / progress) - elapsed if progress > 0 else 0
+                        eta_str = time.strftime("%H:%M:%S", time.gmtime(eta_seconds))
+
+                        print(f"[{progress:>6.2%}] Games: {game_counter} | "
+                              f"Pos: {position_counter} | "
+                              f"{pos_per_sec:>6.0f} pos/s | "
+                              f"ETA: {eta_str}")
+
+            print(f"\nFinished! Total positions: {position_counter} in {time.time() - start_time:.1f}s")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="PGN to binary format converter")
     parser.add_argument("pgn_path", help="Filepath to PGN", type=pathlib.Path)
+    parser.add_argument("output_path", help="Path to output .bin file", type=pathlib.Path)
 
     args = parser.parse_args()
-    pgn_parser = PGNParser(args.pgn_path)
-    t = pgn_parser.parse()
+
+    try:
+        pgn_parser = PGNParser(args.pgn_path)
+        print(f"Starting export to {args.output_path}...")
+        pgn_parser.parse_and_export(args.output_path)
+        print("Export finished successfully.")
+    except Exception as e:
+        print(f"Error during export: {e}")
 
     # for data in t:
     #     print(data[0].shape, data[1], data[2])
     #
     # print(bitboard_to_array(66))
+
+    # data = list(t)
+    # print(len(data))
