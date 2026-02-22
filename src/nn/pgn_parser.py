@@ -56,14 +56,16 @@ def to_bitboard_table(board: chess.Board):
 
 
 def encode_move(move: chess.Move):
-    """
-    16 bits stucture
-    bits 0-5: from_square (0-63)
-    bits 6-11: to_square (0-63)
-    bits 12-14: promotion (0 = none, 1 = knight, 2 = bishop, 3 = rook, 4 = queen)
-    """
-    p_val = move.promotion if move.promotion else 0
-    return (p_val << 12) | (move.to_square << 6) | move.from_square
+    # move.from_square * 64 is in range 0 - 4096
+    base_idx = move.from_square * 64 + move.to_square
+    if not move.promotion or move.promotion == chess.QUEEN: # Promotion to queen by default
+        return base_idx
+
+    if move.promotion == chess.KNIGHT: return 4096 + move.to_square
+    if move.promotion == chess.BISHOP: return 4160 + move.to_square
+    if move.promotion == chess.ROOK:   return 4224 + move.to_square
+
+    return base_idx # Total of 4288 possible values
 
 
 class PGNParser:
@@ -147,11 +149,3 @@ if __name__ == "__main__":
         print("Export finished successfully.")
     except Exception as e:
         print(f"Error during export: {e}")
-
-    # for data in t:
-    #     print(data[0].shape, data[1], data[2])
-    #
-    # print(bitboard_to_array(66))
-
-    # data = list(t)
-    # print(len(data))

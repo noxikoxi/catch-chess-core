@@ -9,7 +9,8 @@ py_binary(
     deps = [
         "@pypi//torch",
         "@pypi//numpy",
-        "@pypi//chess"
+        "@pypi//chess",
+        "@pypi//tqdm"
     ],
 )
 
