@@ -9,8 +9,7 @@ py_binary(
     deps = [
         "@pypi//torch",
         "@pypi//numpy",
-        "@pypi//chess",
-        "@pypi//tqdm"
+        "@pypi//chess"
     ],
 )
 
@@ -19,7 +18,10 @@ py_binary(
     srcs = ["nn.py"],
     main = "nn.py",
     deps = [
-        "//src/nn:dataloader"
+        "//src/nn:dataloader",
+        "@pypi//tqdm",
+        "@pypi//matplotlib",
+        "@pypi//pandas"
     ],
 )
 

@@ -28,3 +28,6 @@ pip.parse(
     requirements_windows = "//:requirements_windows.txt"
 )
 use_repo(pip, "pypi")
+
+libtorch = use_extension("//:extensions.bzl", "libtorch")
+use_repo(libtorch, "libtorch")

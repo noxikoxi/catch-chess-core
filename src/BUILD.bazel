@@ -16,5 +16,7 @@ cc_library(
 cc_binary(
     name = "chess_engine",
     srcs = ["main.cpp"],
-    deps = ["//src:engine_core"],
+    deps = [
+        "//src:engine_core"
+        ],
 )

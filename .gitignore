@@ -46,3 +46,6 @@ bazel*
 .vscode
 .clwb
 .idea
+
+eval.bak
+eval.pmdx

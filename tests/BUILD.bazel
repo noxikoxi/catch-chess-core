@@ -33,3 +33,9 @@ cc_test(
     name = "compiler_check",
     srcs = ["compiler_check.cpp"],
 )
+
+cc_test(
+    name = "libtorch_check",
+    srcs = ["libtorch_sanity_check.cpp"],
+    deps = ["@libtorch//:libtorch"]
+)

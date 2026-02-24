@@ -7,7 +7,8 @@ import torch.optim as optim
 from tqdm import tqdm
 from torch.utils.data import DataLoader
 from src.nn.dataloader import ChessDataset
-from torch.cuda.amp import autocast, GradScaler
+import matplotlib as plt
+import pandas as pd
 
 
 class ResidualBlock(nn.Module):
@@ -69,14 +70,14 @@ class ChessNet(nn.Module):
         value = self.value_head(x)
         return policy, value
 
-
 def train(
         dataset_path: pathlib.Path,
         weights_path: pathlib.Path,
         total_iterations: int,
         batch_size: int,
         n_workers: int,
-        save_every_iterations: int = 10000,
+        save_every_iterations: int = 5000,
+        test_every_iterations: int = 1000,
 ):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using: {device} device")
@@ -104,6 +105,12 @@ def train(
     current_iteration = 0
     pbar = tqdm(total=total_iterations, desc="Training")
 
+    history = {
+        'iteration': [],
+        'loss': [],
+        'policy_acc': []
+    }
+
     while current_iteration < total_iterations:
         for X, y_pol, y_val in loader:
             if current_iteration >= total_iterations:
@@ -121,14 +128,27 @@ def train(
             scaler.step(optimizer)
             scaler.update()
 
+            # accuracy calculations
+            if current_iteration % test_every_iterations == 0:
+                with torch.no_grad():
+                    # Check how many correct moves network returned
+                    pred_move = torch.argmax(pred_pol, dim=1)
+                    correct_moves = (pred_move == y_pol).sum().item()
+                    accuracy = correct_moves / batch_size
+
+                history['iteration'].append(current_iteration)
+                history['loss'].append(loss.item())
+                history['policy_acc'].append(accuracy)
+                pbar.set_postfix({
+                    "loss": f"{loss.item():.4f}",
+                    "acc": f"{accuracy:.2%}"
+                })
+
             current_iteration += 1
             pbar.update(1)
 
-            if current_iteration % 10 == 0:
-                pbar.set_postfix({"loss": f"{loss.item():.4f}", "step": current_iteration})
-
             if current_iteration % save_every_iterations == 0:
-                ckpt_path = os.path.join(args.weights_path, f"model_step{current_iteration}.pt")
+                ckpt_path = os.path.join(args.weights_path, f"model_it{current_iteration}.pt")
                 # Saved as TorchScript for C++
                 model.eval()
                 example = torch.randn(1, 20, 8, 8).to(device)
@@ -136,6 +156,32 @@ def train(
                 model.train()
 
     pbar.close()
+
+    # Export data
+    df = pd.DataFrame(history)
+    df.to_csv(weights_path / "training_log.csv", index=False)
+
+    plt.figure(figsize=(12, 5))
+
+    # Loss chart
+    plt.subplot(1, 2, 1)
+    plt.plot(df['iteration'], df['loss'], label='Total Loss')
+    plt.title('Training Loss')
+    plt.xlabel('Iteration')
+    plt.ylabel('Loss')
+    plt.grid(True)
+
+    # Accuracy chart
+    plt.subplot(1, 2, 2)
+    plt.plot(df['iteration'], df['policy_acc'], color='orange', label='Policy Accuracy')
+    plt.title('Policy Accuracy (Top-1)')
+    plt.xlabel('Iteration')
+    plt.ylabel('Accuracy')
+    plt.grid(True)
+
+    plt.tight_layout()
+    plt.savefig(weights_path / "training_metrics.png")
+
     # Final save
     final_path =  weights_path / "final_model.pt"
     model.eval()
@@ -148,7 +194,7 @@ if __name__ == "__main__":
     parser.add_argument("--dataset_path", type=pathlib.Path, required=True)
     parser.add_argument("--weights_path", type=pathlib.Path, default=pathlib.Path("./weights"))
     parser.add_argument("--batch_size", type=int, default=1024)
-    parser.add_argument("--iterations", type=int, default=100_000)
+    parser.add_argument("--iterations", type=int, default=50_000)
     parser.add_argument("--threads", type=int, default=4)
     args = parser.parse_args()
 
