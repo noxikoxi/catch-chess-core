@@ -164,7 +164,7 @@
   "moduleExtensions": {
     "//:extensions.bzl%libtorch": {
       "general": {
-        "bzlTransitiveDigest": "4N2zfPRjhgVZ6Ztx5H4m1WAU4sLxwj4U3IEhpBP4zCQ=",
+        "bzlTransitiveDigest": "gt3WJQCF3ntIRroj8mlxYBJgpo1xKiETuEB7Q79xBeA=",
         "usagesDigest": "7ra6xGwczvN6zL1I5mXRgxJG0g4uUp6xMmMJsBnQ4/c=",
         "recordedFileInputs": {},
         "recordedDirentsInputs": {},

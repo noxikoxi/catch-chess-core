@@ -1,8 +1,46 @@
 load("@rules_cc//cc:defs.bzl", "cc_library")
 
 cc_library(
-    name = "headers",
-    hdrs = glob(["*.h"]),
-    includes = ["."], 
+    name = "common_headers",
+    hdrs = [
+        "bench.h",
+        "bitboard.h",
+        "board.h",
+        "config.h",
+        "engine_init.h",
+        "moves.h",
+        "transposition_table.h",
+        "types.h",
+        "uci.h",
+        "utils.h",
+    ],
+    includes = ["."],
     visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "nn_headers",
+    hdrs = [
+        "io.h",
+        "nn.h",
+    ],
+    includes = ["."],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":common_headers",
+        "@libtorch",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = [
+        "evaluation.h",
+        "search.h",
+    ],
+    includes = ["."],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":common_headers",
+    ],
 )

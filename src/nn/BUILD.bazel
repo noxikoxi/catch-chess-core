@@ -34,3 +34,11 @@ py_binary(
         "@pypi//numpy"
     ],
 )
+
+cc_library(
+    name = "nn_engine_core",
+    srcs = glob(
+        ["*.cpp"],
+    ),
+    deps = ["//include:nn_headers"],
+)

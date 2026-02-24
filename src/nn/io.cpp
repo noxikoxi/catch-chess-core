@@ -1,0 +1,89 @@
+#include "include/io.h"
+#include "include/types.h"
+#include "include/bitboard.h"
+#include "include/board.h"
+
+namespace nn {
+
+    inline void fill_table(float* table_ptr, U64 bb) {
+        while (bb) {
+            const auto sq = get_lsb_index(bb);
+            table_ptr[sq] = 1.0f;
+            unset_lsb(bb);
+        }
+    }
+
+    torch::Tensor board_to_tensor(const Board& board) {
+        auto options = torch::TensorOptions().dtype(torch::kFloat32);
+        auto tensor = torch::zeros({1, 20, 8, 8}, options);
+        auto* current_table = tensor.data_ptr<float>();
+
+        // # Pieces (0 - 11)
+        for (const auto color: {WHITE, BLACK}){
+            for (int piece_type = 0; piece_type < 6; ++piece_type) {
+                const U64 bb = board.get_piece_bitboard(color, static_cast<PIECE_TYPE>(piece_type));
+                fill_table(current_table, bb);
+                current_table += 64;
+            }
+        }
+
+        // Turn (12)
+        if (board.color_to_move == BLACK) {
+            std::fill_n(current_table, 64, 1.0f);
+        }
+        current_table += 64;
+
+        // Castlings (13-16)
+        if (board.has_castling_rights<WHITE, true>())  std::fill_n(current_table, 64, 1.0f);
+        current_table += 64;
+        if (board.has_castling_rights<WHITE, false>()) std::fill_n(current_table, 64, 1.0f);
+        current_table += 64;
+        if (board.has_castling_rights<BLACK, true>()) std::fill_n(current_table, 64, 1.0f);
+        current_table += 64;
+        if (board.has_castling_rights<BLACK, false>()) std::fill_n(current_table, 64, 1.0f);
+        current_table += 64;
+
+        // En Passant (17)
+        if (const int ep_sq = board.en_passant_square; ep_sq != -1) {
+            current_table[ep_sq] = 1.0f;
+        }
+        current_table += 64;
+
+        // Halfmove clock (18)
+        const float hm = static_cast<float>(board.moves_without_capture) / 100.0f;
+        std::fill_n(current_table, 64, hm);
+        current_table += 64;
+
+        // Repetitions (19)
+        if (board.is_repetition()) {
+            std::fill_n(current_table, 64, 1.0f);
+        }
+
+        // Transfer to GPU if possible
+        if (torch::cuda::is_available()) {
+            return tensor.to(torch::kCUDA);
+        }
+        return tensor;
+
+    }
+
+    std::tuple<int, int, int>  process_move(const int value) {
+        const int from_sq = value / 64;
+        int to_sq = value % 64;
+
+        // default promotion
+        PIECE_TYPE promotion_piece = QUEEN;
+
+        if (value >= 4096) {
+            const int promotion_type = (value - 4096) / 64;
+            // 0 = Knight, 1 = Bishop, 2 = Rook
+            if (promotion_type == 0) promotion_piece = KNIGHT;
+            else if (promotion_type == 1) promotion_piece = BISHOP;
+            else if (promotion_type == 2) promotion_piece = ROOK;
+
+            to_sq = value % 64;
+        }
+
+        return {from_sq, to_sq, promotion_piece};
+    }
+}

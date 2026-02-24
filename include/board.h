@@ -17,6 +17,13 @@ struct StateInfo {
     U8 moves_without_capture;
 };
 
+enum CastlingMask : U8 {
+    WHITE_OO0  = 0b0001, // White Queen Castle
+    WHITE_OO = 0b0010, // White King Castle
+    BLACK_OO0  = 0b0100, // Black Queen Castle
+    BLACK_OO = 0b1000  // Black King Castle
+};
+
 class Board {
     // white -> first 6
     U64 piece_bitboards[12] = {};
@@ -112,6 +119,23 @@ public:
             return BLACK;
         }
         return WHITE;
+    }
+
+    template <COLOR c, bool kingside>
+    [[nodiscard]] bool has_castling_rights() const {
+        if constexpr (c == WHITE) {
+            if constexpr (kingside) {
+                return (possible_castling & WHITE_OO) != 0;
+            } else {
+                return (possible_castling & WHITE_OO0) != 0;
+            }
+        } else {
+            if constexpr (kingside) {
+                return (possible_castling & BLACK_OO) != 0;
+            } else {
+                return (possible_castling & BLACK_OO0) != 0;
+            }
+        }
     }
 };
 

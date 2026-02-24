@@ -15,8 +15,8 @@ use_repo(cc_configure, "local_config_cc")
 # Python toolchain
 python = use_extension("@rules_python//python/extensions:python.bzl", "python")
 python.toolchain(
-    is_default = True,
     ignore_root_user_error = True,
+    is_default = True,
     python_version = "3.13",
 )
 
@@ -25,7 +25,7 @@ pip.parse(
     hub_name = "pypi",
     python_version = "3.13",
     requirements_lock = "//:requirements_lock.txt",
-    requirements_windows = "//:requirements_windows.txt"
+    requirements_windows = "//:requirements_windows.txt",
 )
 use_repo(pip, "pypi")
 

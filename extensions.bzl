@@ -27,7 +27,9 @@ cc_library(
         "include/torch/csrc/api/include",
     ],
     linkopts = [
+        "-L/opt/libtorch/lib",
         "-Wl,-rpath,/opt/libtorch/lib",
+        "-Wl,--enable-new-dtags",
         "-ltorch",
         "-ltorch_cuda",
         "-ltorch_cpu",

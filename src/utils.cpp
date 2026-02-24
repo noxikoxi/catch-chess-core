@@ -22,3 +22,11 @@ void render_board(const function<string(int)>& get_content) {
     cout << board_bottom << "\n";
     cout << "    a   b   c   d   e   f   g   h\n\n";
 }
+
+std::string sq_to_str(const int sq) {
+    if (sq < 0 || sq > 64) return "Invalid square!";
+    std::string str;
+    str += static_cast<char>('a' + (sq % 8));
+    str += static_cast<char>('1' + (sq / 8));
+    return str;
+}

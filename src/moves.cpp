@@ -2,6 +2,7 @@
 #include "moves.h"
 #include "bitboard.h"
 #include "board.h"
+#include "utils.h"
 
 namespace moves {
     inline Move moveList[256];
@@ -154,14 +155,14 @@ namespace moves {
         if (color == WHITE) {
             if (board.is_square_attacked(E1, BLACK)) return;
             // (White OO)
-            if (board.possible_castling & 0b0010) {
+            if (board.possible_castling & WHITE_OO) {
                 if (!(occupied & 0x60ULL) && !board.is_square_attacked(E1, BLACK) && !board.is_square_attacked(F1, BLACK)) {
                     list.add(create_move(E1, G1, KING_CASTLE));
                 }
             }
 
             // (White OOO)
-            if (board.possible_castling & 0b0001) {
+            if (board.possible_castling & WHITE_OO0) {
                 if (!(occupied & 0xEULL) && !board.is_square_attacked(D1, BLACK) && !board.is_square_attacked(C1, BLACK)) {
                     list.add(create_move(E1, C1, QUEEN_CASTLE));
                 }
@@ -169,13 +170,13 @@ namespace moves {
         } else {
             if (board.is_square_attacked(E8, WHITE)) return;
             // (Black OO)
-            if (board.possible_castling & 0b1000) {
+            if (board.possible_castling & BLACK_OO) {
                 if (!(occupied & 0x6000000000000000ULL) && !board.is_square_attacked(F8, WHITE) && !board.is_square_attacked(G8, WHITE)) {
                     list.add(create_move(E8, G8, KING_CASTLE));
                 }
             }
             // (Black OOO)
-            if (board.possible_castling & 0b0100) {
+            if (board.possible_castling & BLACK_OO0) {
                 if (!(occupied & 0xE00000000000000ULL) && !board.is_square_attacked(C8, WHITE) && !board.is_square_attacked(D8, WHITE)) {
                     list.add(create_move(E8, C8, moves::QUEEN_CASTLE));
                 }
@@ -258,15 +259,13 @@ namespace moves {
         const auto to = get_to(move);
         const auto flag = get_flag(move);
 
-        str += static_cast<char>('a' + (from % 8));
-        str += static_cast<char>('1' + (from / 8));
+        str += sq_to_str(from);
         if (!uci) {
             if ((flag == CAPTURE) || (flag == EN_PASSANT) || (flag >= PC_KNIGHT)) {
                 str += "x";
             }
         }
-        str += static_cast<char>('a' + (to % 8));
-        str += static_cast<char>('1' + (to / 8));
+        str += sq_to_str(to);
         switch (flag) {
             case PROMOTION_KNIGHT: case PC_KNIGHT: str += "n"; break;
             case PROMOTION_BISHOP: case PC_BISHOP: str += "b"; break;
