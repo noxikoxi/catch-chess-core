@@ -11,13 +11,13 @@ def _libtorch_repo_impl(repository_ctx):
     repository_ctx.file("BUILD", """
 cc_library(
     name = "libtorch",
-    srcs = [
-            "lib/libtorch.so",
-            "lib/libtorch_cpu.so",
-            "lib/libtorch_cuda.so",
-            "lib/libc10.so",
-            "lib/libc10_cuda.so",
-        ],
+    srcs = glob(
+            ["lib/*.so*"],
+            exclude = [
+                "lib/libtorch_python.so*",
+                "lib/libnnapi_backend.so*",
+            ],
+        ),
     hdrs = glob([
         "include/**/*.h",
         "include/**/*.hpp",
@@ -29,7 +29,6 @@ cc_library(
     linkopts = [
         "-L/opt/libtorch/lib",
         "-Wl,-rpath,/opt/libtorch/lib",
-        "-Wl,--enable-new-dtags",
         "-ltorch",
         "-ltorch_cuda",
         "-ltorch_cpu",
