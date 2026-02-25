@@ -5,9 +5,9 @@ import os
 import torch.nn as nn
 import torch.optim as optim
 from tqdm import tqdm
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, random_split
 from src.nn.dataloader import ChessDataset
-import matplotlib as plt
+import matplotlib.pyplot as plt
 import pandas as pd
 
 
@@ -78,18 +78,42 @@ def train(
         n_workers: int,
         save_every_iterations: int = 5000,
         test_every_iterations: int = 1000,
+        save_train_history_every_iterations: int = 100,
 ):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using: {device} device")
 
-    dataset = ChessDataset(dataset_path)
-    loader = DataLoader(
-        dataset,
+    full_dataset = ChessDataset(dataset_path)
+    train_size = int(0.98 * len(full_dataset))
+    test_size = len(full_dataset) - train_size
+
+    generator = torch.Generator().manual_seed(42)
+
+    train_dataset, test_dataset = random_split(
+        full_dataset,
+        [train_size, test_size],
+        generator=generator
+    )
+
+    train_loader = DataLoader(
+        train_dataset,
         batch_size=batch_size,
         shuffle=True,
         num_workers=n_workers,
+        pin_memory=True  # Faster data transfer to GPU
+    )
+
+    test_loader = DataLoader(
+        test_dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=n_workers,
         pin_memory=True
     )
+
+    print(f"Total samples: {len(full_dataset)}")
+    print(f"Training samples: {len(train_dataset)}")
+    print(f"Testing samples: {len(test_dataset)}")
 
     weights_path.mkdir(parents=True, exist_ok=True)
 
@@ -105,14 +129,20 @@ def train(
     current_iteration = 0
     pbar = tqdm(total=total_iterations, desc="Training")
 
-    history = {
+    train_history = {
         'iteration': [],
         'loss': [],
-        'policy_acc': []
+        'policy_loss': [],
+        'value_loss': [],
+    }
+    test_history = {
+        'iteration': [],
+        'policy_acc': [],
+        'value_loss': []
     }
 
     while current_iteration < total_iterations:
-        for X, y_pol, y_val in loader:
+        for X, y_pol, y_val in train_loader:
             if current_iteration >= total_iterations:
                 break
             X, y_pol, y_val = X.to(device), y_pol.to(device), y_val.to(device)
@@ -122,7 +152,13 @@ def train(
                 pred_pol, pred_val = model(X)
                 loss_p = criterion_policy(pred_pol, y_pol)
                 loss_v = criterion_value(pred_val.squeeze(), y_val)
-                loss = loss_p + loss_v
+                loss = loss_p + (1.2 * loss_v)
+
+                if current_iteration % save_train_history_every_iterations == 0:
+                    train_history["iteration"].append(current_iteration)
+                    train_history["loss"].append(loss.item())
+                    train_history["policy_loss"].append(loss_p.item())
+                    train_history["value_loss"].append(loss_v.item())
 
             scaler.scale(loss).backward()
             scaler.step(optimizer)
@@ -130,19 +166,39 @@ def train(
 
             # accuracy calculations
             if current_iteration % test_every_iterations == 0:
-                with torch.no_grad():
-                    # Check how many correct moves network returned
-                    pred_move = torch.argmax(pred_pol, dim=1)
-                    correct_moves = (pred_move == y_pol).sum().item()
-                    accuracy = correct_moves / batch_size
+                model.eval()
+                total_correct = 0
+                total_value_loss = 0.0
 
-                history['iteration'].append(current_iteration)
-                history['loss'].append(loss.item())
-                history['policy_acc'].append(accuracy)
+                with torch.no_grad():
+                    # Check how many correct moves network predicted
+                    for x_test, y_p, y_v in test_loader:
+                        x_test = x_test.to(device)
+                        y_p = y_p.to(device)
+                        y_v = y_v.to(device)
+
+                        policy_pred, value_pred = model(x_test)
+
+                        pred_move = torch.argmax(policy_pred, dim=1)
+                        total_correct += (pred_move == y_p).sum().item()
+
+                        val_loss = torch.nn.functional.mse_loss(value_pred.squeeze(), y_v)
+                        total_value_loss += val_loss.item() * x_test.size(0)
+
+                avg_acc = total_correct / test_size
+                avg_val_mse = total_value_loss / test_size
+
+                test_history['iteration'].append(current_iteration)
+                test_history['policy_acc'].append(avg_acc)
+                test_history['value_loss'].append(avg_val_mse)
+
                 pbar.set_postfix({
                     "loss": f"{loss.item():.4f}",
-                    "acc": f"{accuracy:.2%}"
+                    "test_value_loss": f"{avg_val_mse:.4f}",
+                    "test_acc": f"{avg_acc:.2%}"
                 })
+
+                model.train()
 
             current_iteration += 1
             pbar.update(1)
@@ -158,29 +214,60 @@ def train(
     pbar.close()
 
     # Export data
-    df = pd.DataFrame(history)
-    df.to_csv(weights_path / "training_log.csv", index=False)
+    train_df = pd.DataFrame(train_history)
+    test_df = pd.DataFrame(test_history)
+    train_df.to_csv(weights_path / "training_log.csv", index=False)
+    test_df.to_csv(weights_path / "test_log.csv", index=False)
 
-    plt.figure(figsize=(12, 5))
+    plt.figure(figsize=(16, 6))
 
-    # Loss chart
-    plt.subplot(1, 2, 1)
-    plt.plot(df['iteration'], df['loss'], label='Total Loss')
+    # Train Dashboard
+    plt.subplot(1, 3, 1)
+    plt.plot(train_df['iteration'], train_df['loss'], label='Total Loss')
     plt.title('Training Loss')
     plt.xlabel('Iteration')
     plt.ylabel('Loss')
     plt.grid(True)
 
-    # Accuracy chart
-    plt.subplot(1, 2, 2)
-    plt.plot(df['iteration'], df['policy_acc'], color='orange', label='Policy Accuracy')
-    plt.title('Policy Accuracy (Top-1)')
+    plt.subplot(1, 3, 2)
+    plt.plot(train_df['iteration'], train_df['policy_loss'], label='Total Policy Loss')
+    plt.title('Train Policy Loss')
     plt.xlabel('Iteration')
-    plt.ylabel('Accuracy')
+    plt.ylabel('Policy Loss')
+    plt.grid(True)
+
+    # Accuracy chart
+    plt.subplot(1, 3, 3)
+    plt.plot(train_df['iteration'], train_df['value_loss'], label='Total Value Loss')
+    plt.title('Train Value Loss')
+    plt.xlabel('Iteration')
+    plt.ylabel('Value Loss')
     plt.grid(True)
 
     plt.tight_layout()
-    plt.savefig(weights_path / "training_metrics.png")
+    plt.savefig(weights_path / "dashboard_train.png")
+
+    # Test Dashboard
+    plt.figure(figsize=(12, 5))
+
+    # Policy Accuracy
+    plt.subplot(1, 2, 1)
+    plt.plot(test_df['iteration'], test_df['policy_acc'], marker='o', color='green', linewidth=2)
+    plt.title('Test Policy Accuracy (Top-1)')
+    plt.ylabel('Accuracy (%)')
+    plt.xlabel('Iteration')
+    plt.grid(True)
+
+    # Value MSE
+    plt.subplot(1, 2, 2)
+    plt.plot(test_df['iteration'], test_df['value_loss'], marker='s', color='darkred', linewidth=2)
+    plt.title('Test Value MSE')
+    plt.ylabel('MSE Loss')
+    plt.xlabel('Iteration')
+    plt.grid(True)
+
+    plt.tight_layout()
+    plt.savefig(weights_path / "dashboard_test.png")
 
     # Final save
     final_path =  weights_path / "final_model.pt"

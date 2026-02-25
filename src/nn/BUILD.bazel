@@ -35,6 +35,15 @@ py_binary(
     ],
 )
 
+py_binary(
+    name = "pgn_filter",
+    srcs = ["pgn_filter.py"],
+    main = "pgn_filter.py",
+    deps = [
+        "@pypi//chess",
+    ],
+)
+
 cc_library(
     name = "nn_engine_core",
     srcs = glob(
