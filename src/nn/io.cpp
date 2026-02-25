@@ -1,7 +1,7 @@
-#include "include/io.h"
-#include "include/types.h"
-#include "include/bitboard.h"
-#include "include/board.h"
+#include "io.h"
+#include "types.h"
+#include "bitboard.h"
+#include "board.h"
 
 namespace nn {
 
@@ -66,6 +66,42 @@ namespace nn {
         return tensor;
 
     }
+
+    U16 get_net_move_index(const moves::Move move) {
+        const auto from = moves::get_from(move);
+        const auto to = moves::get_to(move);
+        const auto piece = moves::get_promoted_piece(moves::get_flag(move));
+
+        if (piece != NO_PIECE and piece != QUEEN) {
+            if (piece == KNIGHT) return 4096 + to;
+            if (piece == BISHOP) return 4160 + to;
+            if (piece == ROOK)   return 4224 + to;
+        }
+        return (from << 6) | to; // from * 64 + to
+    }
+
+    void softmax_policy(Prediction &pred) {
+        if (pred.legal_policy.empty()) return;
+
+        // Find logit max (numerical stability)
+        float max_logit = -std::numeric_limits<float>::infinity();
+        for (const auto &logit: pred.legal_policy | std::views::values) {
+            if (logit > max_logit) max_logit = logit;
+        }
+
+        // sum(exp(x_i - max))
+        float sum_exp = 0.0f;
+        for (auto &logit: pred.legal_policy | std::views::values) {
+            logit = std::exp(logit - max_logit);
+            sum_exp += logit;
+        }
+
+        // Normalization
+        for (auto &prob: pred.legal_policy | std::views::values) {
+            prob /= sum_exp;
+        }
+    }
+
 
     std::tuple<int, int, int>  process_move(const int value) {
         const int from_sq = value / 64;

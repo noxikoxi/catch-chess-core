@@ -13,11 +13,12 @@ int main() {
     board.reset_position();
 
     nn::ChessNet net;
-    net.load_model("/home/cacht/chess_engines/chessdata/weights/model_it50000.pt");
+    net.load_model("/home/cacht/chess_engines/chessdata/weights1/model_it50000.pt");
 
+    std::cout << net.raw_predict(board) << std::endl;
     std::cout << net.predict(board) << std::endl;
     board.make_move(moves::create_move(E2, E4, moves::QUIET));
-    std::cout << net.predict(board) << std::endl;
+    std::cout << net.raw_predict(board) << std::endl;
 
     return 0;
 }

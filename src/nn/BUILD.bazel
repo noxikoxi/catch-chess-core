@@ -7,9 +7,9 @@ py_binary(
     name = "dataloader",
     srcs = ["dataloader.py"],
     deps = [
-        "@pypi//torch",
+        "@pypi//chess",
         "@pypi//numpy",
-        "@pypi//chess"
+        "@pypi//torch",
     ],
 )
 
@@ -19,9 +19,9 @@ py_binary(
     main = "nn.py",
     deps = [
         "//src/nn:dataloader",
-        "@pypi//tqdm",
         "@pypi//matplotlib",
-        "@pypi//pandas"
+        "@pypi//pandas",
+        "@pypi//tqdm",
     ],
 )
 
@@ -31,7 +31,7 @@ py_binary(
     main = "pgn_parser.py",
     deps = [
         "@pypi//chess",
-        "@pypi//numpy"
+        "@pypi//numpy",
     ],
 )
 
@@ -49,5 +49,8 @@ cc_library(
     srcs = glob(
         ["*.cpp"],
     ),
-    deps = ["//include:nn_headers"],
+    deps = [
+        "//include:nn_headers",
+        "//src:engine_core",
+    ],
 )

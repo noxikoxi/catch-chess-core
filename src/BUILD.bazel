@@ -8,8 +8,21 @@ cc_library(
     name = "engine_core",
     srcs = glob(
         ["*.cpp"],
-        exclude = ["main.cpp"],
+        exclude = [
+            "main.cpp",
+            "evaluation.cpp",
+            "search.cpp",
+        ],
     ),
+    deps = ["//include:headers"],
+)
+
+cc_library(
+    name = "minimax",
+    srcs = [
+        "evaluation.cpp",
+        "search.cpp",
+    ],
     deps = ["//include:headers"],
 )
 
@@ -18,6 +31,7 @@ cc_binary(
     srcs = ["main.cpp"],
     deps = [
         "//src:engine_core",
+        "//src:minimax",
         "//src/nn:nn_engine_core",
     ],
 )
