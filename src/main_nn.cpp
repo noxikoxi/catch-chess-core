@@ -1,13 +1,10 @@
 #include <iostream>
 #include "engine_init.h"
-#include "uci.h"
 #include "nn.h"
 
 int main() {
     torch::jit::setGraphExecutorOptimize(false);
     Engine::init();
-    // UCIHandler uci;
-    // uci.loop();
 
     Board board;
     board.reset_position();

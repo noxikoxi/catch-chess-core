@@ -9,7 +9,8 @@ cc_library(
     srcs = glob(
         ["*.cpp"],
         exclude = [
-            "main.cpp",
+            "main_minimax.cpp",
+            "main_nn.cpp",
             "evaluation.cpp",
             "search.cpp",
         ],
@@ -27,11 +28,18 @@ cc_library(
 )
 
 cc_binary(
-    name = "chess_engine",
-    srcs = ["main.cpp"],
+    name = "chess_engine_minimax",
+    srcs = ["main_minimax.cpp"],
     deps = [
         "//src:engine_core",
         "//src:minimax",
+    ],
+)
+
+cc_binary(
+    name = "chess_engine_nn",
+    srcs = ["main_nn.cpp"],
+    deps = [
         "//src/nn:nn_engine_core",
     ],
 )
