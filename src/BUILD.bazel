@@ -41,5 +41,6 @@ cc_binary(
     srcs = ["main_nn.cpp"],
     deps = [
         "//src/nn:nn_engine",
+        "@cli11",
     ],
 )

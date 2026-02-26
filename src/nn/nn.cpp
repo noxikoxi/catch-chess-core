@@ -56,20 +56,12 @@ namespace nn {
         return os;
     }
 
-    bool ChessNet::load_model(const std::filesystem::path &path) {
+    bool ChessNet::load_model(const std::filesystem::path &path, const torch::Device device) {
         try {
-            model = torch::jit::load(path);
+            model = torch::jit::load(path.string(), device);
 
             // Evaluation mode
             model.eval();
-
-            // Transfer to GPU if possible
-            if (torch::cuda::is_available()) {
-                model.to(at::kCUDA);
-                std::cout << "Model loaded on GPU." << std::endl;
-            } else {
-                std::cout << "Model loaded on CPU." << std::endl;
-            }
             loaded = true;
             return true;
         }

@@ -38,7 +38,7 @@ namespace nn {
                 return instance;
             }
 
-            bool load_model(const std::filesystem::path& path);
+            bool load_model(const std::filesystem::path& path, torch::Device device);
             // May be useful for debugging
             RawPrediction raw_predict(const Board& board);
 
