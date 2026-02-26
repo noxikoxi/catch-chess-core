@@ -1,7 +1,6 @@
 import argparse
 import pathlib
 import torch
-import os
 import torch.nn as nn
 import torch.optim as optim
 from tqdm import tqdm
@@ -141,139 +140,145 @@ def train(
         'value_loss': []
     }
 
-    while current_iteration < total_iterations:
-        for X, y_pol, y_val in train_loader:
-            if current_iteration >= total_iterations:
-                break
-            X, y_pol, y_val = X.to(device), y_pol.to(device), y_val.to(device)
+    print("Training started. Press Ctrl+C to stop and save results.")
+    try:
+        while current_iteration < total_iterations:
+            for X, y_pol, y_val in train_loader:
+                if current_iteration >= total_iterations:
+                    break
+                X, y_pol, y_val = X.to(device), y_pol.to(device), y_val.to(device)
 
-            optimizer.zero_grad()
-            with torch.amp.autocast(device_type='cuda'):
-                pred_pol, pred_val = model(X)
-                loss_p = criterion_policy(pred_pol, y_pol)
-                loss_v = criterion_value(pred_val.squeeze(), y_val)
-                loss = loss_p + (1.2 * loss_v)
+                optimizer.zero_grad()
+                with torch.amp.autocast(device_type='cuda'):
+                    pred_pol, pred_val = model(X)
+                    loss_p = criterion_policy(pred_pol, y_pol)
+                    loss_v = criterion_value(pred_val.squeeze(), y_val)
+                    loss = loss_p + (1.2 * loss_v)
 
-                if current_iteration % save_train_history_every_iterations == 0:
-                    train_history["iteration"].append(current_iteration)
-                    train_history["loss"].append(loss.item())
-                    train_history["policy_loss"].append(loss_p.item())
-                    train_history["value_loss"].append(loss_v.item())
+                    if current_iteration % save_train_history_every_iterations == 0:
+                        train_history["iteration"].append(current_iteration)
+                        train_history["loss"].append(loss.item())
+                        train_history["policy_loss"].append(loss_p.item())
+                        train_history["value_loss"].append(loss_v.item())
 
-            scaler.scale(loss).backward()
-            scaler.step(optimizer)
-            scaler.update()
+                scaler.scale(loss).backward()
+                scaler.step(optimizer)
+                scaler.update()
 
-            # accuracy calculations
-            if current_iteration % test_every_iterations == 0:
-                model.eval()
-                total_correct = 0
-                total_value_loss = 0.0
+                # accuracy calculations
+                if current_iteration % test_every_iterations == 0:
+                    model.eval()
+                    total_correct = 0
+                    total_value_loss = 0.0
 
-                with torch.no_grad():
-                    # Check how many correct moves network predicted
-                    for x_test, y_p, y_v in test_loader:
-                        x_test = x_test.to(device)
-                        y_p = y_p.to(device)
-                        y_v = y_v.to(device)
+                    with torch.no_grad():
+                        # Check how many correct moves network predicted
+                        for x_test, y_p, y_v in test_loader:
+                            x_test = x_test.to(device)
+                            y_p = y_p.to(device)
+                            y_v = y_v.to(device)
 
-                        policy_pred, value_pred = model(x_test)
+                            policy_pred, value_pred = model(x_test)
 
-                        pred_move = torch.argmax(policy_pred, dim=1)
-                        total_correct += (pred_move == y_p).sum().item()
+                            pred_move = torch.argmax(policy_pred, dim=1)
+                            total_correct += (pred_move == y_p).sum().item()
 
-                        val_loss = torch.nn.functional.mse_loss(value_pred.squeeze(), y_v)
-                        total_value_loss += val_loss.item() * x_test.size(0)
+                            val_loss = torch.nn.functional.mse_loss(value_pred.squeeze(), y_v)
+                            total_value_loss += val_loss.item() * x_test.size(0)
 
-                avg_acc = total_correct / test_size
-                avg_val_mse = total_value_loss / test_size
+                    avg_acc = total_correct / test_size
+                    avg_val_mse = total_value_loss / test_size
 
-                test_history['iteration'].append(current_iteration)
-                test_history['policy_acc'].append(avg_acc)
-                test_history['value_loss'].append(avg_val_mse)
+                    test_history['iteration'].append(current_iteration)
+                    test_history['policy_acc'].append(avg_acc)
+                    test_history['value_loss'].append(avg_val_mse)
 
-                pbar.set_postfix({
-                    "loss": f"{loss.item():.4f}",
-                    "test_value_loss": f"{avg_val_mse:.4f}",
-                    "test_acc": f"{avg_acc:.2%}"
-                })
+                    pbar.set_postfix({
+                        "loss": f"{loss.item():.4f}",
+                        "test_value_loss": f"{avg_val_mse:.4f}",
+                        "test_acc": f"{avg_acc:.2%}"
+                    })
 
-                model.train()
+                    model.train()
 
-            current_iteration += 1
-            pbar.update(1)
+                current_iteration += 1
+                pbar.update(1)
 
-            if current_iteration % save_every_iterations == 0:
-                ckpt_path = os.path.join(args.weights_path, f"model_it{current_iteration}.pt")
-                # Saved as TorchScript for C++
-                model.eval()
-                example = torch.randn(1, 20, 8, 8).to(device)
-                torch.jit.trace(model, example).save(ckpt_path)
-                model.train()
+                if current_iteration % save_every_iterations == 0:
+                    ckpt_path = args.weights_path / f"model_it{current_iteration}.pt"
+                    # Saved as TorchScript for C++
+                    model.eval()
+                    example = torch.randn(1, 20, 8, 8).to(device)
+                    torch.jit.trace(model, example).save(ckpt_path)
+                    model.train()
+        pbar.close()
+    except KeyboardInterrupt:
+        print("\n[!] Training interrupted by user.")
+        print("Saving the current state and generating final plots...")
+    finally:
+        # This block runs ALWAYS (whether training finished or was interrupted)
 
-    pbar.close()
+        # Export data
+        train_df = pd.DataFrame(train_history)
+        test_df = pd.DataFrame(test_history)
+        train_df.to_csv(weights_path / "training_log.csv", index=False)
+        test_df.to_csv(weights_path / "test_log.csv", index=False)
 
-    # Export data
-    train_df = pd.DataFrame(train_history)
-    test_df = pd.DataFrame(test_history)
-    train_df.to_csv(weights_path / "training_log.csv", index=False)
-    test_df.to_csv(weights_path / "test_log.csv", index=False)
+        plt.figure(figsize=(16, 6))
 
-    plt.figure(figsize=(16, 6))
+        # Train Dashboard
+        plt.subplot(1, 3, 1)
+        plt.plot(train_df['iteration'], train_df['loss'], label='Total Loss')
+        plt.title('Training Loss')
+        plt.xlabel('Iteration')
+        plt.ylabel('Loss')
+        plt.grid(True)
 
-    # Train Dashboard
-    plt.subplot(1, 3, 1)
-    plt.plot(train_df['iteration'], train_df['loss'], label='Total Loss')
-    plt.title('Training Loss')
-    plt.xlabel('Iteration')
-    plt.ylabel('Loss')
-    plt.grid(True)
+        plt.subplot(1, 3, 2)
+        plt.plot(train_df['iteration'], train_df['policy_loss'], label='Total Policy Loss')
+        plt.title('Train Policy Loss')
+        plt.xlabel('Iteration')
+        plt.ylabel('Policy Loss')
+        plt.grid(True)
 
-    plt.subplot(1, 3, 2)
-    plt.plot(train_df['iteration'], train_df['policy_loss'], label='Total Policy Loss')
-    plt.title('Train Policy Loss')
-    plt.xlabel('Iteration')
-    plt.ylabel('Policy Loss')
-    plt.grid(True)
+        # Accuracy chart
+        plt.subplot(1, 3, 3)
+        plt.plot(train_df['iteration'], train_df['value_loss'], label='Total Value Loss')
+        plt.title('Train Value Loss')
+        plt.xlabel('Iteration')
+        plt.ylabel('Value Loss')
+        plt.grid(True)
 
-    # Accuracy chart
-    plt.subplot(1, 3, 3)
-    plt.plot(train_df['iteration'], train_df['value_loss'], label='Total Value Loss')
-    plt.title('Train Value Loss')
-    plt.xlabel('Iteration')
-    plt.ylabel('Value Loss')
-    plt.grid(True)
+        plt.tight_layout()
+        plt.savefig(weights_path / "dashboard_train.png")
 
-    plt.tight_layout()
-    plt.savefig(weights_path / "dashboard_train.png")
+        # Test Dashboard
+        plt.figure(figsize=(12, 5))
 
-    # Test Dashboard
-    plt.figure(figsize=(12, 5))
+        # Policy Accuracy
+        plt.subplot(1, 2, 1)
+        plt.plot(test_df['iteration'], test_df['policy_acc'], marker='o', color='green', linewidth=2)
+        plt.title('Test Policy Accuracy (Top-1)')
+        plt.ylabel('Accuracy (%)')
+        plt.xlabel('Iteration')
+        plt.grid(True)
 
-    # Policy Accuracy
-    plt.subplot(1, 2, 1)
-    plt.plot(test_df['iteration'], test_df['policy_acc'], marker='o', color='green', linewidth=2)
-    plt.title('Test Policy Accuracy (Top-1)')
-    plt.ylabel('Accuracy (%)')
-    plt.xlabel('Iteration')
-    plt.grid(True)
+        # Value MSE
+        plt.subplot(1, 2, 2)
+        plt.plot(test_df['iteration'], test_df['value_loss'], marker='s', color='darkred', linewidth=2)
+        plt.title('Test Value MSE')
+        plt.ylabel('MSE Loss')
+        plt.xlabel('Iteration')
+        plt.grid(True)
 
-    # Value MSE
-    plt.subplot(1, 2, 2)
-    plt.plot(test_df['iteration'], test_df['value_loss'], marker='s', color='darkred', linewidth=2)
-    plt.title('Test Value MSE')
-    plt.ylabel('MSE Loss')
-    plt.xlabel('Iteration')
-    plt.grid(True)
+        plt.tight_layout()
+        plt.savefig(weights_path / "dashboard_test.png")
 
-    plt.tight_layout()
-    plt.savefig(weights_path / "dashboard_test.png")
-
-    # Final save
-    final_path =  weights_path / "final_model.pt"
-    model.eval()
-    torch.jit.trace(model, torch.randn(1, 20, 8, 8).to(device)).save(final_path)
-    print(f"Training finished! Model saved at {final_path}")
+        # Final save
+        final_path =  weights_path / "final_model.pt"
+        model.eval()
+        torch.jit.trace(model, torch.randn(1, 20, 8, 8).to(device)).save(final_path)
+        print(f"Model saved at {final_path}")
 
 
 if __name__ == "__main__":
