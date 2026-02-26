@@ -24,9 +24,20 @@ namespace nn {
     std::ostream& operator<<(std::ostream& os, const Prediction& pred);
 
     class ChessNet {
-            bool loaded = false;
+        // private constructor
+        ChessNet() = default;
+        bool loaded = false;
+        torch::jit::script::Module model;
+
         public:
-            torch::jit::script::Module model;
+            ChessNet(const ChessNet&) = delete;
+            ChessNet& operator=(const ChessNet&) = delete;
+
+            static ChessNet& get_instance() {
+                static ChessNet instance;
+                return instance;
+            }
+
             bool load_model(const std::filesystem::path& path);
             // May be useful for debugging
             RawPrediction raw_predict(const Board& board);

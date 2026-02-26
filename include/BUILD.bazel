@@ -9,6 +9,7 @@ cc_library(
         "config.h",
         "engine_init.h",
         "moves.h",
+        "search_common.h",
         "transposition_table.h",
         "types.h",
         "uci.h",
@@ -22,6 +23,7 @@ cc_library(
     name = "nn_headers",
     hdrs = [
         "io.h",
+        "mcts.h",
         "nn.h",
     ],
     includes = ["."],
@@ -36,7 +38,7 @@ cc_library(
     name = "headers",
     hdrs = [
         "evaluation.h",
-        "search.h",
+        "negamax.h",
     ],
     includes = ["."],
     visibility = ["//visibility:public"],

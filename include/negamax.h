@@ -2,11 +2,7 @@
 #define SEARCH_H
 #include "board.h"
 
-namespace search {
-    extern U64 nodes;
-    extern int max_seldepth;
-    extern long time_limit_ms;
-    extern bool stop_search;
+namespace negamax {
     constexpr int MAX_PLY = 128;
     constexpr int DEPTH_LIMIT = 128;
 

@@ -2,6 +2,7 @@
 #define CHESSENGINE_BENCH_H
 #include <string>
 #include <vector>
+#include "uci.h"
 
 namespace benchmark {
     const std::vector<std::pair<std::string, std::string>> BENCH_POSITIONS = {
@@ -11,6 +12,6 @@ namespace benchmark {
         {"Endgame", "8/2p1p3/P2p4/KP5r/1R3p1k/2P4p/4P1P1/8 w - - 0 1"},
     };
 
-    void bench(int max_time = 90000);
+    void bench(const SearchCallback& search_func, int max_time = 90000);
 }
 #endif // CHESSENGINE_BENCH_H

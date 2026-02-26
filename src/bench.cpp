@@ -1,11 +1,11 @@
 #include <chrono>
 #include <iostream>
 #include "bench.h"
-#include "search.h"
+#include "search_common.h"
 #include "board.h"
 
 namespace benchmark {
-    void bench(const int max_time) {
+    void bench(const SearchCallback& search_func, const int max_time) {
         auto b = Board();
         std::cout << "Time limit set for: " << max_time << " ms" << std::endl;
         for (const auto& [name, fen] : BENCH_POSITIONS) {
@@ -13,7 +13,7 @@ namespace benchmark {
             if (fen == "startpos") b.reset_position();
             else b.load_fen_position(fen);
 
-            const auto best_move = search::find_best_move(b, 999, max_time);
+            const auto best_move = search_func(b, 999, max_time);
 
             std::cout << "\n=================================" << std::endl;
             std::cout << "Final Nodes: " << search::nodes << std::endl;

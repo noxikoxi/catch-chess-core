@@ -12,7 +12,7 @@ cc_library(
             "main_minimax.cpp",
             "main_nn.cpp",
             "evaluation.cpp",
-            "search.cpp",
+            "negamax.cpp",
         ],
     ),
     deps = ["//include:headers"],
@@ -22,7 +22,7 @@ cc_library(
     name = "minimax",
     srcs = [
         "evaluation.cpp",
-        "search.cpp",
+        "negamax.cpp",
     ],
     deps = ["//include:headers"],
 )
@@ -40,6 +40,6 @@ cc_binary(
     name = "chess_engine_nn",
     srcs = ["main_nn.cpp"],
     deps = [
-        "//src/nn:nn_engine_core",
+        "//src/nn:nn_engine",
     ],
 )

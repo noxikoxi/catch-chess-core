@@ -1,6 +1,5 @@
 #include <random>
 #include "transposition_table.h"
-
 #include "config.h"
 
 namespace zobrist {

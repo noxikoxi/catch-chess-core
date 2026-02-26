@@ -5,10 +5,12 @@
 #include "bench.h"
 #include "config.h"
 #include "evaluation.h"
-#include "search.h"
+#include "negamax.h"
+#include "search_common.h"
 #include "transposition_table.h"
 
-UCIHandler::UCIHandler() {
+UCIHandler::UCIHandler(const SearchCallback &s_func, const NewGameCallback &new_game_func) :
+    search_func(s_func), new_game_func(new_game_func) {
     config::verbose = true;
     board.reset_position();
 }
@@ -17,7 +19,7 @@ void UCIHandler::handle_go(std::istringstream& is) {
     std::string token;
     int wtime = 0, btime = 0, winc = 0, binc = 0, movestogo = 40;
     bool has_movestogo = false;
-    int depth_limit = search::DEPTH_LIMIT;
+    int depth_limit = negamax::DEPTH_LIMIT;
 
     while (is >> token) {
         if (token == "wtime") is >> wtime;
@@ -30,7 +32,7 @@ void UCIHandler::handle_go(std::istringstream& is) {
         }
         else if (token == "movetime") {
             int mt; is >> mt;
-            const moves::Move best = search::find_best_move(board, depth_limit, mt);
+            const moves::Move best = search_func(board, depth_limit, mt);
             std::cout << "bestmove " << moves::to_string(best, true) << std::endl;
             return;
         }else if (token == "depth") {
@@ -49,7 +51,7 @@ void UCIHandler::handle_go(std::istringstream& is) {
         time_limit = my_time / 40 + static_cast<int>(my_inc * 0.7);
     }
 
-    const moves::Move best = search::find_best_move(board, depth_limit, time_limit);
+    const moves::Move best = search_func(board, depth_limit, time_limit);
 
     std::cout << "bestmove " << moves::to_string(best, true) << std::endl;
 }
@@ -95,7 +97,7 @@ void UCIHandler::loop() {
             if (!(is >> max_time)) {
                 max_time = 90000;
             }
-            benchmark::bench(max_time);
+            benchmark::bench(search_func, max_time);
         }else if (command == "uci") {
             std::cout << "id name " << config::name << std::endl;
             std::cout << "id author " << config::author << std::endl;
@@ -115,9 +117,7 @@ void UCIHandler::loop() {
         }else if (command == "position") {
             handle_position(is);
         }else if (command == "ucinewgame") {
-            tt::table.clear();
-            search::clear_history();
-            clear_pawn_cache();
+            if (new_game_func) new_game_func();
             board.reset_position();
         }else if (command == "go") {
             handle_go(is);

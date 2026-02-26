@@ -5,16 +5,15 @@
 #include "moves.h"
 #include "transposition_table.h"
 #include "config.h"
-#include "search.h"
+#include "negamax.h"
+
+#include "search_common.h"
 
 constexpr int MATE_VALUE = 30000;
 constexpr int MATE_THRESHOLD = 29000;
 
-namespace search {
-    bool stop_search = false;
+namespace negamax {
     std::chrono::steady_clock::time_point start_time;
-    U64 nodes = 0;
-    int max_seldepth = 0;
     long time_limit_ms = 2000;
     moves::Move killer_moves[MAX_PLY][2];
     moves::Move counter_moves[64][64];
@@ -41,11 +40,11 @@ namespace search {
     }
 
     void check_time(const int nodes_check=config::CHECK_TIME_AFTER_NODES) {
-        if ((nodes & nodes_check) == 0) {
+        if ((search::nodes & nodes_check) == 0) {
             const auto current_time = std::chrono::steady_clock::now();
-            const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(current_time - search::start_time).count();
+            const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(current_time - negamax::start_time).count();
             if (diff >= time_limit_ms) {
-                stop_search = true;
+                search::stop_search = true;
             }
         }
     }
@@ -123,9 +122,9 @@ namespace search {
 
     int quiescence(Board &b, int alpha, const int beta, const int ply) {
         check_time(config::CHECK_TIME_AFTER_NODES / 2);
-        if (stop_search) return alpha;
-        ++nodes;
-        if (ply > max_seldepth) max_seldepth = ply;
+        if (search::stop_search) return alpha;
+        ++search::nodes;
+        if (ply > search::max_seldepth) search::max_seldepth = ply;
         const int eval = evaluate_board(b);
 
         // beta cutoff
@@ -172,8 +171,8 @@ namespace search {
 
     int negamax(Board &b, const int depth, const int ply, int alpha, const int beta, const moves::Move previous_move=0) {
         check_time();
-        if (stop_search) return alpha;
-        ++nodes;
+        if (search::stop_search) return alpha;
+        ++search::nodes;
 
         // Draw
         if (ply > 0 && (b.is_repetition() || b.moves_without_capture >= 100)) {
@@ -347,8 +346,8 @@ namespace search {
     }
 
     moves::Move find_best_move(Board &b, const int max_depth, const int max_time_ms) {
-        nodes = 0;
-        stop_search = false;
+        search::nodes = 0;
+        search::stop_search = false;
         time_limit_ms = max_time_ms;
         start_time = std::chrono::steady_clock::now();
         ++global_age;
@@ -361,7 +360,7 @@ namespace search {
 
         // Use Iterative Deepening
         for (int depth = 1; depth <= max_depth; ++depth) {
-            max_seldepth = 0;
+            search::max_seldepth = 0;
             // --- ASPIRATION WINDOW LOGIC ---
             if (depth >= 5) {
                 alpha = last_score - delta;
@@ -370,7 +369,7 @@ namespace search {
 
             while (true) {
                 const int score = negamax(b, depth, 0, alpha, beta);
-                if (stop_search) break;
+                if (search::stop_search) break;
 
                 if (score <= alpha) {
                     // fail-low: The position is worse than we thought.
@@ -402,18 +401,18 @@ namespace search {
                 }
             }
 
-            if (stop_search) break;
-            if (max_seldepth < depth) max_seldepth = depth;
+            if (search::stop_search) break;
+            if (search::max_seldepth < depth) search::max_seldepth = depth;
 
             // In UCI style
             if (config::verbose) {
                 auto end_time = std::chrono::steady_clock::now();
                 const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-                const U64 nps = diff > 0 ? (nodes * 1000) / diff : nodes;
+                const U64 nps = diff > 0 ? (search::nodes * 1000) / diff : search::nodes;
                 std::string pv = get_pv_line(b, depth);
 
                 std::cout << "info depth " << depth << " "
-                    << " seldepth " << max_seldepth << " ";
+                    << " seldepth " << search::max_seldepth << " ";
 
                 // Convert score to "moves to mate"
                 if (std::abs(last_score) > MATE_THRESHOLD) {
@@ -424,7 +423,7 @@ namespace search {
                     std::cout << "score cp " << last_score;
                 }
 
-                std::cout << " nodes " << nodes
+                std::cout << " nodes " << search::nodes
                     << " nps " << nps
                     << " time " << diff
                     << " pv " << pv << std::endl;

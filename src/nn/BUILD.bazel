@@ -45,7 +45,7 @@ py_binary(
 )
 
 cc_library(
-    name = "nn_engine_core",
+    name = "nn_engine",
     srcs = glob(
         ["*.cpp"],
     ),

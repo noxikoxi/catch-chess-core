@@ -2,9 +2,9 @@
 #include "board.h"
 #include "engine_init.h"
 #include "moves.h"
-#include "search.h"
+#include "negamax.h"
 
-using namespace search;
+using namespace negamax;
 
 class PlayTest : public ::testing::Test {
 protected:
