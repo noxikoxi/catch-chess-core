@@ -2,13 +2,13 @@ load("@rules_cc//cc:defs.bzl", "cc_test")
 
 cc_test(
     name = "perft",
-    srcs = ["perft.cpp"],
     size = "large",
     timeout = "long",
+    srcs = ["perft.cpp"],
     deps = [
         "//src:engine_core",
         "@googletest//:gtest_main",
-        ],
+    ],
 )
 
 cc_test(
@@ -21,10 +21,21 @@ cc_test(
 )
 
 cc_test(
-    name = "play_test",
-    srcs = ["play_test.cpp"],
+    name = "play_test_minimax",
+    srcs = ["play_test_minimax.cpp"],
     deps = [
         "//src:engine_core",
+        "//src:minimax",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "play_test_mcts",
+    srcs = ["play_test_mcts.cpp"],
+    data = ["//:weights/model.pt"],
+    deps = [
+        "//src/nn:nn_engine",
         "@googletest//:gtest_main",
     ],
 )
@@ -37,5 +48,5 @@ cc_test(
 cc_test(
     name = "libtorch_check",
     srcs = ["libtorch_sanity_check.cpp"],
-    deps = ["@libtorch//:libtorch"]
+    deps = ["@libtorch"],
 )

@@ -45,7 +45,7 @@ int main(const int argc, char** argv) {
         std::cout << "info string NN Engine Reset" << std::endl;
     };
 
-    UCIHandler uci(mcts::find_best_move, nn_reset);
+    UCIHandler uci(mcts::mcts_search, nn_reset);
     uci.loop();
 
     return 0;

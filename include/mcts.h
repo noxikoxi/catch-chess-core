@@ -4,7 +4,7 @@
 #include "moves.h"
 
 namespace mcts {
-    moves::Move find_best_move(Board &board, int max_depth, int max_time_ms);
+    moves::Move mcts_search(const Board &board, int max_depth, int max_time_ms);
 }
 
 #endif //CHESSENGINE_MCTS_H

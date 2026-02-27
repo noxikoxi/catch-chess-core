@@ -80,6 +80,7 @@ public:
 
     [[nodiscard]] U64 get_attacks_by_color(COLOR color) const;
     [[nodiscard]] bool is_square_attacked(SQUARE square, COLOR attacker) const;
+    [[nodiscard]] bool is_in_check() const;
 
     // Returns a bitboard of all pieces of both colors attacking a square
     [[nodiscard]] U64 get_attackers_at_square(SQUARE square, U64 occ) const;

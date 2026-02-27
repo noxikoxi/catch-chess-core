@@ -14,5 +14,7 @@ compile_pip_requirements(
     name = "requirements",
     src = "requirements.txt",
     requirements_txt = "requirements_lock.txt",
-    requirements_windows = "requirements_windows.txt"
+    requirements_windows = "requirements_windows.txt",
 )
+
+exports_files(["weights/model.pt"])

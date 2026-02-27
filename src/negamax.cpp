@@ -42,15 +42,11 @@ namespace negamax {
     void check_time(const int nodes_check=config::CHECK_TIME_AFTER_NODES) {
         if ((search::nodes & nodes_check) == 0) {
             const auto current_time = std::chrono::steady_clock::now();
-            const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(current_time - negamax::start_time).count();
+            const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(current_time - start_time).count();
             if (diff >= time_limit_ms) {
                 search::stop_search = true;
             }
         }
-    }
-
-    inline bool is_in_check(const Board &b) {
-        return b.is_square_attacked(b.king_sq[b.color_to_move], static_cast<COLOR>(b.color_to_move ^ 1));
     }
 
     // Moves Ordering
@@ -191,7 +187,7 @@ namespace negamax {
 
         // --- REVERSE FUTILITY PRUNING (Static Null Move Pruning) ---
         // Should work only on low depth
-        if (depth <= 3 && !is_in_check(b) && std::abs(beta) < MATE_THRESHOLD) {
+        if (depth <= 3 && !b.is_in_check() && std::abs(beta) < MATE_THRESHOLD) {
             const int margin = config::RFP_MARGIN_BASE * depth; // Error margin, depending on depth
             if (evaluate_board(b) - margin >= beta) {
                 return beta; // Cutoff: Position is so good, that probably we will win every move
@@ -199,7 +195,7 @@ namespace negamax {
         }
 
         // --- NULL MOVE PRUNING ---
-        if (depth >= 3 && ply > 0 && !is_in_check(b)) {
+        if (depth >= 3 && ply > 0 && !b.is_in_check()) {
             // Avoid NMP with only pawns and king position
             const U64 pieces = b.occupied_bitboards[b.color_to_move];
             const U64 pawns = b.get_piece_bitboard(b.color_to_move, PAWN);
@@ -263,7 +259,7 @@ namespace negamax {
                 // Other moves on null window
 
                 // --- LATE MOVE REDUCTION ---
-                if (depth >= 3 && i >= 4 && !is_in_check(b)) {
+                if (depth >= 3 && i >= 4 && !b.is_in_check()) {
                     const auto flag = moves::get_flag(m);
                     // Only reduce quiet moves (not captures, not promotions, not killers)
                     if (flag != moves::CAPTURE && flag != moves::EN_PASSANT && flag < moves::PROMOTION_KNIGHT &&

@@ -356,6 +356,10 @@ bool Board::is_square_attacked(const SQUARE square, const COLOR attacker) const 
     return (get_attacks_by_color(attacker) & get_bitboard(square));
 }
 
+bool Board::is_in_check() const {
+    return is_square_attacked(king_sq[color_to_move], static_cast<COLOR>(color_to_move^1));
+}
+
 U64 Board::get_attackers_at_square(const SQUARE square, const U64 occ) const {
     U64 attackers = 0;
 

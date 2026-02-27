@@ -44,6 +44,19 @@ py_binary(
     ],
 )
 
+py_binary(
+    name = "history",
+    srcs = ["history.py"],
+    main = "history.py",
+    deps = [
+        "@pypi//torch",
+        "@pypi//pandas",
+        "@pypi//matplotlib",
+        "@pypi//tqdm",
+        "//src/nn:nn"
+    ],
+)
+
 cc_library(
     name = "nn_engine",
     srcs = glob(

@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "board.h"
 #include "engine_init.h"
+#include "evaluation.h"
 #include "moves.h"
 #include "negamax.h"
 
@@ -11,6 +12,7 @@ protected:
     Board board;
     void SetUp() override {
         Engine::init();
+        precompute_evaluation_masks();
         board.reset_position();
     }
 };

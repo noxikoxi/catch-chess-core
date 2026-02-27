@@ -49,3 +49,6 @@ bazel*
 
 eval.bak
 eval.pmdx
+
+src/nn/history.py
+weights/*

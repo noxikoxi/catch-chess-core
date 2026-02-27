@@ -95,12 +95,18 @@ namespace nn {
     Prediction ChessNet::predict(Board &board) {
         auto [policy_tensor, value] = raw_predict(board);
         auto legal_moves = moves::MoveList();
-        auto results = Prediction();
 
         moves::generate_legal_moves(board, legal_moves);
 
+        if (legal_moves.size() == 0) {
+            Prediction terminal_result;
+            terminal_result.value = board.is_in_check() ? -1.0f : 0.0f;
+            return terminal_result;
+        }
+
         const auto cpu_policy = policy_tensor.to(torch::kCPU).flatten();
         const float* policy_data = cpu_policy.data_ptr<float>();
+        auto results = Prediction();
 
         results.value = value;
         for (const auto move : legal_moves) {
