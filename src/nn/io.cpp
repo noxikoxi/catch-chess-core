@@ -14,7 +14,7 @@ namespace nn {
     }
 
     torch::Tensor board_to_tensor(const Board& board) {
-        auto options = torch::TensorOptions().dtype(torch::kFloat32);
+        const auto options = torch::TensorOptions().dtype(torch::kFloat32);
         auto tensor = torch::zeros({1, 20, 8, 8}, options);
         auto* current_table = tensor.data_ptr<float>();
 
@@ -58,13 +58,7 @@ namespace nn {
         if (board.is_repetition()) {
             std::fill_n(current_table, 64, 1.0f);
         }
-
-        // Transfer to GPU if possible
-        if (torch::cuda::is_available()) {
-            return tensor.to(torch::kCUDA);
-        }
         return tensor;
-
     }
 
     U16 get_net_move_index(const moves::Move move) {

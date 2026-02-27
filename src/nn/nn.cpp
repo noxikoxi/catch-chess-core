@@ -63,6 +63,7 @@ namespace nn {
             // Evaluation mode
             model.eval();
             loaded = true;
+            this->device = device;
             return true;
         }
         catch (const c10::Error& e) {
@@ -72,7 +73,7 @@ namespace nn {
     }
 
     RawPrediction ChessNet::raw_predict(const Board &board) {
-        const auto input = board_to_tensor(board);
+        const auto input = board_to_tensor(board).to(device);
 
         torch::NoGradGuard no_grad;
 
@@ -112,7 +113,7 @@ namespace nn {
         for (const auto move : legal_moves) {
             const auto idx = get_net_move_index(move);
             float logit = policy_data[idx];
-            results.legal_policy.push_back({move, logit});
+            results.legal_policy.emplace_back(move, logit);
         }
 
         softmax_policy(results);

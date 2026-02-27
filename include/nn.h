@@ -28,6 +28,7 @@ namespace nn {
         ChessNet() = default;
         bool loaded = false;
         torch::jit::script::Module model;
+        torch::Device device = torch::kCPU;
 
         public:
             ChessNet(const ChessNet&) = delete;

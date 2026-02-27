@@ -17,7 +17,7 @@ namespace benchmark {
 
             std::cout << "\n=================================" << std::endl;
             std::cout << "Final Nodes: " << search::nodes << std::endl;
-            std::cout << "Overall NPS: " << search::nodes / max_time * 1000 << std::endl;
+            std::cout << "Overall NPS: " << search::nodes * 1000 / max_time  << std::endl;
             std::cout << "Seldepth: " << search::max_seldepth << std::endl;
             std::cout << "Best Move: " << moves::to_string(best_move) << std::endl;
             std::cout << "=================================" << std::endl;
