@@ -22,6 +22,8 @@ py_binary(
         "@pypi//matplotlib",
         "@pypi//pandas",
         "@pypi//tqdm",
+        "@pypi//torchsummary",
+        "@pypi//numpy",
     ],
 )
 

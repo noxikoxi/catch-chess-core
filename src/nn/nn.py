@@ -3,11 +3,13 @@ import pathlib
 import torch
 import torch.nn as nn
 import torch.optim as optim
+from torchsummary import summary
 from tqdm import tqdm
 from torch.utils.data import DataLoader, random_split
 from src.nn.dataloader import ChessDataset
 import matplotlib.pyplot as plt
 import pandas as pd
+import numpy as np
 
 
 class ResidualBlock(nn.Module):
@@ -24,6 +26,43 @@ class ResidualBlock(nn.Module):
         out = self.activation(self.bn1(self.conv1(x)))
         out = self.bn2(self.conv2(out))
         return self.activation(out + residual)
+
+
+class EarlyStopping:
+    def __init__(self, patience=6, verbose=False, delta=0.0001, path='best_model.pt'):
+        self.patience = patience
+        self.verbose = verbose
+        self.counter = 0
+        self.best_val_loss = None
+        self.early_stop = False
+        self.val_loss_min = np.inf
+        self.delta = delta
+        self.path = path
+
+    def __call__(self, val_loss, model):
+        if self.best_val_loss is None:
+            self.best_val_loss = val_loss
+            self.save_checkpoint(val_loss, model)
+        elif val_loss > self.best_val_loss + self.delta:
+            self.counter += 1
+            if self.verbose:
+                print(f'EarlyStopping counter: {self.counter} out of {self.patience}')
+            if self.counter >= self.patience:
+                self.early_stop = True
+        else:
+            self.best_val_loss = val_loss
+            self.save_checkpoint(val_loss, model)
+            self.counter = 0
+
+    def save_checkpoint(self, val_loss, model):
+        if self.verbose:
+            print(f'Validation loss decreased ({self.val_loss_min:.6f} --> {val_loss:.6f}).  Saving model ...')
+
+        example = torch.randn(1, 20, 8, 8).to(next(model.parameters()).device)
+        traced_model = torch.jit.trace(model, example)
+        traced_model.save(self.path)
+
+        self.val_loss_min = val_loss
 
 
 # Define model
@@ -75,6 +114,7 @@ def train(
         total_iterations: int,
         batch_size: int,
         n_workers: int,
+        residual_layers: int,
         save_every_iterations: int = 5000,
         test_every_iterations: int = 1000,
         save_train_history_every_iterations: int = 100,
@@ -83,7 +123,7 @@ def train(
     print(f"Using: {device} device")
 
     full_dataset = ChessDataset(dataset_path)
-    train_size = int(0.98 * len(full_dataset))
+    train_size = int(0.97 * len(full_dataset))
     test_size = len(full_dataset) - train_size
 
     generator = torch.Generator().manual_seed(42)
@@ -109,6 +149,9 @@ def train(
         num_workers=n_workers,
         pin_memory=True
     )
+    model = ChessNet(residual_layers).to(device)
+
+    summary(model, (20, 8, 8))
 
     print(f"Total samples: {len(full_dataset)}")
     print(f"Training samples: {len(train_dataset)}")
@@ -116,8 +159,25 @@ def train(
 
     weights_path.mkdir(parents=True, exist_ok=True)
 
-    model = ChessNet().to(device)
-    optimizer = optim.Adam(model.parameters(), lr=0.001)
+    def chess_lr_schedule(current_iter):
+        if current_iter < total_iterations / 20:
+            return 0.01
+        elif current_iter < total_iterations / 10:
+            return 0.1
+        elif current_iter < total_iterations / 5:
+            return 0.01
+        else:
+            return 0.001
+
+    optimizer = optim.SGD(
+        model.parameters(),
+        lr=0.1,
+        momentum=0.9,
+        weight_decay=0.0001
+    )
+
+    lr_scheduler = optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=chess_lr_schedule)
+
     scaler = torch.amp.GradScaler('cuda')
 
     # Loss criteria
@@ -139,6 +199,8 @@ def train(
         'policy_acc': [],
         'value_loss': []
     }
+
+    early_stopping = EarlyStopping(patience=6, verbose=True, path= weights_path / "best_model.pt")
 
     print("Training started. Press Ctrl+C to stop and save results.")
     try:
@@ -163,7 +225,11 @@ def train(
 
                 scaler.scale(loss).backward()
                 scaler.step(optimizer)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
                 scaler.update()
+
+                # Update the Learning Rate based on the current iteration
+                lr_scheduler.step()
 
                 # accuracy calculations
                 if current_iteration % test_every_iterations == 0:
@@ -196,8 +262,14 @@ def train(
                     pbar.set_postfix({
                         "loss": f"{loss.item():.4f}",
                         "test_value_loss": f"{avg_val_mse:.4f}",
-                        "test_acc": f"{avg_acc:.2%}"
+                        "test_acc": f"{avg_acc:.2%}",
+                        "lr": f"{lr_scheduler.get_last_lr()[0]}",
                     })
+
+                    early_stopping(avg_val_mse, model)
+                    if early_stopping.early_stop:
+                        print("Early stopping...")
+                        break
 
                     model.train()
 
@@ -286,6 +358,7 @@ if __name__ == "__main__":
     parser.add_argument("--dataset_path", type=pathlib.Path, required=True)
     parser.add_argument("--weights_path", type=pathlib.Path, default=pathlib.Path("./weights"))
     parser.add_argument("--batch_size", type=int, default=1024)
+    parser.add_argument("--residual_layers", type=int, default=10)
     parser.add_argument("--iterations", type=int, default=50_000)
     parser.add_argument("--threads", type=int, default=4)
     args = parser.parse_args()
@@ -295,5 +368,6 @@ if __name__ == "__main__":
         weights_path=args.weights_path,
         total_iterations=args.iterations,
         batch_size=args.batch_size,
-        n_workers=args.threads
+        n_workers=args.threads,
+        residual_layers=args.residual_layers,
     )
