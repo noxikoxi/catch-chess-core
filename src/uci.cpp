@@ -7,10 +7,12 @@
 #include "evaluation.h"
 #include "negamax.h"
 #include "search_common.h"
-#include "transposition_table.h"
 
-UCIHandler::UCIHandler(const SearchCallback &s_func, const NewGameCallback &new_game_func) :
-    search_func(s_func), new_game_func(new_game_func) {
+UCIHandler::UCIHandler(
+    const SearchCallback& s_func,
+    const NewGameCallback& new_game_func,
+    const UciHashOptionCallback& hash_option_func
+    ) : search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func) {
     config::verbose = true;
     board.reset_position();
 }
@@ -109,8 +111,7 @@ void UCIHandler::loop() {
             is >> name_token >> option_name >> value_token >> value;
 
             if (option_name == "Hash") {
-                config::transposition_table_size = value;
-                tt::table.resize(value);
+                hash_option_func(value);
             }
         }else if (command == "isready") {
             std::cout << "readyok" << std::endl;

@@ -1,7 +1,7 @@
 #ifndef CHESSENGINE_ENGINE_INIT_H
 #define CHESSENGINE_ENGINE_INIT_H
 #include "bitboard.h"
-#include "transposition_table.h"
+#include "zobrist.h"
 
 namespace Engine {
     static bool is_initialized = false;

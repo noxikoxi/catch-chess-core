@@ -13,6 +13,7 @@ cc_library(
             "main_nn.cpp",
             "evaluation.cpp",
             "negamax.cpp",
+            "transposition_table.cpp",
         ],
     ),
     deps = ["//include:headers"],
@@ -23,6 +24,7 @@ cc_library(
     srcs = [
         "evaluation.cpp",
         "negamax.cpp",
+        "transposition_table.cpp",
     ],
     deps = ["//include:headers"],
 )

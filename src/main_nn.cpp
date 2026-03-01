@@ -1,5 +1,4 @@
 #include <iostream>
-
 #include "CLI/CLI.hpp"
 #include "config.h"
 #include "engine_init.h"
@@ -44,8 +43,11 @@ int main(const int argc, char** argv) {
     auto nn_reset = [] {
         std::cout << "info string NN Engine Reset" << std::endl;
     };
+    auto hash_option = [](const int value) {
+        config::transposition_table_size = value;
+    };
 
-    UCIHandler uci(mcts::mcts_search, nn_reset);
+    UCIHandler uci(mcts::mcts_search, nn_reset, hash_option);
     uci.loop();
 
     return 0;

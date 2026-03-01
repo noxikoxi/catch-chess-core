@@ -6,7 +6,7 @@
 #include "bitboard.h"
 #include "moves.h"
 #include "types.h"
-#include "transposition_table.h"
+#include "zobrist.h"
 
 struct StateInfo {
     U64 board_hash;

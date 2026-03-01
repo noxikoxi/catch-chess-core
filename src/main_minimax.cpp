@@ -1,5 +1,6 @@
 #include "engine_init.h"
 #include "evaluation.h"
+#include "transposition_table.h"
 #include "negamax.h"
 #include "uci.h"
 
@@ -11,7 +12,11 @@ int main() {
         negamax::clear_history();
         clear_pawn_cache();
     };
-    UCIHandler uci(negamax::find_best_move,minimax_reset);
+    auto hash_option = [](const int value) {
+        config::transposition_table_size = value;
+        tt::table.resize(value);
+    };
+    UCIHandler uci(negamax::find_best_move, minimax_reset, hash_option);
     uci.loop();
     return 0;
 }

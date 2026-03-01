@@ -109,7 +109,7 @@ namespace mcts {
 
             std::cout << "info seldepth " << search::max_seldepth;
             std::cout << " nodes " << search::nodes << " nps " << nps;
-            std::cout << " scores cp " << best_move_node->value_sum << std::endl;
+            std::cout << " scores cp " << best_move_node->get_q() << std::endl;
         }
 
         return best_move_node->move;
