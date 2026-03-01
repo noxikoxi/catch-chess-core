@@ -13,7 +13,8 @@ namespace nn {
     };
     struct Prediction {
         float value;
-        std::vector<std::pair<moves::Move, float>> legal_policy;
+        alignas(64) std::pair<moves::Move, float> legal_policy[256];
+        size_t n_moves;
     };
 
     // sq_from, sq_to, promotion_piece

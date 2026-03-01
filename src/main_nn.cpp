@@ -2,8 +2,9 @@
 #include "CLI/CLI.hpp"
 #include "config.h"
 #include "engine_init.h"
-#include "mcts.h"
-#include "nn.h"
+#include "nn/mcts.h"
+#include "nn/nn.h"
+#include "nn/transposition_table_mcts.h"
 #include "uci.h"
 
 int main(const int argc, char** argv) {
@@ -45,6 +46,7 @@ int main(const int argc, char** argv) {
     };
     auto hash_option = [](const int value) {
         config::transposition_table_size = value;
+        tt::table.resize(config::transposition_table_size);
     };
 
     UCIHandler uci(mcts::mcts_search, nn_reset, hash_option);

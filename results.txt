@@ -1,4 +1,93 @@
+mcts v0.1.1 16 layers
 
+info string Using GPU (CUDA)
+bench 95000
+Time limit set for: 95000 ms
+Benchmarking: Startpos...
+info seldepth 35 nodes 686611 nps 7227 scores cp -0.093868
+
+=================================
+Final Nodes: 686611
+Overall NPS: 7227
+Seldepth: 35
+Best Move: d2d4
+=================================
+Benchmarking: Kiwiete...
+info seldepth 14 nodes 277284 nps 2918 scores cp 0.0144844
+
+=================================
+Final Nodes: 277284
+Overall NPS: 2918
+Seldepth: 14
+Best Move: e1g1
+=================================
+Benchmarking: Middlegame...
+info seldepth 22 nodes 536887 nps 5651 scores cp -0.0522225
+
+=================================
+Final Nodes: 536887
+Overall NPS: 5651
+Seldepth: 22
+Best Move: c4c5
+=================================
+Benchmarking: Endgame...
+info seldepth 25 nodes 540981 nps 5694 scores cp -0.573662
+
+=================================
+Final Nodes: 540981
+Overall NPS: 5694
+Seldepth: 25
+Best Move: g2xh3
+=================================
+
+
+
+---------------------------------------------------
+mcts v.01 16 layers network best model
+
+INFO: Running command line: bazel-bin/src/chess_engine_nn <args omitted>
+info string Using GPU (CUDA)
+bench 95000
+Time limit set for: 95000 ms
+Benchmarking: Startpos...
+info seldepth 33 nodes 376764 nps 3965 scores cp -0.0938476
+
+=================================
+Final Nodes: 376764
+Overall NPS: 3965
+Seldepth: 33
+Best Move: d2d4
+=================================
+Benchmarking: Kiwiete...
+info seldepth 13 nodes 199598 nps 2101 scores cp 0.0095851
+
+=================================
+Final Nodes: 199598
+Overall NPS: 2101
+Seldepth: 13
+Best Move: e1g1
+=================================
+Benchmarking: Middlegame...
+info seldepth 22 nodes 356675 nps 3754 scores cp -0.0703564
+
+=================================
+Final Nodes: 356675
+Overall NPS: 3754
+Seldepth: 22
+Best Move: c4c5
+=================================
+Benchmarking: Endgame...
+info seldepth 25 nodes 327703 nps 3449 scores cp -0.558548
+
+=================================
+Final Nodes: 327703
+Overall NPS: 3449
+Seldepth: 25
+Best Move: g2xh3
+=================================
+
+
+---------------------------------------------------------------------------
 v 1.0
 
 Time limit set for: 95000 ms

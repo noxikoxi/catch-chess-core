@@ -1,4 +1,4 @@
-#include "io.h"
+#include "nn/io.h"
 #include "types.h"
 #include "bitboard.h"
 #include "board.h"
@@ -75,24 +75,29 @@ namespace nn {
     }
 
     void softmax_policy(Prediction &pred) {
-        if (pred.legal_policy.empty()) return;
+        if (pred.n_moves == 0) return;
 
         // Find logit max (numerical stability)
         float max_logit = -std::numeric_limits<float>::infinity();
-        for (const auto &logit: pred.legal_policy | std::views::values) {
-            if (logit > max_logit) max_logit = logit;
+        for (size_t i = 0; i < pred.n_moves; ++i) {
+            if (pred.legal_policy[i].second > max_logit) {
+                max_logit = pred.legal_policy[i].second;
+            }
         }
 
-        // sum(exp(x_i - max))
+        // Compute exp(logit - max) and sum them up
         float sum_exp = 0.0f;
-        for (auto &logit: pred.legal_policy | std::views::values) {
-            logit = std::exp(logit - max_logit);
-            sum_exp += logit;
+        for (size_t i = 0; i < pred.n_moves; ++i) {
+            // Replace the logit with its exponent directly in the pair
+            const float e = std::exp(pred.legal_policy[i].second - max_logit);
+            pred.legal_policy[i].second = e;
+            sum_exp += e;
         }
 
         // Normalization
-        for (auto &prob: pred.legal_policy | std::views::values) {
-            prob /= sum_exp;
+        const float inv_sum_exp = 1.0f / sum_exp; // Multiplication is faster than division
+        for (size_t i = 0; i < pred.n_moves; ++i) {
+            pred.legal_policy[i].second *= inv_sum_exp;
         }
     }
 

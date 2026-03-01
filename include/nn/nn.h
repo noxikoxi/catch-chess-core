@@ -2,7 +2,7 @@
 #define CHESSENGINE_NN_H
 #include <filesystem>
 #include "board.h"
-#include "io.h"
+#include "nn/io.h"
 #include "utils.h"
 
 namespace nn {

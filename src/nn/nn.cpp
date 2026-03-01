@@ -1,8 +1,8 @@
-#include "nn.h"
-#include "io.h"
 #include <ostream>
 #include <torch/script.h>
 #include <iostream>
+#include "nn/nn.h"
+#include "nn/io.h"
 
 namespace nn {
     struct MoveDisplay {
@@ -44,12 +44,19 @@ namespace nn {
     std::ostream& operator<<(std::ostream& os, const Prediction& pred) {
         std::vector<MoveDisplay> display_list;
 
-        auto sorted_policy = pred.legal_policy;
-        std::ranges::sort(sorted_policy,
-                          [](const auto& a, const auto& b) { return a.second > b.second; });
+        // Create a temporary copy to avoid modifying the original Prediction
+        auto sorted_policy = std::vector(
+            pred.legal_policy,
+            pred.legal_policy + pred.n_moves
+        );
 
-        for (size_t i = 0; i < sorted_policy.size(); ++i) {
-            display_list.push_back({moves::to_string(sorted_policy[i].first), sorted_policy[i].second});
+        // Sort descending by probability
+        std::ranges::sort(sorted_policy, [](const auto& a, const auto& b) {
+            return a.second > b.second;
+        });
+
+        for (const auto&[move, move_pred] : sorted_policy) {
+            display_list.push_back({moves::to_string(move), move_pred});
         }
 
         print_results_table(os, "Legal Filtered Predictions", pred.value, display_list);
@@ -96,28 +103,30 @@ namespace nn {
     Prediction ChessNet::predict(Board &board) {
         auto [policy_tensor, value] = raw_predict(board);
         auto legal_moves = moves::MoveList();
+        Prediction res{};
 
         moves::generate_legal_moves(board, legal_moves);
 
         if (legal_moves.size() == 0) {
-            Prediction terminal_result;
-            terminal_result.value = board.is_in_check() ? -1.0f : 0.0f;
-            return terminal_result;
+            res.value = board.is_in_check() ? -1.0f : 0.0f;
+            res.n_moves = 0;
+            return res;
         }
 
         const auto cpu_policy = policy_tensor.to(torch::kCPU).flatten();
         const float* policy_data = cpu_policy.data_ptr<float>();
-        auto results = Prediction();
 
-        results.value = value;
-        for (const auto move : legal_moves) {
+        res.value = value;
+        res.n_moves = legal_moves.size();
+        for (int i = 0; i < legal_moves.size(); ++i) {
+            const auto move = legal_moves.moves[i];
             const auto idx = get_net_move_index(move);
             float logit = policy_data[idx];
-            results.legal_policy.emplace_back(move, logit);
+            res.legal_policy[i] = {move, logit};
         }
 
-        softmax_policy(results);
+        softmax_policy(res);
 
-        return results;
+        return res;
     }
 }

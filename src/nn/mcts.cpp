@@ -1,6 +1,7 @@
-#include "mcts.h"
 #include "config.h"
-#include "nn.h"
+#include "nn/mcts.h"
+#include "nn/nn.h"
+#include "nn/transposition_table_mcts.h"
 #include "search_common.h"
 
 namespace mcts {
@@ -62,7 +63,7 @@ namespace mcts {
     }
 
     // It's more like a PUCT (Predictor + Upper Confidence Bound tree search)
-    moves::Move mcts_search(const Board &board, const int max_depth, const int max_time_ms) {
+    moves::Move mcts_search(const Board &board, [[maybe_unused]] const int max_depth, const int max_time_ms) {
         search::nodes = 0;
         search::max_seldepth = 0;
         Node root(nullptr, 0, 1.0f, 1);
@@ -83,8 +84,19 @@ namespace mcts {
             }
 
             // Expand & Explore
-            auto [value, legal_policy] = net.predict(sim_board);
-            for (auto& [move, prob] : legal_policy) {
+
+            // Check if position in cache
+            nn::Prediction current_pred{};
+            const auto board_hash = sim_board.hash();
+            if (tt::table.get(board_hash, current_pred)) {
+                // Data is now safely copied from TT into current_pred
+            }else {
+                current_pred = net.predict(sim_board);
+                tt::table.store(board_hash, current_pred);
+            }
+
+            for (size_t i = 0; i < current_pred.n_moves; ++i) {
+                auto& [move, prob] = current_pred.legal_policy[i];
                 node->children[move] = std::make_unique<Node>(node, move, prob, node->depth + 1);
             }
 
@@ -92,6 +104,7 @@ namespace mcts {
                 search::max_seldepth = node->depth;
             }
 
+            float value = current_pred.value;
             // Backpropagation
             while (node != nullptr) {
                 ++search::nodes;

@@ -2,8 +2,8 @@
 #include "board.h"
 #include "engine_init.h"
 #include "moves.h"
-#include "mcts.h"
-#include "include/nn.h"
+#include "../include/nn/mcts.h"
+#include "../include/nn/nn.h"
 
 
 class PlayTest : public ::testing::Test {

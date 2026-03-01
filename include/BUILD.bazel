@@ -22,9 +22,10 @@ cc_library(
 cc_library(
     name = "nn_headers",
     hdrs = [
-        "io.h",
-        "mcts.h",
-        "nn.h",
+        "nn/io.h",
+        "nn/mcts.h",
+        "nn/nn.h",
+        "nn/transposition_table_mcts.h",
     ],
     includes = ["."],
     visibility = ["//visibility:public"],
