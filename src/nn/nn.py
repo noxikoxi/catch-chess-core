@@ -43,24 +43,34 @@ class EarlyStopping:
         if self.best_val_loss is None:
             self.best_val_loss = val_loss
             self.save_checkpoint(val_loss, model)
-        elif val_loss > self.best_val_loss + self.delta:
+        elif val_loss < self.best_val_loss - self.delta:
+            self.best_val_loss = val_loss
+            self.save_checkpoint(val_loss, model)
+            self.counter = 0
+        else:
             self.counter += 1
             if self.verbose:
                 print(f'EarlyStopping counter: {self.counter} out of {self.patience}')
             if self.counter >= self.patience:
                 self.early_stop = True
-        else:
-            self.best_val_loss = val_loss
-            self.save_checkpoint(val_loss, model)
-            self.counter = 0
+
 
     def save_checkpoint(self, val_loss, model):
         if self.verbose:
             print(f'Validation loss decreased ({self.val_loss_min:.6f} --> {val_loss:.6f}).  Saving model ...')
 
-        example = torch.randn(1, 20, 8, 8).to(next(model.parameters()).device)
-        traced_model = torch.jit.trace(model, example)
-        traced_model.save(self.path)
+        orig_device = next(model.parameters()).device
+        orig_dtype = next(model.parameters()).dtype
+
+        model.eval()
+        model.to("cpu").to(torch.float32)
+        example = torch.randn(1, 20, 8, 8).to(torch.float32)
+        with torch.no_grad():
+            traced_model = torch.jit.trace(model, example)
+            traced_model.save(self.path)
+
+        model.to(orig_device).to(orig_dtype)
+        model.train()
 
         self.val_loss_min = val_loss
 
@@ -115,7 +125,7 @@ def train(
         batch_size: int,
         n_workers: int,
         residual_layers: int,
-        save_every_iterations: int = 5000,
+        save_every_iterations: int = 10000,
         test_every_iterations: int = 1000,
         save_train_history_every_iterations: int = 100,
 ):
@@ -123,7 +133,7 @@ def train(
     print(f"Using: {device} device")
 
     full_dataset = ChessDataset(dataset_path)
-    train_size = int(0.97 * len(full_dataset))
+    train_size = int(0.96 * len(full_dataset))
     test_size = len(full_dataset) - train_size
 
     generator = torch.Generator().manual_seed(42)
@@ -178,8 +188,6 @@ def train(
 
     lr_scheduler = optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=chess_lr_schedule)
 
-    scaler = torch.amp.GradScaler('cuda')
-
     # Loss criteria
     criterion_policy = nn.CrossEntropyLoss()
     criterion_value = nn.MSELoss()
@@ -211,11 +219,11 @@ def train(
                 X, y_pol, y_val = X.to(device), y_pol.to(device), y_val.to(device)
 
                 optimizer.zero_grad()
-                with torch.amp.autocast(device_type='cuda'):
+                with torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16):
                     pred_pol, pred_val = model(X)
                     loss_p = criterion_policy(pred_pol, y_pol)
                     loss_v = criterion_value(pred_val.squeeze(), y_val)
-                    loss = loss_p + (1.2 * loss_v)
+                    loss = loss_p + (0.5 * loss_v)
 
                     if current_iteration % save_train_history_every_iterations == 0:
                         train_history["iteration"].append(current_iteration)
@@ -223,11 +231,10 @@ def train(
                         train_history["policy_loss"].append(loss_p.item())
                         train_history["value_loss"].append(loss_v.item())
 
-                scaler.scale(loss).backward()
-                scaler.unscale_(optimizer)
+                loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
-                scaler.step(optimizer)
-                scaler.update()
+                optimizer.step()
+                optimizer.zero_grad()
 
                 # Update the Learning Rate based on the current iteration
                 lr_scheduler.step()
@@ -281,8 +288,9 @@ def train(
                     ckpt_path = args.weights_path / f"model_it{current_iteration}.pt"
                     # Saved as TorchScript for C++
                     model.eval()
-                    example = torch.randn(1, 20, 8, 8).to(device)
-                    torch.jit.trace(model, example).save(ckpt_path)
+                    model.to("cpu").to(torch.float32)
+                    example_input = torch.randn(1, 20, 8, 8).to(torch.float32)
+                    torch.jit.trace(model, example_input).save(ckpt_path)
                     model.train()
         pbar.close()
     except KeyboardInterrupt:
@@ -350,7 +358,9 @@ def train(
         # Final save
         final_path =  weights_path / "final_model.pt"
         model.eval()
-        torch.jit.trace(model, torch.randn(1, 20, 8, 8).to(device)).save(final_path)
+        model.to("cpu").to(torch.float32)
+        example_input = torch.randn(1, 20, 8, 8).to(torch.float32)
+        torch.jit.trace(model, example_input).save(final_path)
         print(f"Model saved at {final_path}")
 
 

@@ -44,7 +44,6 @@ namespace mcts {
 
     Node* select_best_child(const Node* parent) {
         // low visit count, high probability of a move being good, high position value
-        // SCORE = Q +
         float best_score = -std::numeric_limits<float>::infinity();
         Node* best_node = nullptr;
 

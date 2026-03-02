@@ -23,8 +23,8 @@
 | **Batching for NN calls**                              |       ✅       |       ❌       |
 | **Tree reuse**                                         |       ✅       |       ❌       |
 | **Illegal move masking**                               |       ❌       |       ❌       |
-| **Fix gradient clipping order**                        |       ❌       |       ❌       |
-| **BF16 / remove GradScaler**                           |       ❌       |       ❌       |
+| **Fix gradient clipping order**                        |       ✅       |       ❌       |
+| **BF16 / remove GradScaler**                           |       ✅       |       ❌       |
 | **Input encoding fixes (norm + flip + 2x rep planes)** |       ❌       |       ❌       |
 | **SE blocks (ResBlock upgrade)**                       |       ❌       |       ❌       |
 | **WDL value head**                                     |       ❌       |       ❌       |
@@ -43,7 +43,7 @@
 ### Deferred (post-thesis / future work)
 - Multithreaded search + virtual loss
 - TensorRT / ONNX export
-- Syzygy tablebase integratio
+- Syzygy tablebase integration
 
 ### Value label strategy (pick one)
 - ✅ Game outcome + filtering — current, honest, improve with length/opening filters

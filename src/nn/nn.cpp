@@ -63,6 +63,7 @@ namespace nn {
     bool ChessNet::load_model(const std::filesystem::path &path, const torch::Device device) {
         try {
             model = torch::jit::load(path.string(), device);
+            model.to(at::kBFloat16);
 
             // Evaluation mode
             model.eval();
