@@ -1,4 +1,43 @@
+results for BF16
 
+=================================
+Final Nodes: 5662369
+Overall NPS: 59603
+Seldepth: 23
+Best Move: c2c4
+=================================
+Benchmarking: Kiwiete...
+info seldepth 11 nodes 2359512 nps 24836 scores cp 0.0280047
+info string cache_hit 388050 hit_rate 16%
+
+=================================
+Final Nodes: 2359512
+Overall NPS: 24836
+Seldepth: 11
+Best Move: e2xa6
+=================================
+Benchmarking: Middlegame...
+info seldepth 22 nodes 5231643 nps 55069 scores cp -0.000703987
+info string cache_hit 387374 hit_rate 7%
+
+=================================
+Final Nodes: 5231643
+Overall NPS: 55069
+Seldepth: 22
+Best Move: c4c5
+=================================
+Benchmarking: Endgame...
+info seldepth 21 nodes 6092752 nps 64134 scores cp -0.648585
+info string cache_hit 379634 hit_rate 6%
+
+=================================
+Final Nodes: 6092752
+Overall NPS: 64134
+Seldepth: 21
+Best Move: g2xh3
+=================================
+
+-----------------------------------------------
 mcts gpu 16 layers v0.2
 BATCH SIZE 16
 

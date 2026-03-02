@@ -14,8 +14,7 @@ namespace nn {
     }
 
     torch::Tensor board_to_tensor(const Board& board) {
-        const auto options = torch::TensorOptions().dtype(torch::kFloat32);
-        auto tensor = torch::zeros({1, 20, 8, 8}, options);
+        const auto tensor = torch::zeros({1, 20, 8, 8}); // FP32 by default
         auto* current_table = tensor.data_ptr<float>();
 
         // # Pieces (0 - 11)
@@ -58,7 +57,7 @@ namespace nn {
         if (board.is_repetition()) {
             std::fill_n(current_table, 64, 1.0f);
         }
-        return tensor;
+        return tensor.to(torch::kBFloat16);
     }
 
     U16 get_net_move_index(const moves::Move move) {

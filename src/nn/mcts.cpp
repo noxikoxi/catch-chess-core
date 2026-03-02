@@ -72,9 +72,9 @@ namespace mcts {
         auto& net = nn::ChessNet::get_instance();
 
         // Tree reuse
-        if (persistent_root == nullptr) {
+        if (persistent_root == nullptr || last_move == 0) {
             persistent_root = std::make_unique<Node>(nullptr, 0, 1.0f, 1);
-        }else if (last_move != 0) {
+        }else{
             if (const auto it = persistent_root->children.find(last_move); it != persistent_root->children.end()) {
                 auto new_root = std::move(it->second);
                 new_root->parent = nullptr;
