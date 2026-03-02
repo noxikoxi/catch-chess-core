@@ -341,7 +341,7 @@ namespace negamax {
         return pv_str;
     }
 
-    moves::Move find_best_move(Board &b, const int max_depth, const int max_time_ms) {
+    moves::Move find_best_move(Board &b, const int max_depth, const int max_time_ms, [[maybe_unused]] const moves::Move last_move) {
         search::nodes = 0;
         search::stop_search = false;
         time_limit_ms = max_time_ms;

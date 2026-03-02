@@ -13,7 +13,7 @@ namespace benchmark {
             if (fen == "startpos") b.reset_position();
             else b.load_fen_position(fen);
 
-            const auto best_move = search_func(b, 999, max_time);
+            const auto best_move = search_func(b, 999, max_time, 0);
 
             std::cout << "\n=================================" << std::endl;
             std::cout << "Final Nodes: " << search::nodes << std::endl;

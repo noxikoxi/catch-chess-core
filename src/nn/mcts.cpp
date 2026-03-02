@@ -28,6 +28,9 @@ namespace mcts {
         Node(Node* p, const moves::Move m, const float pct, const int depth) : parent(p), move(m), net_p(pct), depth(depth) {}
     };
 
+    // Global state for tree reuse
+    std::unique_ptr<Node> persistent_root = nullptr;
+
     Node* get_most_visited_node(const Node& node) {
         if (node.children.empty()) return nullptr;
 
@@ -63,14 +66,29 @@ namespace mcts {
     }
 
     // It's more like a PUCT (Predictor + Upper Confidence Bound tree search)
-    moves::Move mcts_search(const Board &board, [[maybe_unused]] const int max_depth, const int max_time_ms) {
+    moves::Move mcts_search(const Board &board, [[maybe_unused]] const int max_depth, const int max_time_ms, const moves::Move last_move) {
         search::nodes = 0;
         search::max_seldepth = 0;
         int cache_hits = 0;
-        Node root(nullptr, 0, 1.0f, 1);
-        const auto start_time = std::chrono::steady_clock::now();
         auto& net = nn::ChessNet::get_instance();
 
+        // Tree reuse
+        if (persistent_root == nullptr) {
+            persistent_root = std::make_unique<Node>(nullptr, 0, 1.0f, 1);
+        }else if (last_move != 0) {
+            if (const auto it = persistent_root->children.find(last_move); it != persistent_root->children.end()) {
+                auto new_root = std::move(it->second);
+                new_root->parent = nullptr;
+                persistent_root = std::move(new_root);
+            }else {
+                // This move wasn't explored, start from empty root
+                persistent_root = std::make_unique<Node>(nullptr, 0, 1.0f, 1);
+            }
+        }
+
+        Node& root = *persistent_root;
+
+        const auto start_time = std::chrono::steady_clock::now();
         while (std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now() - start_time).count() < max_time_ms) {
 

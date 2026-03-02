@@ -3,7 +3,7 @@
 #include <functional>
 #include "board.h"
 
-using SearchCallback = std::function<moves::Move(Board&, int, int)>;
+using SearchCallback = std::function<moves::Move(Board&, int, int, moves::Move)>;
 using NewGameCallback = std::function<void()>;
 using UciHashOptionCallback = std::function<void(int value)>;
 
@@ -15,6 +15,8 @@ class UCIHandler {
     Board board;
     void handle_position(std::istringstream& is);
     void handle_go(std::istringstream& is);
+
+    moves::Move last_move;
 
 public:
     void loop();

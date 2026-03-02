@@ -12,7 +12,7 @@ UCIHandler::UCIHandler(
     const SearchCallback& s_func,
     const NewGameCallback& new_game_func,
     const UciHashOptionCallback& hash_option_func
-    ) : search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func) {
+    ) : search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), last_move(0) {
     config::verbose = true;
     board.reset_position();
 }
@@ -34,7 +34,7 @@ void UCIHandler::handle_go(std::istringstream& is) {
         }
         else if (token == "movetime") {
             int mt; is >> mt;
-            const moves::Move best = search_func(board, depth_limit, mt);
+            const moves::Move best = search_func(board, depth_limit, mt, last_move);
             std::cout << "bestmove " << moves::to_string(best, true) << std::endl;
             return;
         }else if (token == "depth") {
@@ -53,7 +53,7 @@ void UCIHandler::handle_go(std::istringstream& is) {
         time_limit = my_time / 40 + static_cast<int>(my_inc * 0.7);
     }
 
-    const moves::Move best = search_func(board, depth_limit, time_limit);
+    const moves::Move best = search_func(board, depth_limit, time_limit, last_move);
 
     std::cout << "bestmove " << moves::to_string(best, true) << std::endl;
 }
@@ -61,6 +61,7 @@ void UCIHandler::handle_go(std::istringstream& is) {
 void UCIHandler::handle_position(std::istringstream& is) {
     std::string token;
     is >> token;
+    last_move = 0;
 
     if (token == "startpos") {
         board.reset_position();
@@ -81,6 +82,7 @@ void UCIHandler::handle_position(std::istringstream& is) {
         while (is >> move_str) {
             if (const moves::Move m = moves::parse_string_to_move(board, move_str); m != 0) {
                 board.make_move(m);
+                last_move = m;
             }
         }
     }

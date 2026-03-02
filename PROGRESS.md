@@ -20,8 +20,8 @@
 | **Dataset Preparation**                                |       ✅       |       ❌       |
 | **Core MCTS**                                          |       ✅       |       ❌       |
 | **Cache for NN calls**                                 |      ️✅       |       ❌       |
-| **Batching for NN calls**                              |       ❌       |       ❌       |
-| **Tree reuse**                                         |       ❌       |       ❌       |
+| **Batching for NN calls**                              |       ✅       |       ❌       |
+| **Tree reuse**                                         |       ✅       |       ❌       |
 | **Illegal move masking**                               |       ❌       |       ❌       |
 | **Fix gradient clipping order**                        |       ❌       |       ❌       |
 | **BF16 / remove GradScaler**                           |       ❌       |       ❌       |
