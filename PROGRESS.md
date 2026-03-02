@@ -1,15 +1,53 @@
 # ♟️ Chess Engine & Master's Thesis Progress
 
-## 📅 General Project State
+## 📅 Minimax Project State
 
 | Feature                      | Engine (Code) | Thesis (Text) | Description / Notes                      |
 |:-----------------------------|:-------------:|:-------------:|:-----------------------------------------|
 | **Bitboards Representation** |       ✅       |       ✅       | Board state, piece attacks, occupancy.   |
 | **Move Generation**          |       ✅       |       ✅       | Pseudo-legal, legal moves, Perft-tested. |
-| **Search**                   |       ✅       |       ✅       | Core search algorithm.                   |
+| **Negamax Search**           |       ✅       |       ✅       | Core search algorithm.                   |
 | **UCI Integration**          |       ✅       |       ✅       | Communication protocol for chess GUIs.   |
 | **Opening Book**             |       ❌       |       ❌       | Opening book with many variants.         |
 | **Endgame Tablebases**       |       ❌       |       ❌       | Tables for endgames positions.           |
+| **MCTS Engine**              |      🛠️      |       ❌       | MCTS version of chess engine.            |
+
+
+## 🧠 MCTS Engine Project State
+| Feature                                                | Engine (Code) | Thesis (Text) |
+|:-------------------------------------------------------|:-------------:|:-------------:|
+| **Core NN Architecture**                               |       ✅       |       ❌       |
+| **Dataset Preparation**                                |       ✅       |       ❌       |
+| **Core MCTS**                                          |       ✅       |       ❌       |
+| **Cache for NN calls**                                 |      ️✅       |       ❌       |
+| **Batching for NN calls**                              |       ❌       |       ❌       |
+| **Tree reuse**                                         |       ❌       |       ❌       |
+| **Illegal move masking**                               |       ❌       |       ❌       |
+| **Fix gradient clipping order**                        |       ❌       |       ❌       |
+| **BF16 / remove GradScaler**                           |       ❌       |       ❌       |
+| **Input encoding fixes (norm + flip + 2x rep planes)** |       ❌       |       ❌       |
+| **SE blocks (ResBlock upgrade)**                       |       ❌       |       ❌       |
+| **WDL value head**                                     |       ❌       |       ❌       |
+| **Moves-left head**                                    |       ❌       |       ❌       |
+| **Plane-based move encoding**                          |       ❌       |       ❌       |
+| **Repetition planes in input**                         |       ❌       |       ❌       |
+| **Dirichlet noise at root**                            |       ❌       |       ❌       |
+| **Draw detection (repetition)**                        |       ❌       |       ❌       |
+| **Dataset: filter opening moves (<10)**                |       ❌       |       ❌       |
+| **Dataset: filter game length (20-80 moves)**          |       ❌       |       ❌       |
+| **Dataset: verify value label distribution**           |       ❌       |       ❌       |
+| **Self-play data generation pipeline**                 |       ❌       |       ❌       |
+| **Self-play game generation loop**                     |       ❌       |       ❌       |
+| **Evaluation gate (new vs best, 55% thresh)**          |       ❌       |       ❌       |
+
+### Deferred (post-thesis / future work)
+- Multithreaded search + virtual loss
+- TensorRT / ONNX export
+- Syzygy tablebase integratio
+
+### Value label strategy (pick one)
+- ✅ Game outcome + filtering — current, honest, improve with length/opening filters
+- ✅ Self-play — ideal long term, fully original
 
 ## ⚡ Search & Performance Optimizations
 | Optimization                   | Engine (Code) | Thesis (Text) |
