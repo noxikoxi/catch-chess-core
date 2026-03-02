@@ -23,10 +23,8 @@ void TranspositionTable::store(const U64 key, nn::Prediction& pred) const {
     TTEntry& entry = table[key % size];
     entry.key = key;
     entry.position_score = pred.value;
+    entry.move_probabilities = pred.legal_policy;
     entry.n_moves = pred.n_moves;
-
-    std::memcpy(entry.move_probabilities, pred.legal_policy,
-                entry.n_moves * sizeof(std::pair<moves::Move, float>));
 }
 
 void TranspositionTable::resize(const size_t mb_size) {
@@ -40,11 +38,8 @@ bool TranspositionTable::get(const U64 key, nn::Prediction& out_pred) const {
     TTEntry& entry = table[key % size];
     if (entry.key == key) {
         out_pred.value = entry.position_score;
+        out_pred.legal_policy = entry.move_probabilities;
         out_pred.n_moves = entry.n_moves;
-
-        // Use memcpy for the fixed-size part of the policy
-        std::memcpy(out_pred.legal_policy, entry.move_probabilities,
-                    entry.n_moves * sizeof(std::pair<moves::Move, float>));
         return true;
     }
     return false;

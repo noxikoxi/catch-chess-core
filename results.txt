@@ -1,3 +1,51 @@
+
+mcts gpu 16 layers v0.2
+BATCH SIZE 16
+
+bench 95000
+Time limit set for: 95000 ms
+Benchmarking: Startpos...
+info seldepth 22 nodes 3563875 nps 37514 scores cp -0.0907857
+info string cache_hit 276356 hit_rate 7%
+
+=================================
+Final Nodes: 3563875
+Overall NPS: 37514
+Seldepth: 22
+Best Move: e2e4
+=================================
+Benchmarking: Kiwiete...
+info seldepth 11 nodes 1613704 nps 16986 scores cp 0.0268883
+info string cache_hit 279218 hit_rate 17%
+
+=================================
+Final Nodes: 1613704
+Overall NPS: 16986
+Seldepth: 11
+Best Move: e2xa6
+=================================
+Benchmarking: Middlegame...
+info seldepth 24 nodes 3596372 nps 37856 scores cp -0.0143003
+info string cache_hit 270265 hit_rate 7%
+
+=================================
+Final Nodes: 3596372
+Overall NPS: 37856
+Seldepth: 24
+Best Move: c4c5
+=================================
+Benchmarking: Endgame...
+info seldepth 23 nodes 3969414 nps 41783 scores cp -0.616173
+info string cache_hit 282058 hit_rate 7%
+
+=================================
+Final Nodes: 3969414
+Overall NPS: 41783
+Seldepth: 23
+Best Move: g2xh3
+=================
+
+-------------------------------------------------------
 mcts v0.1.1 16 layers
 
 info string Using GPU (CUDA)

@@ -224,8 +224,9 @@ def train(
                         train_history["value_loss"].append(loss_v.item())
 
                 scaler.scale(loss).backward()
-                scaler.step(optimizer)
+                scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+                scaler.step(optimizer)
                 scaler.update()
 
                 # Update the Learning Rate based on the current iteration

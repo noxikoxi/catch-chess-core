@@ -3,8 +3,8 @@
 
 #include <torch/torch.h>
 #include <tuple>
-#include <vector>
 #include "board.h"
+#include "config.h"
 
 namespace nn {
     struct RawPrediction {
@@ -13,7 +13,7 @@ namespace nn {
     };
     struct Prediction {
         float value;
-        alignas(64) std::pair<moves::Move, float> legal_policy[256];
+        alignas(64) std::array<std::pair<moves::Move, float>, config::MAX_LEGAL_MOVES> legal_policy;
         size_t n_moves;
     };
 

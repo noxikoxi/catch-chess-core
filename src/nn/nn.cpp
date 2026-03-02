@@ -45,10 +45,7 @@ namespace nn {
         std::vector<MoveDisplay> display_list;
 
         // Create a temporary copy to avoid modifying the original Prediction
-        auto sorted_policy = std::vector(
-            pred.legal_policy,
-            pred.legal_policy + pred.n_moves
-        );
+        auto sorted_policy = pred.legal_policy;
 
         // Sort descending by probability
         std::ranges::sort(sorted_policy, [](const auto& a, const auto& b) {
@@ -128,5 +125,53 @@ namespace nn {
         softmax_policy(res);
 
         return res;
+    }
+
+    std::array<Prediction, config::BATCH_SIZE> ChessNet::predict_batch(const std::array<Board *, config::BATCH_SIZE> &boards, const int count) {
+        // Stack all board tensors
+        auto input = torch::zeros({count, 20, 8, 8});
+        for (int i = 0; i < count; ++i) {
+            input[i] = board_to_tensor(*boards[i]).squeeze(0); // Delete batch dimension
+        }
+
+        input = input.to(device);
+        torch::NoGradGuard no_grad;
+
+        const std::vector<torch::jit::IValue> inputs = { input };
+        const auto output = model.forward(inputs).toTuple();
+
+        const at::Tensor policy_batch = output->elements()[0].toTensor().to(torch::kCPU); // [count, moves_dim]
+        const at::Tensor value_batch  = output->elements()[1].toTensor().to(torch::kCPU); // [count, 1]
+
+        std::array<Prediction, config::BATCH_SIZE> results;
+
+        for (int i = 0; i < count; ++i) {
+            auto legal_moves = moves::MoveList();
+            moves::generate_legal_moves(*boards[i], legal_moves);
+
+            Prediction res{};
+
+            if (legal_moves.size() == 0) {
+                res.value = boards[i]->is_in_check() ? -1.0f : 0.0f;
+                res.n_moves = 0;
+                results[i] = res;
+                continue;
+            }
+
+            res.value = value_batch[i].item<float>();
+            res.n_moves = legal_moves.size();
+
+            const float* policy_data = policy_batch[i].data_ptr<float>();
+            for (int j = 0; j < legal_moves.size(); ++j) {
+                const auto move = legal_moves.moves[j];
+                const auto idx = get_net_move_index(move);
+                res.legal_policy[j] = { move, policy_data[idx] };
+            }
+
+            softmax_policy(res);
+            results[i] = res;
+        }
+
+        return results;
     }
 }

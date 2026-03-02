@@ -66,52 +66,95 @@ namespace mcts {
     moves::Move mcts_search(const Board &board, [[maybe_unused]] const int max_depth, const int max_time_ms) {
         search::nodes = 0;
         search::max_seldepth = 0;
+        int cache_hits = 0;
         Node root(nullptr, 0, 1.0f, 1);
         const auto start_time = std::chrono::steady_clock::now();
-
         auto& net = nn::ChessNet::get_instance();
 
         while (std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now() - start_time).count() < max_time_ms) {
 
-            Node* node = &root;
-            Board sim_board = board;
+            // Collect leaves for batch
+            std::array<Node*, config::BATCH_SIZE>  leaf_nodes;
+            std::array<Board,  config::BATCH_SIZE> leaf_boards;
+            std::array<bool,   config::BATCH_SIZE> from_cache;
+            std::array<nn::Prediction, config::BATCH_SIZE> predictions;
 
-            // Selection
-            while (!node->children.empty()) {
-                node = select_best_child(node);
-                sim_board.make_move(node->move);
+            std::array<Board*, config::BATCH_SIZE> boards_to_eval;
+            int eval_count = 0;
+
+            for (int b = 0; b < config::BATCH_SIZE; ++b) {
+                Node* node = &root;
+                leaf_boards[b] = board;
+
+                // Selection
+                while (!node->children.empty()) {
+                    node = select_best_child(node);
+                    leaf_boards[b].make_move(node->move);
+                }
+
+                leaf_nodes[b] = node;
+
+                // Check if position is in cache
+                if (tt::table.get(leaf_boards[b].hash(), predictions[b])) {
+                    // Data is now safely copied from TT into current_pred
+                    from_cache[b] = true;
+                }else {
+                    from_cache[b] = false;
+                    ++cache_hits;
+                    boards_to_eval[eval_count++] = &leaf_boards[b];
+
+                    // Virtual loss - used so next iterations would choose other node
+                    node->visits += 1;
+                    node->value_sum -= 1.0f;
+                }
             }
 
-            // Expand & Explore
+            // Batch evaluation
+            if (eval_count > 0) {
+                auto batch_results = net.predict_batch(boards_to_eval, eval_count);
 
-            // Check if position in cache
-            nn::Prediction current_pred{};
-            const auto board_hash = sim_board.hash();
-            if (tt::table.get(board_hash, current_pred)) {
-                // Data is now safely copied from TT into current_pred
-            }else {
-                current_pred = net.predict(sim_board);
-                tt::table.store(board_hash, current_pred);
+                int result_idx = 0;
+                for (int b = 0; b < config::BATCH_SIZE; ++b) {
+                    if (!from_cache[b]) {
+                        predictions[b] = batch_results[result_idx++];
+                        tt::table.store(leaf_boards[b].hash(), predictions[b]);
+                    }
+                }
             }
 
-            for (size_t i = 0; i < current_pred.n_moves; ++i) {
-                auto& [move, prob] = current_pred.legal_policy[i];
-                node->children[move] = std::make_unique<Node>(node, move, prob, node->depth + 1);
-            }
+            // Expand + Backpropagation
+            for (int b = 0; b < config::BATCH_SIZE; ++b) {
+                Node* node = leaf_nodes[b];
+                const auto& pred = predictions[b];
 
-            if (node->depth > search::max_seldepth) {
-                search::max_seldepth = node->depth;
-            }
+                // Remove Virtual Loss
+                if (!from_cache[b]) {
+                    node->visits -= 1;
+                    node->value_sum += 1.0f;
+                }
 
-            float value = current_pred.value;
-            // Backpropagation
-            while (node != nullptr) {
-                ++search::nodes;
-                ++node->visits;
-                node->value_sum += value;
-                value = -value; // Opponent perspective
-                node = node->parent;
+                // Expand only if another leaf didn't do this in batch
+                if (node->children.empty()) {
+                    for (size_t i = 0; i < pred.n_moves; ++i) {
+                        auto& [move, prob] = pred.legal_policy[i];
+                        node->children[move] = std::make_unique<Node>(
+                            node, move, prob, node->depth + 1);
+                    }
+                }
+
+                if (node->depth > search::max_seldepth)
+                    search::max_seldepth = node->depth;
+
+                // Backprop
+                float value = pred.value;
+                while (node != nullptr) {
+                    ++search::nodes;
+                    ++node->visits;
+                    node->value_sum += value;
+                    value = -value; // Opponent perspective
+                    node = node->parent;
+                }
             }
         }
 
@@ -123,6 +166,9 @@ namespace mcts {
             std::cout << "info seldepth " << search::max_seldepth;
             std::cout << " nodes " << search::nodes << " nps " << nps;
             std::cout << " scores cp " << best_move_node->get_q() << std::endl;
+
+            std::cout << "info string cache_hit " << cache_hits
+                << " hit_rate " << (cache_hits * 100 / search::nodes) << "%" << std::endl;
         }
 
         return best_move_node->move;

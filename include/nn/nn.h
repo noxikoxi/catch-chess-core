@@ -2,6 +2,7 @@
 #define CHESSENGINE_NN_H
 #include <filesystem>
 #include "board.h"
+#include "config.h"
 #include "nn/io.h"
 #include "utils.h"
 
@@ -44,6 +45,7 @@ namespace nn {
             RawPrediction raw_predict(const Board& board);
 
             Prediction predict(Board& board);
+            std::array<Prediction, config::BATCH_SIZE> predict_batch(const std::array<Board*, config::BATCH_SIZE>& boards, int count);
 
             bool is_loaded() const {return this->loaded;}
     };

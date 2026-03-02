@@ -3,6 +3,7 @@
 
 #include <string>
 #include "types.h"
+#include "config.h"
 
 class Board;
 
@@ -33,7 +34,7 @@ namespace moves {
     };
 
     struct MoveList {
-        alignas(64) Move moves[256] = {}; // 256 * 2B = 512B, aligned by 64 for CPU
+        alignas(64) Move moves[config::MAX_LEGAL_MOVES] = {};
         int moves_count = 0;
 
         void add(const Move m) { moves[moves_count++] = m; }
