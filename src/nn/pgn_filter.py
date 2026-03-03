@@ -1,11 +1,11 @@
 import chess.pgn
-import os
 import sys
+from typing import Iterable
 import pathlib
 import argparse
 
 
-def filter_pgn_to_pgn(input_paths: pathlib.Path, output_path: pathlib.Path, min_elo: int, max_games_per_file: int=None):
+def filter_pgn_to_pgn(input_paths: Iterable, output_path: pathlib.Path, min_elo: int, max_games_per_file: int=None):
     games_count = 0
     total_processed = 0
 

@@ -1,4 +1,13 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+py_test(
+    name = "test_encoding",
+    srcs = ["test_encoding.py"],
+    deps = [
+        "//src/nn:pgn_parser",
+    ],
+)
 
 cc_test(
     name = "perft",
