@@ -30,6 +30,15 @@ cc_test(
 )
 
 cc_test(
+    name = "bitboard",
+    srcs = ["test_bitboard.cpp"],
+    deps = [
+        "//src:engine_core",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
     name = "play_test_minimax",
     srcs = ["play_test_minimax.cpp"],
     deps = [

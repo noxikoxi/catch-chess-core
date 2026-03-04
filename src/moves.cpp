@@ -148,21 +148,22 @@ namespace moves {
     }
 
     void generate_castling(const Board& board, MoveList& list, const COLOR color) {
-        if (not board.possible_castling) return;
+        const auto castling_rights = board.get_possible_castling();
+        if (not castling_rights) return;
 
         const U64 occupied = board.occupied_bitboards[BOTH];
 
         if (color == WHITE) {
             if (board.is_square_attacked(E1, BLACK)) return;
             // (White OO)
-            if (board.possible_castling & WHITE_OO) {
+            if (castling_rights & WHITE_OO) {
                 if (!(occupied & 0x60ULL) && !board.is_square_attacked(E1, BLACK) && !board.is_square_attacked(F1, BLACK)) {
                     list.add(create_move(E1, G1, KING_CASTLE));
                 }
             }
 
             // (White OOO)
-            if (board.possible_castling & WHITE_OO0) {
+            if (castling_rights & WHITE_OO0) {
                 if (!(occupied & 0xEULL) && !board.is_square_attacked(D1, BLACK) && !board.is_square_attacked(C1, BLACK)) {
                     list.add(create_move(E1, C1, QUEEN_CASTLE));
                 }
@@ -170,13 +171,13 @@ namespace moves {
         } else {
             if (board.is_square_attacked(E8, WHITE)) return;
             // (Black OO)
-            if (board.possible_castling & BLACK_OO) {
+            if (castling_rights & BLACK_OO) {
                 if (!(occupied & 0x6000000000000000ULL) && !board.is_square_attacked(F8, WHITE) && !board.is_square_attacked(G8, WHITE)) {
                     list.add(create_move(E8, G8, KING_CASTLE));
                 }
             }
             // (Black OOO)
-            if (board.possible_castling & BLACK_OO0) {
+            if (castling_rights & BLACK_OO0) {
                 if (!(occupied & 0xE00000000000000ULL) && !board.is_square_attacked(C8, WHITE) && !board.is_square_attacked(D8, WHITE)) {
                     list.add(create_move(E8, C8, moves::QUEEN_CASTLE));
                 }

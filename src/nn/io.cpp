@@ -4,6 +4,15 @@
 #include "board.h"
 
 namespace nn {
+    constexpr std::array<std::pair<int, int>, 8> QUEEN_DIRECTIONS = {{
+        {1, 0}, {-1, 0}, {0, 1},  {0, -1},  // N S E W
+        {1, 1}, {1, -1}, {-1, 1}, {-1, -1}  // NE NW SE SW
+    }};
+
+    constexpr std::array<std::pair<int, int>, 8> KNIGHT_DELTAS = {{
+        {2, 1}, {2, -1}, {-2, 1}, {-2, -1},
+        {1, 2}, {1, -2}, {-1, 2}, {-1, -2}
+    }};
 
     inline void fill_table(float* table_ptr, U64 bb) {
         while (bb) {
@@ -15,49 +24,97 @@ namespace nn {
 
     torch::Tensor board_to_tensor(const Board& board) {
         const auto tensor = torch::zeros({1, 20, 8, 8}); // FP32 by default
-        auto* current_table = tensor.data_ptr<float>();
+        auto* data = tensor.data_ptr<float>();
+
+        // Mirror board if black turn
+        const bool flip = board.color_to_move == BLACK;
+
+        const COLOR me  = flip ? BLACK : WHITE;
+        const COLOR opp = flip ? WHITE : BLACK;
 
         // # Pieces (0 - 11)
-        for (const auto color: {WHITE, BLACK}){
+        for (const auto color: {me, opp}){
             for (int piece_type = 0; piece_type < 6; ++piece_type) {
                 const U64 bb = board.get_piece_bitboard(color, static_cast<PIECE_TYPE>(piece_type));
-                fill_table(current_table, bb);
-                current_table += 64;
+                fill_table(data, flip ? mirror_bb(bb) : bb);
+                data += 64;
             }
         }
 
-        // Turn (12)
-        if (board.color_to_move == BLACK) {
-            std::fill_n(current_table, 64, 1.0f);
+        // Castling (12-15)
+        if (board.has_castling_rights<true>(me))
+            std::fill_n(data, 64, 1.0f);
+        if (board.has_castling_rights<false>(me))
+            std::fill_n(data + 64, 64, 1.0f);
+        if (board.has_castling_rights<true>(opp))
+            std::fill_n(data + 128, 64, 1.0f);
+        if (board.has_castling_rights<false>(opp))
+            std::fill_n(data + 192, 64, 1.0f);
+        data += 256;
+        // En Passant (16)
+        if (int ep_sq = board.en_passant_square; ep_sq != -1) {
+            if (flip) ep_sq = ep_sq ^ 56;
+            data[ep_sq] = 1.0f;
         }
-        current_table += 64;
+        data += 64;
 
-        // Castlings (13-16)
-        if (board.has_castling_rights<WHITE, true>())  std::fill_n(current_table, 64, 1.0f);
-        current_table += 64;
-        if (board.has_castling_rights<WHITE, false>()) std::fill_n(current_table, 64, 1.0f);
-        current_table += 64;
-        if (board.has_castling_rights<BLACK, true>()) std::fill_n(current_table, 64, 1.0f);
-        current_table += 64;
-        if (board.has_castling_rights<BLACK, false>()) std::fill_n(current_table, 64, 1.0f);
-        current_table += 64;
-
-        // En Passant (17)
-        if (const int ep_sq = board.en_passant_square; ep_sq != -1) {
-            current_table[ep_sq] = 1.0f;
-        }
-        current_table += 64;
-
-        // Halfmove clock (18)
-        const float hm = static_cast<float>(board.moves_without_capture) / 100.0f;
-        std::fill_n(current_table, 64, hm);
-        current_table += 64;
+        // Halfmove clock (17) + Fullmove clock (18)
+        constexpr U8 max_hm = 100;
+        constexpr uint max_fm = 200;
+        const float hm = static_cast<float>(std::min(board.get_moves_without_capture(), max_hm)) / 100.0f;
+        std::fill_n(data, 64, hm);
+        data += 64;
+        const float fm = static_cast<float>(std::min(board.get_fullmove_number(), max_fm)) / 200.0f;
+        std::fill_n(data, 64, fm);
+        data += 64;
 
         // Repetitions (19)
-        if (board.is_repetition()) {
-            std::fill_n(current_table, 64, 1.0f);
+        if (board.is_repetition(2)) {
+            std::fill_n(data, 64, 1.0f);
         }
         return tensor.to(torch::kBFloat16);
+    }
+
+    U16 get_net_move_index_73(const moves::Move move) {
+        const auto from = moves::get_from(move);
+        const auto to = moves::get_to(move);
+        const auto piece = moves::get_promoted_piece(moves::get_flag(move));
+
+        const int dr = (from / 8) - (to / 8);
+        const int dc = (from % 8) - (to % 8);
+
+        // Under-promotions
+        if (piece != NO_PIECE and piece != QUEEN) {
+            int promo_idx;
+            switch (piece) {
+                case KNIGHT: promo_idx = 0; break;
+                case BISHOP: promo_idx = 1; break;
+                case ROOK: promo_idx = 2; break;
+                default: throw std::runtime_error("Invalid promotion piece");
+            }
+
+            const auto direction = dc + 1; // 0 - left, 1 - center, 2 - right
+            return from * 73 + 64 + (promo_idx * 3) + direction;
+        }
+        // Knight moves
+        for (int i = 0; i < 8; ++i) {
+            const auto& [ddr, ddc] = KNIGHT_DELTAS[i];
+            if (dr == ddr && dc == ddc) {
+                return from * 73 + 56 + i;
+            }
+        }
+
+        // Queen moves and promotion
+        for (int dir_idx=0; dir_idx < 8; ++dir_idx) {
+            const auto& [ddr, ddc] = QUEEN_DIRECTIONS[dir_idx];
+            for (int dist = 1; dist < 8; ++dist) {
+                if (dr == ddr * dist && dc == ddc * dist) {
+                    const auto move_idx = dir_idx * 7 + (dist-1);
+                    return from * 73 + move_idx;
+                }
+            }
+        }
+        throw std::runtime_error("Cannot encode move: " + std::to_string(move));
     }
 
     U16 get_net_move_index(const moves::Move move) {
@@ -101,7 +158,7 @@ namespace nn {
     }
 
 
-    std::tuple<int, int, int>  process_move(const int value) {
+    std::tuple<int, int, int> process_move(const int value) {
         const int from_sq = value / 64;
         int to_sq = value % 64;
 
@@ -119,5 +176,37 @@ namespace nn {
         }
 
         return {from_sq, to_sq, promotion_piece};
+    }
+
+    std::tuple<int, int, int> process_move_73(const int value) {
+        const int from_sq = value / 73;
+        const int plane = value % 73;
+
+        // Queen-style moves (0-55): 8 directions × 7 distances
+        if (plane < 56) {
+            const int dir_idx = plane / 7;
+            const int dist = plane % 7 + 1;
+            const auto [dr, dc] = QUEEN_DIRECTIONS[dir_idx];
+            const int from_row = from_sq / 8;
+            const int from_col = from_sq % 8;
+            const int to_sq = (from_row + dr * dist) * 8 + (from_col + dc * dist);
+            return {from_sq, to_sq, QUEEN}; // QUEEN = no promotion or queen promo
+        }
+
+        // Knight moves (56-63)
+        if (plane < 64) {
+            const auto [dr, dc] = KNIGHT_DELTAS[plane - 56];
+            const int from_row = from_sq / 8;
+            const int from_col = from_sq % 8;
+            const int to_sq = (from_row + dr) * 8 + (from_col + dc);
+            return {from_sq, to_sq, NO_PIECE};
+        }
+
+        // Underpromotions (64-72): 3 pieces × 3 directions
+        const int promo_idx = (plane - 64) / 3;
+        const int direction = (plane - 64) % 3; // 0=left, 1=center, 2=right
+        constexpr std::array PROMOS = {KNIGHT, BISHOP, ROOK};
+        const int to_sq = (from_sq + 8) + (direction - 1); // +8 = one rank up, direction offset
+        return {from_sq, to_sq, PROMOS[promo_idx]};
     }
 }

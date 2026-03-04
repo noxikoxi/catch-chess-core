@@ -32,16 +32,19 @@ class Board {
     std::vector<StateInfo> history;
     U64 board_hash = 0ULL;
     U64 pawns_board_hash = 0ULL;
+
+    // stored in 4 smallest bits
+    // black king castle, queen castle, white king castle, queen castle,
+    U8 possible_castling = 0b1111;
+
+    U8 moves_without_capture = 0;
+    uint halfmoves_number = 0;
 public:
     U64 occupied_bitboards[3] = {};
     SQUARE king_sq[2] = {};
 
     COLOR color_to_move = WHITE;
     int en_passant_square = NO_SQ;
-    // stored in 4 smallest bits
-    // black king castle, queen castle, white king castle, queen castle,
-    U8 possible_castling = 0b1111;
-    U8 moves_without_capture = 0;
 
 
     Board(){
@@ -103,8 +106,8 @@ public:
     void make_null_move();
     void unmake_null_move();
 
-    [[nodiscard]] bool is_repetition() const;
-    [[nodiscard]] int get_moves_without_capture() const;
+    [[nodiscard]] bool is_repetition(int count=3) const;
+    [[nodiscard]] U8 get_moves_without_capture() const {return moves_without_capture;};
 
     void reset_position();
     void clear_position();
@@ -122,20 +125,22 @@ public:
         return WHITE;
     }
 
-    template <COLOR c, bool kingside>
-    [[nodiscard]] bool has_castling_rights() const {
-        if constexpr (c == WHITE) {
-            if constexpr (kingside) {
+    [[nodiscard]] uint get_fullmove_number() const {return halfmoves_number * 2;}
+
+    [[nodiscard]] U8 get_possible_castling() const {return possible_castling;}
+
+    template <bool kingside>
+    [[nodiscard]] bool has_castling_rights(const COLOR c) const {
+        if constexpr (kingside) {
+            if (c == WHITE) {
                 return (possible_castling & WHITE_OO) != 0;
-            } else {
+            }
+            return (possible_castling & BLACK_OO) != 0;
+        } else {
+            if (c == WHITE) {
                 return (possible_castling & WHITE_OO0) != 0;
             }
-        } else {
-            if constexpr (kingside) {
-                return (possible_castling & BLACK_OO) != 0;
-            } else {
-                return (possible_castling & BLACK_OO0) != 0;
-            }
+            return (possible_castling & BLACK_OO0) != 0;
         }
     }
 };

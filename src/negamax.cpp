@@ -171,7 +171,7 @@ namespace negamax {
         ++search::nodes;
 
         // Draw
-        if (ply > 0 && (b.is_repetition() || b.moves_without_capture >= 100)) {
+        if (ply > 0 && (b.is_repetition() || b.get_moves_without_capture() >= 100)) {
             return 0;
         }
 

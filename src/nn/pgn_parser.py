@@ -26,8 +26,8 @@ def to_bitboard_table(board: chess.Board):
     -  4: castling rights (12-15)
     -  1: en-passant (16)
     -  1: halfmoves clock (17)
-    -  1: repetition (18)
-    -  1: total moves (19)
+    -  1: total moves (18)
+    -  1: repetition (19)
     Total: 20 planes
     """
     data_tensor = np.zeros((20, 8, 8), dtype=np.uint8)
@@ -61,12 +61,12 @@ def to_bitboard_table(board: chess.Board):
     # Halfmove clock (17)
     data_tensor[17] = min(board.halfmove_clock, 100)
 
-    # Repetitions (18)
-    if board.is_repetition(2):
-        data_tensor[18] = 1
+    # Total moves (18)
+    data_tensor[18] = min(board.fullmove_number, 200)
 
-    # Total moves (19)
-    data_tensor[19] = min(board.fullmove_number, 200)
+    # Repetitions (19)
+    if board.is_repetition(2):
+        data_tensor[19] = 1
 
     return data_tensor
 

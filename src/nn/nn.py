@@ -70,14 +70,14 @@ class EarlyStopping:
         else:
             self.counter += 1
             if self.verbose:
-                print(f'EarlyStopping counter: {self.counter} out of {self.patience}')
+                tqdm.write(f'EarlyStopping counter: {self.counter} out of {self.patience}')
             if self.counter >= self.patience:
                 self.early_stop = True
 
 
     def save_checkpoint(self, val_loss, model):
         if self.verbose:
-            print(f'Validation loss decreased ({self.val_loss_min:.6f} --> {val_loss:.6f}).  Saving model ...')
+            tqdm.write(f'Validation loss decreased ({self.val_loss_min:.6f} --> {val_loss:.6f}).  Saving model ...')
 
         orig_device = next(model.parameters()).device
         orig_dtype = next(model.parameters()).dtype
@@ -240,7 +240,7 @@ def train(
 
     early_stopping = EarlyStopping(patience=6, verbose=True, path= weights_path / "best_model.pt")
 
-    print("Training started. Press Ctrl+C to stop and save results.")
+    tqdm.write("Training started. Press Ctrl+C to stop and save results.")
     try:
         while current_iteration < total_iterations:
             for X, y_pol, y_val, y_moves in train_loader:
@@ -262,6 +262,14 @@ def train(
                         train_history["policy_loss"].append(loss_p.item())
                         train_history["value_loss"].append(loss_v.item())
                         train_history["moves_left_loss"].append(loss_m.item())
+
+                        pbar.set_postfix({
+                            "loss": f"{loss.item():.4f}",
+                            "pol": f"{loss_p.item():.4f}",
+                            "val": f"{loss_v.item():.4f}",
+                            "ml": f"{loss_m.item():.4f}",
+                            "lr": f"{lr_scheduler.get_last_lr()[0]:.6f}",
+                        })
 
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
@@ -306,17 +314,16 @@ def train(
                     test_history['value_loss'].append(avg_val_mse)
                     test_history['moves_left_loss'].append(avg_moves_left)
 
-                    pbar.set_postfix({
-                        "loss": f"{loss.item():.4f}",
-                        "test_value_loss": f"{avg_val_mse:.4f}",
-                        "test_acc": f"{avg_acc:.2%}",
-                        "moves_left_loss": f"{avg_moves_left:.4f}",
-                        "lr": f"{lr_scheduler.get_last_lr()[0]}",
-                    })
+                    tqdm.write(
+                        f"[TEST  {current_iteration:>6}] "
+                        f"acc={avg_acc:.2%} "
+                        f"val={avg_val_mse:.4f} "
+                        f"ml={avg_moves_left:.4f}"
+                    )
 
                     early_stopping(avg_val_mse, model)
                     if early_stopping.early_stop:
-                        print("Early stopping...")
+                        tqdm.write("Early stopping...")
                         break
 
                     model.train()
@@ -334,8 +341,8 @@ def train(
                     model.train()
         pbar.close()
     except KeyboardInterrupt:
-        print("\n[!] Training interrupted by user.")
-        print("Saving the current state and generating final plots...")
+        tqdm.write("\n[!] Training interrupted by user.")
+        tqdm.write("Saving the current state and generating final plots...")
     finally:
         # This block runs ALWAYS (whether training finished or was interrupted)
 
@@ -417,7 +424,7 @@ def train(
         model.to("cpu").to(torch.float32)
         example_input = torch.randn(1, 20, 8, 8).to(torch.float32)
         torch.jit.trace(model, example_input).save(final_path)
-        print(f"Model saved at {final_path}")
+        tqdm.write(f"Model saved at {final_path}")
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ namespace nn {
         const auto i_ptr = indices.data_ptr<long>();
 
         for (int i = 0; i < values.size(0); ++i) {
-            const auto move_tuple = process_move(static_cast<int>(i_ptr[i]));
+            const auto move_tuple = process_move_73(static_cast<int>(i_ptr[i]));
             display_list.push_back({move_to_str(move_tuple), v_ptr[i]});
         }
         print_results_table(os, "Raw Predictions", pred.value, display_list);
@@ -110,19 +110,22 @@ namespace nn {
         const auto output_tuple = output.toTuple();
 
         const at::Tensor value_tensor = output_tuple->elements()[1].toTensor();
+        const at::Tensor moves_left_tensor = output_tuple->elements()[2].toTensor();
 
         return {
             output_tuple->elements()[0].toTensor(),
-            value_tensor.item<at::BFloat16>()
+            value_tensor.item<at::BFloat16>(),
+            moves_left_tensor.item<at::BFloat16>(),
         };
 
     }
 
     // Returns only legal moves with score
     Prediction ChessNet::predict(Board &board) {
-        auto [policy_tensor, value] = raw_predict(board);
+        auto [policy_tensor, moves_left, value] = raw_predict(board);
         auto legal_moves = moves::MoveList();
         Prediction res{};
+        res.moves_left = moves_left * 200.0f; // It was normalized as / 200
 
         moves::generate_legal_moves(board, legal_moves);
 
@@ -139,7 +142,7 @@ namespace nn {
         res.n_moves = legal_moves.size();
         for (int i = 0; i < legal_moves.size(); ++i) {
             const auto move = legal_moves.moves[i];
-            const auto idx = get_net_move_index(move);
+            const auto idx = get_net_move_index_73(move);
             float logit = policy_data[idx];
             res.legal_policy[i] = {move, logit};
         }
@@ -164,6 +167,7 @@ namespace nn {
 
         const at::Tensor policy_batch = output->elements()[0].toTensor().to(torch::kCPU); // [count, moves_dim]
         const at::Tensor value_batch  = output->elements()[1].toTensor().to(torch::kCPU); // [count, 1]
+        const at::Tensor moves_left_batch = output->elements()[2].toTensor().to(torch::kFloat32).to(torch::kCPU);
 
         std::array<Prediction, config::BATCH_SIZE> results;
 
@@ -172,6 +176,7 @@ namespace nn {
             moves::generate_legal_moves(*boards[i], legal_moves);
 
             Prediction res{};
+            res.moves_left = moves_left_batch[i].item<at::BFloat16>() * 200.0f; // It was normalized as / 200
 
             if (legal_moves.size() == 0) {
                 res.value = boards[i]->is_in_check() ? -1.0f : 0.0f;
@@ -186,7 +191,7 @@ namespace nn {
             const auto* policy_data = policy_batch[i].data_ptr<at::BFloat16>();
             for (int j = 0; j < legal_moves.size(); ++j) {
                 const auto move = legal_moves.moves[j];
-                const auto idx = get_net_move_index(move);
+                const auto idx = get_net_move_index_73(move);
                 assert(idx >= 0 && idx < 4288 && "Move index out of bounds!");
                 res.legal_policy[j] = { move, policy_data[idx] };
             }

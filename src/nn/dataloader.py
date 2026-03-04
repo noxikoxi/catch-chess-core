@@ -21,7 +21,7 @@ class ChessDataset(Dataset):
         x = row[:1280].view(np.uint8).reshape(20, 8, 8).astype(np.float32)
         x_float = torch.from_numpy(x.astype(np.float32))
         x_float[17] /= 100.0 # halfmoves normalization
-        x_float[19] /= 200.0 # total_moves normalization
+        x_float[18] /= 200.0 # total_moves normalization
 
         y_policy = row[1280:1282].view(np.uint16)[0]
         y_value = row[1282:1286].view(np.float32)[0]
