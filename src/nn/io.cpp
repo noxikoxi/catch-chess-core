@@ -33,13 +33,13 @@ namespace nn {
         current_table += 64;
 
         // Castlings (13-16)
-        if (board.has_castling_rights<WHITE, true>())  std::fill_n(current_table, 64, 1.0f);
+        if (board.has_castling_rights<true>(WHITE))  std::fill_n(current_table, 64, 1.0f);
         current_table += 64;
-        if (board.has_castling_rights<WHITE, false>()) std::fill_n(current_table, 64, 1.0f);
+        if (board.has_castling_rights<false>(WHITE)) std::fill_n(current_table, 64, 1.0f);
         current_table += 64;
-        if (board.has_castling_rights<BLACK, true>()) std::fill_n(current_table, 64, 1.0f);
+        if (board.has_castling_rights<true>(WHITE)) std::fill_n(current_table, 64, 1.0f);
         current_table += 64;
-        if (board.has_castling_rights<BLACK, false>()) std::fill_n(current_table, 64, 1.0f);
+        if (board.has_castling_rights<false>(WHITE)) std::fill_n(current_table, 64, 1.0f);
         current_table += 64;
 
         // En Passant (17)
@@ -49,7 +49,8 @@ namespace nn {
         current_table += 64;
 
         // Halfmove clock (18)
-        const float hm = static_cast<float>(board.moves_without_capture) / 100.0f;
+        constexpr U8 max_hm = 100;
+        const float hm = static_cast<float>(std::min(board.get_moves_without_capture(), max_hm)) / 100.0f;
         std::fill_n(current_table, 64, hm);
         current_table += 64;
 

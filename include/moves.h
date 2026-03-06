@@ -61,6 +61,8 @@ namespace moves {
         return NO_PIECE;
     }
 
+    Move mirror_move(Move move);
+
     // Generates pseudo-legal moves (king may be attacked after those moves)
     void generate_moves(const Board& board, MoveList& list);
     void generate_moves_qsearch(const Board& board, MoveList& list);

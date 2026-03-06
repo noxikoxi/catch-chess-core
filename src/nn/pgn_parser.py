@@ -46,7 +46,7 @@ def to_bitboard_table(board: chess.Board):
         data_tensor[17, row, col] = 1
 
     # Halfmoves (18)
-    data_tensor[18] = board.halfmove_clock
+    data_tensor[18] = min(board.halfmove_clock, 100)
 
     # Repetitions (19)
     if board.is_repetition(2):

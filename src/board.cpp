@@ -90,6 +90,7 @@ void Board::make_move(const moves::Move move) {
 
     color_to_move = enemy_color;
     board_hash ^= zobrist::color_key;
+    ++halfmoves_number;
 }
 
 void Board::unmake_move(const moves::Move move) {
@@ -141,6 +142,7 @@ void Board::unmake_move(const moves::Move move) {
     moves_without_capture = last_state.moves_without_capture;
 
     history.pop_back();
+    --halfmoves_number;
 }
 
 void Board::make_null_move() {
@@ -160,6 +162,7 @@ void Board::make_null_move() {
         board_hash ^= zobrist::en_passant_columns_keys[en_passant_square % 8];
     }
     en_passant_square = NO_SQ;
+    ++halfmoves_number;
 }
 
 void Board::unmake_null_move() {
@@ -173,22 +176,23 @@ void Board::unmake_null_move() {
     board_hash = state.board_hash;
     pawns_board_hash = state.pawns_board_hash;
     moves_without_capture = state.moves_without_capture - 1;
+    --halfmoves_number;
 }
 
-bool Board::is_repetition() const {
+bool Board::is_repetition(int count) const {
     const auto size = static_cast<int>(history.size());
     if (size < 4 || moves_without_capture < 4) return false;
 
     auto end = std::max(0, size - moves_without_capture);
 
     for (auto i = size - 2; i >= end; i -= 2) {
-        if (history[i].board_hash == board_hash) return true;
+        if (history[i].board_hash == board_hash) {
+            if (--count == 0) {
+                return true;
+            }
+        }
     }
     return false;
-}
-
-int Board::get_moves_without_capture() const {
-    return history.back().moves_without_capture;
 }
 
 U64 Board::get_attacks_by_color(const COLOR color) const {
