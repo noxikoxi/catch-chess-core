@@ -70,14 +70,14 @@ class EarlyStopping:
         else:
             self.counter += 1
             if self.verbose:
-                print(f'EarlyStopping counter: {self.counter} out of {self.patience}')
+                tqdm.write(f'EarlyStopping counter: {self.counter} out of {self.patience}')
             if self.counter >= self.patience:
                 self.early_stop = True
 
 
     def save_checkpoint(self, val_loss, model):
         if self.verbose:
-            print(f'Validation loss decreased ({self.val_loss_min:.6f} --> {val_loss:.6f}).  Saving model ...')
+            tqdm.write(f'Validation loss decreased ({self.val_loss_min:.6f} --> {val_loss:.6f}).  Saving model ...')
 
         orig_device = next(model.parameters()).device
         orig_dtype = next(model.parameters()).dtype
@@ -268,7 +268,7 @@ def train(
                     total_correct = 0
                     total_value_loss = 0.0
 
-                    with torch.no_grad():
+                    with torch.no_grad(), torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16):
                         # Check how many correct moves network predicted
                         for x_test, y_p, y_v in test_loader:
                             x_test = x_test.to(device)
@@ -298,7 +298,7 @@ def train(
 
                     early_stopping(avg_val_mse, model)
                     if early_stopping.early_stop:
-                        print("Early stopping...")
+                        tqdm.write("Early stopping...")
                         break
 
                     model.train()
@@ -307,8 +307,8 @@ def train(
                 pbar.update(1)
         pbar.close()
     except KeyboardInterrupt:
-        print("\n[!] Training interrupted by user.")
-        print("Saving the current state and generating final plots...")
+        tqdm.write("\n[!] Training interrupted by user.")
+        tqdm.write("Saving the current state and generating final plots...")
     finally:
         # This block runs ALWAYS (whether training finished or was interrupted)
 
@@ -351,7 +351,7 @@ def train(
 
         # Policy Accuracy
         plt.subplot(1, 2, 1)
-        plt.plot(test_df['iteration'], test_df['policy_acc'], marker='o', color='green', linewidth=2)
+        plt.plot(test_df['iteration'], test_df['policy_acc'], color='green', linewidth=2)
         plt.title('Test Policy Accuracy (Top-1)')
         plt.ylabel('Accuracy (%)')
         plt.xlabel('Iteration')
@@ -359,7 +359,7 @@ def train(
 
         # Value MSE
         plt.subplot(1, 2, 2)
-        plt.plot(test_df['iteration'], test_df['value_loss'], marker='s', color='darkred', linewidth=2)
+        plt.plot(test_df['iteration'], test_df['value_loss'], color='darkred', linewidth=2)
         plt.title('Test Value MSE')
         plt.ylabel('MSE Loss')
         plt.xlabel('Iteration')
@@ -374,7 +374,7 @@ def train(
         model.to("cpu").to(torch.float32)
         example_input = torch.randn(1, 20, 8, 8).to(torch.float32)
         torch.jit.trace(model, example_input).save(final_path)
-        print(f"Model saved at {final_path}")
+        tqdm.write(f"Model saved at {final_path}")
 
 def restricted_float(x):
     try:

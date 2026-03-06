@@ -13,7 +13,7 @@ namespace nn {
     };
     struct Prediction {
         float value;
-        alignas(64) std::array<std::pair<moves::Move, at::BFloat16>, config::MAX_LEGAL_MOVES> legal_policy;
+        alignas(64) std::array<std::pair<moves::Move, float>, config::MAX_LEGAL_MOVES> legal_policy;
         size_t n_moves;
     };
 

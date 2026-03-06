@@ -66,7 +66,7 @@ namespace nn {
     bool ChessNet::load_model(const std::filesystem::path &path, const torch::Device device) {
         try {
             model = torch::jit::load(path.string(), device);
-            model.to(torch::kBFloat16);
+            model.to(torch::kFloat32);
 
             // Evaluation mode
             model.eval();
@@ -113,7 +113,7 @@ namespace nn {
 
         return {
             output_tuple->elements()[0].toTensor(),
-            value_tensor.item<at::BFloat16>()
+            value_tensor.item<float>()
         };
 
     }
@@ -133,7 +133,7 @@ namespace nn {
         }
 
         const auto cpu_policy = policy_tensor.to(torch::kCPU).flatten();
-        const auto* policy_data = cpu_policy.data_ptr<at::BFloat16>();
+        const auto* policy_data = cpu_policy.data_ptr<float>();
 
         res.value = value;
         res.n_moves = legal_moves.size();
@@ -151,7 +151,7 @@ namespace nn {
 
     std::array<Prediction, config::BATCH_SIZE> ChessNet::predict_batch(const std::array<Board *, config::BATCH_SIZE> &boards, const int count) {
         // Stack all board tensors
-        auto input = torch::zeros({count, 20, 8, 8}, torch::kBFloat16);
+        auto input = torch::zeros({count, 20, 8, 8});
         for (int i = 0; i < count; ++i) {
             input[i] = board_to_tensor(*boards[i]).squeeze(0); // Delete batch dimension
         }
@@ -180,14 +180,13 @@ namespace nn {
                 continue;
             }
 
-            res.value = value_batch[i].item<at::BFloat16>();
+            res.value = value_batch[i].item<float>();
             res.n_moves = legal_moves.size();
 
-            const auto* policy_data = policy_batch[i].data_ptr<at::BFloat16>();
+            const auto* policy_data = policy_batch[i].data_ptr<float>();
             for (int j = 0; j < legal_moves.size(); ++j) {
                 const auto move = legal_moves.moves[j];
                 const auto idx = get_net_move_index(move);
-                assert(idx >= 0 && idx < 4288 && "Move index out of bounds!");
                 res.legal_policy[j] = { move, policy_data[idx] };
             }
 
