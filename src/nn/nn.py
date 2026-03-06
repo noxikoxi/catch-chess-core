@@ -221,7 +221,7 @@ def train(
 
     model.train()
     current_iteration = 0
-    pbar = tqdm(total=total_iterations, desc="Training")
+    pbar = tqdm(total=total_iterations, desc="Training", ncols=120, dynamic_ncols=False)
 
     train_history = {
         'iteration': [],
