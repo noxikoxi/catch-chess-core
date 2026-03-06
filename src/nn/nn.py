@@ -147,20 +147,22 @@ def train(
         residual_layers: int,
         test_every_iterations: int = 1000,
         save_train_history_every_iterations: int = 100,
-        use_se: bool = False
+        use_se: bool = False,
+        channels: int = 256,
+        test_size: float = 0.1,
 ):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using: {device} device")
 
     full_dataset = ChessDataset(dataset_path)
-    train_size = int(0.96 * len(full_dataset))
-    test_size = len(full_dataset) - train_size
+    train_size = int((1-test_size) * len(full_dataset))
+    dataset_test_size = len(full_dataset) - train_size
 
-    generator = torch.Generator().manual_seed(42)
+    generator = torch.Generator().manual_seed(44)
 
     train_dataset, test_dataset = random_split(
         full_dataset,
-        [train_size, test_size],
+        [train_size, dataset_test_size],
         generator=generator
     )
 
@@ -179,7 +181,7 @@ def train(
         num_workers=n_workers,
         pin_memory=True
     )
-    model = ChessNet(residual_layers, use_se=use_se).to(device)
+    model = ChessNet(residual_layers, use_se=use_se, channels=channels).to(device)
 
     summary(model, (20, 8, 8))
 
@@ -281,8 +283,8 @@ def train(
                             val_loss = torch.nn.functional.mse_loss(value_pred.squeeze(), y_v)
                             total_value_loss += val_loss.item() * x_test.size(0)
 
-                    avg_acc = total_correct / test_size
-                    avg_val_mse = total_value_loss / test_size
+                    avg_acc = total_correct / dataset_test_size
+                    avg_val_mse = total_value_loss / dataset_test_size
 
                     test_history['iteration'].append(current_iteration)
                     test_history['policy_acc'].append(avg_acc)
@@ -374,6 +376,15 @@ def train(
         torch.jit.trace(model, example_input).save(final_path)
         print(f"Model saved at {final_path}")
 
+def restricted_float(x):
+    try:
+        x = float(x)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{x} not a floating-point literal")
+
+    if x <= 0.0 or x >= 1.0:
+        raise argparse.ArgumentTypeError(f"{x} not in range (0.0, 1.0)")
+    return x
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -381,9 +392,17 @@ if __name__ == "__main__":
     parser.add_argument("--weights_path", type=pathlib.Path, default=pathlib.Path("./weights"))
     parser.add_argument("--batch_size", type=int, default=1024)
     parser.add_argument("--residual_layers", type=int, default=10)
+    parser.add_argument("--channels", type=int, default=256)
     parser.add_argument("--iterations", type=int, default=50_000)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--use_se", type=bool, default=False)
+    parser.add_argument(
+        "--test_size",
+        type=restricted_float,
+        default=0.1,
+        help="Size of the test split (between 0.0 and 1.0)"
+    )
+
     args = parser.parse_args()
 
     train(
@@ -393,5 +412,7 @@ if __name__ == "__main__":
         batch_size=args.batch_size,
         n_workers=args.threads,
         residual_layers=args.residual_layers,
-        use_se=args.use_se
+        use_se=args.use_se,
+        channels=args.channels,
+        test_size=args.test_size
     )
