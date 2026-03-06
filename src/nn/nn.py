@@ -13,7 +13,8 @@ import numpy as np
 
 
 class ResidualBlock(nn.Module):
-    def __init__(self, channels, kernel_size=3, padding='same', activation=nn.ReLU()):
+    # Squeeze and Excitation block used if `use_se`= true
+    def __init__(self, channels, se_ratio=4, kernel_size=3, padding='same', activation=nn.ReLU(), use_se=False):
         super().__init__()
         self.conv1 = nn.Conv2d(channels, channels, kernel_size=kernel_size, padding=padding)
         self.bn1 = nn.BatchNorm2d(channels)
@@ -21,10 +22,29 @@ class ResidualBlock(nn.Module):
         self.bn2 = nn.BatchNorm2d(channels)
         self.activation = activation
 
+        self.use_se = use_se
+        self.se_fc1 = None
+        self.se_fc2 = None
+        if self.use_se:
+            self.se_fc1 = nn.Linear(channels, channels // se_ratio)
+            self.se_fc2 = nn.Linear(channels // se_ratio, channels * 2)
+
     def forward(self, x):
         residual = x
         out = self.activation(self.bn1(self.conv1(x)))
         out = self.bn2(self.conv2(out))
+
+        if self.use_se:
+            # Global average pool
+            se = out.mean(dim=[2, 3]) # [B, C, 8, 8] -> [B, C, 1]
+            se = self.activation(self.se_fc1(se))
+            se = self.se_fc2(se)
+
+            scale, bias = se.chunk(2, dim=1) # split into two equal parts, Both with shape [B, C]
+            scale = torch.sigmoid(scale).unsqueeze(-1).unsqueeze(-1) # [B, C] -> [B, C, 1, 1]
+            bias = bias.unsqueeze(-1).unsqueeze(-1) # [B, C] -> [B, C, 1, 1]
+            out = out * scale + bias
+
         return self.activation(out + residual)
 
 
@@ -77,7 +97,7 @@ class EarlyStopping:
 
 # Define model
 class ChessNet(nn.Module):
-    def __init__(self, residual_blocks=10, channels=256):
+    def __init__(self, residual_blocks=10, channels=256, use_se=False):
         super(ChessNet, self).__init__()
         # Input: 20 tables
         self.conv_input = nn.Sequential(
@@ -87,7 +107,7 @@ class ChessNet(nn.Module):
         )
 
         self.residual_layers = nn.Sequential(
-            *[ResidualBlock(channels) for _ in range(residual_blocks)],
+            *[ResidualBlock(channels, use_se=use_se) for _ in range(residual_blocks)],
         )
 
         # Policy head (From-To moves)
@@ -125,9 +145,9 @@ def train(
         batch_size: int,
         n_workers: int,
         residual_layers: int,
-        save_every_iterations: int = 10000,
         test_every_iterations: int = 1000,
         save_train_history_every_iterations: int = 100,
+        use_se: bool = False
 ):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using: {device} device")
@@ -159,7 +179,7 @@ def train(
         num_workers=n_workers,
         pin_memory=True
     )
-    model = ChessNet(residual_layers).to(device)
+    model = ChessNet(residual_layers, use_se=use_se).to(device)
 
     summary(model, (20, 8, 8))
 
@@ -169,24 +189,18 @@ def train(
 
     weights_path.mkdir(parents=True, exist_ok=True)
 
-    def chess_lr_schedule(current_iter):
-        if current_iter < total_iterations / 20:
-            return 0.01
-        elif current_iter < total_iterations / 10:
-            return 0.1
-        elif current_iter < total_iterations / 5:
-            return 0.01
-        else:
-            return 0.001
-
     optimizer = optim.SGD(
         model.parameters(),
-        lr=0.1,
+        lr=0.2,
         momentum=0.9,
         weight_decay=0.0001
     )
 
-    lr_scheduler = optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=chess_lr_schedule)
+    lr_scheduler = optim.lr_scheduler.CosineAnnealingLR(
+        optimizer,
+        T_max=total_iterations,
+        eta_min=1e-4
+    )
 
     # Loss criteria
     criterion_policy = nn.CrossEntropyLoss()
@@ -194,7 +208,7 @@ def train(
 
     model.train()
     current_iteration = 0
-    pbar = tqdm(total=total_iterations, desc="Training")
+    pbar = tqdm(total=total_iterations, desc="Training", ncols=120, dynamic_ncols=False)
 
     train_history = {
         'iteration': [],
@@ -230,6 +244,13 @@ def train(
                         train_history["loss"].append(loss.item())
                         train_history["policy_loss"].append(loss_p.item())
                         train_history["value_loss"].append(loss_v.item())
+
+                        pbar.set_postfix({
+                            "loss": f"{loss.item():.4f}",
+                            "pol": f"{loss_p.item():.4f}",
+                            "val": f"{loss_v.item():.4f}",
+                            "lr": f"{lr_scheduler.get_last_lr()[0]:.6f}",
+                        })
 
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
@@ -267,12 +288,11 @@ def train(
                     test_history['policy_acc'].append(avg_acc)
                     test_history['value_loss'].append(avg_val_mse)
 
-                    pbar.set_postfix({
-                        "loss": f"{loss.item():.4f}",
-                        "test_value_loss": f"{avg_val_mse:.4f}",
-                        "test_acc": f"{avg_acc:.2%}",
-                        "lr": f"{lr_scheduler.get_last_lr()[0]}",
-                    })
+                    tqdm.write(
+                        f"[TEST  {current_iteration:>6}] "
+                        f"acc={avg_acc:.2%} "
+                        f"val={avg_val_mse:.4f} "
+                    )
 
                     early_stopping(avg_val_mse, model)
                     if early_stopping.early_stop:
@@ -283,15 +303,6 @@ def train(
 
                 current_iteration += 1
                 pbar.update(1)
-
-                if current_iteration % save_every_iterations == 0:
-                    ckpt_path = args.weights_path / f"model_it{current_iteration}.pt"
-                    # Saved as TorchScript for C++
-                    model.eval()
-                    model.to("cpu").to(torch.float32)
-                    example_input = torch.randn(1, 20, 8, 8).to(torch.float32)
-                    torch.jit.trace(model, example_input).save(ckpt_path)
-                    model.train()
         pbar.close()
     except KeyboardInterrupt:
         print("\n[!] Training interrupted by user.")
@@ -372,6 +383,7 @@ if __name__ == "__main__":
     parser.add_argument("--residual_layers", type=int, default=10)
     parser.add_argument("--iterations", type=int, default=50_000)
     parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--use_se", type=bool, default=False)
     args = parser.parse_args()
 
     train(
@@ -381,4 +393,5 @@ if __name__ == "__main__":
         batch_size=args.batch_size,
         n_workers=args.threads,
         residual_layers=args.residual_layers,
+        use_se=args.use_se
     )
