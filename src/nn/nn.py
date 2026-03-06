@@ -157,7 +157,6 @@ def train(
         batch_size: int,
         n_workers: int,
         residual_layers: int,
-        save_every_iterations: int = 10000,
         test_every_iterations: int = 1000,
         save_train_history_every_iterations: int = 100,
         use_se: bool = False
@@ -286,7 +285,7 @@ def train(
                     total_value_loss = 0.0
                     total_moves_left_loss = 0.0
 
-                    with torch.no_grad():
+                    with torch.no_grad(), torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16):
                         # Check how many correct moves network predicted
                         for x_test, y_p, y_v, y_m in test_loader:
                             x_test = x_test.to(device)
@@ -330,15 +329,6 @@ def train(
 
                 current_iteration += 1
                 pbar.update(1)
-
-                if current_iteration % save_every_iterations == 0:
-                    ckpt_path = args.weights_path / f"model_it{current_iteration}.pt"
-                    # Saved as TorchScript for C++
-                    model.eval()
-                    model.to("cpu").to(torch.float32)
-                    example_input = torch.randn(1, 20, 8, 8).to(torch.float32)
-                    torch.jit.trace(model, example_input).save(ckpt_path)
-                    model.train()
         pbar.close()
     except KeyboardInterrupt:
         tqdm.write("\n[!] Training interrupted by user.")
@@ -422,8 +412,9 @@ def train(
         final_path =  weights_path / "final_model.pt"
         model.eval()
         model.to("cpu").to(torch.float32)
-        example_input = torch.randn(1, 20, 8, 8).to(torch.float32)
-        torch.jit.trace(model, example_input).save(final_path)
+        with torch.no_grad():
+            example_input = torch.randn(1, 20, 8, 8).to(torch.float32)
+            torch.jit.trace(model, example_input).save(final_path)
         tqdm.write(f"Model saved at {final_path}")
 
 

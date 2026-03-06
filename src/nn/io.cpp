@@ -80,8 +80,8 @@ namespace nn {
         const auto to = moves::get_to(move);
         const auto piece = moves::get_promoted_piece(moves::get_flag(move));
 
-        const int dr = (from / 8) - (to / 8);
-        const int dc = (from % 8) - (to % 8);
+        const int dr = (to / 8) - (from / 8);
+        const int dc = (to % 8) - (from % 8);
 
         // Under-promotions
         if (piece != NO_PIECE and piece != QUEEN) {

@@ -9,18 +9,20 @@
 ---
 
 ## 🚀 Version specification
-| Version         | Key Changes                                                          |
-|:----------------|:---------------------------------------------------------------------|
-| **v0.0**        | Move generation + perft.                                             |
-| **v0.1**        | The first stable release of the engine. <br/>Negamax, ID and TT.     |
-| **v0.2**        | Time managements improvements. Quiescence search, null move pruning. |
-| **v0.2.1**      | Late move reduction, aspiration window, scoring in moves to mate.    |
-| **v0.3**        | Principal variation search, reverse futility pruning.                |
-| **v0.4**        | Static exchange evaluation, counter moves history.                   |
-| **v1.0**        | Final version, improved evaluation function.                         |
-| **mcts v0.1**   | First mcts version, without nn calls cache.                          |
-| **mcts v0.1.1** | Cache for nn calls.                                                  |
-| **mcts v0.2**   | Batching for nn calls in gpu.                                        |
+| Version         | Key Changes                                                                 |
+|:----------------|:----------------------------------------------------------------------------|
+| **v0.0**        | Move generation + perft.                                                    |
+| **v0.1**        | The first stable release of the engine. <br/>Negamax, ID and TT.            |
+| **v0.2**        | Time managements improvements. Quiescence search, null move pruning.        |
+| **v0.2.1**      | Late move reduction, aspiration window, scoring in moves to mate.           |
+| **v0.3**        | Principal variation search, reverse futility pruning.                       |
+| **v0.4**        | Static exchange evaluation, counter moves history.                          |
+| **v1.0**        | Final version, improved evaluation function.                                |
+| **mcts v0.1**   | First mcts version, without nn calls cache.                                 |
+| **mcts v0.1.1** | Cache for nn calls.                                                         |
+| **mcts v0.2**   | Batching for nn calls in gpu.                                               |
+| **mcts v0.2.2** | Using bfloat16 type and tree_reuse.                                         |
+| **mcts v0.3**   | New nn architecture, flip for input encoding and move encoded in 73 planes. |
 
 
 ## 🚀 Version-to-Version Progress (Startpos)
@@ -35,6 +37,8 @@
 | **gpu mcts v0.1**   | 01.03.26 |    --     |    33    |   376764    | 3965  |   d2d4    |
 | **gpu mcts v0.1.1** | 01.03.26 |    --     |    35    |   686611    | 7227  |   d2d4    |
 | **gpu mcts v0.2**   | 02.03.26 |    --     |    22    |   3563875   | 37514 |   e2e4    |
+| **gpu mcts v0.2.2** | 04.03.26 |    --     |    23    |   5382439   | 56657 |   c2c4    |
+| **gpu mcts v0.3**   | 05.03.26 |    --     |    18    |   3701468   | 38962 |   e2e4    |
 ---
 
 ## 🚀 Version-to-Version Progress (Kiwiete)
@@ -48,7 +52,9 @@
 | **v1.0**            | 17.02.26 |    17     |    33    |    316M     | 3.33M |   d5xe6   |
 | **gpu mcts v0.1**   | 01.03.26 |    --     |    13    |   199598    | 2101  |   e1g1    |
 | **gpu mcts v0.1.1** | 01.03.26 |    --     |    14    |   277284    | 2918  |   e1g1    |
-| **gpu mcts v0.2**   | 02.03.26 |    --     |    21    |   1613704   | 16986 |   e2xa6   |
+| **gpu mcts v0.2**   | 02.03.26 |    --     |    11    |   1613704   | 16986 |   e2xa6   |
+| **gpu mcts v0.2.2** | 04.03.26 |    --     |    11    |   2246024   | 23642 |   e2xa6   |
+| **gpu mcts v0.3**   | 05.03.26 |    --     |    16    |   2085296   | 21950 |   c3b5    |
 ---
 
 ## 🚀 Version-to-Version Progress (Middlegame)
@@ -63,6 +69,8 @@
 | **gpu mcts v0.1**   | 01.03.26 |    --     |    22    |   356675    | 3754  |   c4c5    |
 | **gpu mcts v0.1.1** | 01.03.26 |    --     |    22    |   536887    | 5651  |   c4c5    |
 | **gpu mcts v0.2**   | 02.03.26 |    --     |    24    |   3596372   | 37856 |   c4c5    |
+| **gpu mcts v0.2.2** | 04.03.26 |    --     |    22    |   4928541   | 51879 |   c4c5    |
+| **gpu mcts v0.3**   | 05.03.26 |    --     |    23    |   3118458   | 32825 |   c4c5    |
 ---
 
 ## 🚀 Version-to-Version Progress (Pawn Endgame)
@@ -77,6 +85,8 @@
 | **gpu mcts v0.1**   | 01.03.26 |    --     |    25    |   327703    | 3449  |   g2xh3   |
 | **gpu mcts v0.1.1** | 01.03.26 |    --     |    25    |   540981    | 5694  |   g2xh3   |
 | **gpu mcts v0.2**   | 02.03.26 |    --     |    23    |   3969414   | 41783 |   g2xh3   |
+| **gpu mcts v0.2.2** | 04.03.26 |    --     |    21    |   6440610   | 67795 |   g2xh3   |
+| **gpu mcts v0.3**   | 05.03.26 |    --     |    31    |   4441230   | 46749 |   b4xf4   |
 ---
 
 ## Tested Engines

@@ -188,11 +188,19 @@ namespace nn {
             res.value = value_batch[i].item<at::BFloat16>();
             res.n_moves = legal_moves.size();
 
+            const bool flip = boards[i]->color_to_move == BLACK;
+
             const auto* policy_data = policy_batch[i].data_ptr<at::BFloat16>();
             for (int j = 0; j < legal_moves.size(); ++j) {
                 const auto move = legal_moves.moves[j];
-                const auto idx = get_net_move_index_73(move);
-                assert(idx >= 0 && idx < 4288 && "Move index out of bounds!");
+
+                int idx;
+                if (flip) {
+                    const auto mirrored_move = moves::mirror_move(move);
+                    idx = get_net_move_index_73(mirrored_move);
+                } else {
+                    idx = get_net_move_index_73(move);
+                }
                 res.legal_policy[j] = { move, policy_data[idx] };
             }
 

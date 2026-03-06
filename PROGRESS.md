@@ -27,6 +27,7 @@
 | **BF16 / remove GradScaler**                           |       ✅       |       ❌       |
 | **Input encoding fixes (norm + flip + 2x rep planes)** |       ✅       |       ❌       |
 | **SE blocks (ResBlock upgrade)**                       |       ✅       |       ❌       |
+| **Preallocate Node Pool**                              |       ❌       |       ❌       |
 | **WDL value head**                                     |       ❌       |       ❌       |
 | **Moves-left head**                                    |       ✅       |       ❌       |
 | **Plane-based move encoding**                          |       ✅       |       ❌       |

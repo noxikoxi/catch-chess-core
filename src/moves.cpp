@@ -231,6 +231,13 @@ namespace moves {
         list.moves_count = write_idx;
     }
 
+    Move mirror_move(const Move move) {
+        const auto from = get_from(move) ^ 56;
+        const auto to= get_to(move) ^ 56;
+        const auto flag = get_flag(move);
+        return create_move(from, to, flag);
+    }
+
     Move parse_string_to_move(Board &b, const std::string& move_str) {
         MoveList list;
         generate_legal_moves(b, list);

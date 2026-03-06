@@ -180,12 +180,17 @@ namespace mcts {
         if (config::verbose) {
             const U64 nps = search::nodes * 1000 / max_time_ms;
 
+            nn::Prediction best_pred{};
+            tt::table.get(board.hash(), best_pred);
+
             std::cout << "info seldepth " << search::max_seldepth;
             std::cout << " nodes " << search::nodes << " nps " << nps;
             std::cout << " scores cp " << best_move_node->get_q() << std::endl;
 
             std::cout << "info string cache_hit " << cache_hits
-                << " hit_rate " << (cache_hits * 100 / search::nodes) << "%" << std::endl;
+                << " hit_rate " << (cache_hits * 100 / search::nodes) << "%"
+                << " moves_left " << static_cast<int>(best_pred.moves_left)
+                << std::endl;
         }
 
         return best_move_node->move;

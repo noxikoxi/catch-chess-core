@@ -1,3 +1,43 @@
+
+new architecture nn
+=================================
+Final Nodes: 3799413
+Overall NPS: 39993
+Seldepth: 21
+Best Move: e2e4
+=================================
+Benchmarking: Kiwiete...
+info seldepth 15 nodes 2061657 nps 21701 scores cp 0.286092
+info string cache_hit 290815 hit_rate 14% moves_left 0
+
+=================================
+Final Nodes: 2061657
+Overall NPS: 21701
+Seldepth: 15
+Best Move: c3b5
+=================================
+Benchmarking: Middlegame...
+info seldepth 31 nodes 4035232 nps 42476 scores cp 0.356572
+info string cache_hit 286022 hit_rate 7% moves_left 0
+
+=================================
+Final Nodes: 4035232
+Overall NPS: 42476
+Seldepth: 31
+Best Move: c4c5
+=================================
+Benchmarking: Endgame...
+info seldepth 18 nodes 2990850 nps 31482 scores cp -0.0224092
+info string cache_hit 286244 hit_rate 9% moves_left 0
+
+=================================
+Final Nodes: 2990850
+Overall NPS: 31482
+Seldepth: 18
+Best Move: b4d4
+=================================
+
+------------------------------------------
 results for BF16
 
 =================================
