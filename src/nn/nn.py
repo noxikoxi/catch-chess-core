@@ -224,9 +224,9 @@ def train(
         'value_loss': []
     }
 
-    early_stopping = EarlyStopping(patience=6, verbose=True, path= weights_path / "best_model.pt")
+    early_stopping = EarlyStopping(patience=10, verbose=True, path= weights_path / "best_model.pt")
 
-    print("Training started. Press Ctrl+C to stop and save results.")
+    tqdm.write("Training started. Press Ctrl+C to stop and save results.")
     try:
         while current_iteration < total_iterations:
             for X, y_pol, y_val in train_loader:
@@ -299,6 +299,7 @@ def train(
                     early_stopping(avg_val_mse, model)
                     if early_stopping.early_stop:
                         tqdm.write("Early stopping...")
+                        current_iteration = total_iterations
                         break
 
                     model.train()
