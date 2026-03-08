@@ -73,6 +73,20 @@ namespace mcts {
 
         auto& net = nn::ChessNet::instance;
 
+        // Tree reuse
+        if (persistent_root == nullptr || last_move == 0) {
+            persistent_root = std::make_unique<Node>(nullptr, 0, 1.0f, 1);
+        }else {
+            if (const auto it = persistent_root->children.find(last_move); it != persistent_root->children.end()) {
+                auto new_root = std::move(it->second);
+                new_root->parent = nullptr;
+                persistent_root = std::move(new_root);
+            }else {
+                // This move wasn't explored, start from empty root
+                persistent_root = std::make_unique<Node>(nullptr, 0, 1.0f, 1);
+            }
+        }
+
         while (std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now() - start_time).count() < max_time_ms) {
             int eval_count = 0;
