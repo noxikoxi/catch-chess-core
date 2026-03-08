@@ -27,6 +27,8 @@ int main(const int argc, char** argv) {
 
     // NN singleton initialization
     nn::ChessNet::init(batch_size);
+    // MCTS tables init
+    mcts::init(batch_size);
 
     torch::Device device(torch::kCPU);
 

@@ -149,10 +149,10 @@ namespace nn {
         return res;
     }
 
-    std::span<const Prediction> ChessNet::predict_batch(const std::span<Board* const> boards, const int count) {
+    std::span<const Prediction> ChessNet::predict_batch(const std::span<Board* const> boards, const size_t count) {
         // Stack all board tensors
-        auto input = torch::zeros({count, 20, 8, 8});
-        for (int i = 0; i < count; ++i) {
+        auto input = torch::zeros({static_cast<int>(count), 20, 8, 8});
+        for (size_t i = 0; i < count; ++i) {
             input[i] = board_to_tensor(*boards[i]).squeeze(0); // Delete batch dimension
         }
 
@@ -165,7 +165,7 @@ namespace nn {
         const at::Tensor policy_batch = output->elements()[0].toTensor().to(torch::kCPU); // [count, moves_dim]
         const at::Tensor value_batch  = output->elements()[1].toTensor().to(torch::kCPU); // [count, 1]
 
-        for (int i = 0; i < count; ++i) {
+        for (size_t i = 0; i < count; ++i) {
             auto legal_moves = moves::MoveList();
             moves::generate_legal_moves(*boards[i], legal_moves);
 
