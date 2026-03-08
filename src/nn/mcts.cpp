@@ -85,8 +85,19 @@ namespace mcts {
                 sim_board.make_move(node->move);
             }
 
+            // Check if position in cache
+            nn::Prediction current_pred{};
+            const auto board_hash = sim_board.hash();
+            if (tt::table.get(board_hash, current_pred)) {
+                // Data is now safely copied from TT into current_pred
+            }else {
+                current_pred = net->predict(sim_board);
+                tt::table.store(board_hash, current_pred);
+            }
+
             // Expand & Explore
-            auto [value, legal_policy, n_moves] = net->predict(sim_board);
+
+            auto [value, legal_policy, n_moves] = current_pred;
             for (size_t i =0; i < n_moves; ++i) {
                 const auto [move, prob] = legal_policy[i];
                 node->children[move] = std::make_unique<Node>(node, move, prob, node->depth + 1);
