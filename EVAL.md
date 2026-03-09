@@ -24,6 +24,7 @@
 | **mcts v0.2.1** | Tree Reuse.                                                          |
 | **mcts v0.2.2** | BF16.                                                                |
 | **mcts v0.3**   | SE blocks instead of only residual layers.                           |
+| **mcts v0.4**   | Spatial moves encoding.                                              |
 
 ## 🚀 Average Stats Benchmark MCTS
 | Version                    | Date     | Seldepth |  Nodes  |  NPS  |
@@ -46,6 +47,7 @@
 | **gpu mcts v0.1.1** | 08.03.26 |    --     |    46    |    1.93M    | 20369  |   d2d4    |
 | **gpu mcts v0.2**   | 08.03.26 |    --     |    24    |    18.3M    | 192328 |   d2d4    |
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    23    |     17M     | 179645 |   d2d4    |
+| **gpu mcts v0.2.2** | 09.03.26 |    --     |    24    |    16.7M    | 176280 |   d2d4    |
 ---
 
 **All gpu mcts test were done on a 12mln pos dataset with nn architecture 128 filters, 6 layers and 50k iterations with cosine lr scheduler ans sgd**
@@ -63,6 +65,7 @@
 | **gpu mcts v0.1.1** | 08.03.26 |    --     |    35    |    2.16M    | 22806  |   e2xa6   |
 | **gpu mcts v0.2**   | 08.03.26 |    --     |    44    |    34.6M    | 363905 |   e2xa6   |
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    44    |    31.5M    | 331601 |   e2xa6   |
+| **gpu mcts v0.2.2** | 09.03.26 |    --     |    40    |     28M     | 294677 |   e2xa6   |
 ---
 
 ## 🚀 Version-to-Version Progress (Middlegame)
@@ -78,6 +81,7 @@
 | **gpu mcts v0.1.1** | 08.03.26 |    --     |   198    |     50M     | 527273 |   c4c5    |
 | **gpu mcts v0.2**   | 08.03.26 |    --     |    37    |     30M     | 317839 |   c4c5    |
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    37    |    28.7M    | 302849 |   c4c5    |
+| **gpu mcts v0.2.2** | 09.03.26 |    --     |    51    |    33.1M    | 348432 |   c4c5    |
 ---
 
 ## 🚀 Version-to-Version Progress (Pawn Endgame)
@@ -92,7 +96,8 @@
 | **gpu mcts v0.1**   | 07.03.26 |    --     |    27    |    1.05M    | 11078  |   g2xh3   |
 | **gpu mcts v0.1.1** | 08.03.26 |    --     |    31    |    1.84M    | 19446  |   g2xh3   |
 | **gpu mcts v0.2**   | 08.03.26 |    --     |    37    |     46M     | 491266 |   g2xh3   |
-| **gpu mcts v0.2.1** | 08.03.26 |    --     |    37    |    44.7M    | 471398 |   g2xh3    |
+| **gpu mcts v0.2.1** | 08.03.26 |    --     |    37    |    44.7M    | 471398 |   g2xh3   |
+| **gpu mcts v0.2.2** | 09.03.26 |    --     |    35    |     40M     | 421534 |   g2xh3   |
 ---
 
 ## Tested Engines

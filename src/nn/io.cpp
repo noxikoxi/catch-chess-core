@@ -58,7 +58,7 @@ namespace nn {
         if (board.is_repetition()) {
             std::fill_n(current_table, 64, 1.0f);
         }
-        return tensor.to(torch::kFloat32);
+        return tensor.to(torch::kBFloat16);
     }
 
     U16 get_net_move_index(const moves::Move move) {

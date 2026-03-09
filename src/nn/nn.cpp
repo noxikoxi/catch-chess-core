@@ -66,7 +66,7 @@ namespace nn {
     bool ChessNet::load_model(const std::filesystem::path &path, const torch::Device device) {
         try {
             model = torch::jit::load(path.string(), device);
-            model.to(torch::kFloat32);
+            model.to(torch::kBFloat16);
 
             // Evaluation mode
             model.eval();
@@ -99,7 +99,7 @@ namespace nn {
     }
 
     RawPrediction ChessNet::raw_predict(const Board &board) {
-        const auto input = board_to_tensor(board).to(device);
+        const auto input = board_to_tensor(board).to(torch::kBFloat16).to(device);
 
         torch::NoGradGuard no_grad;
 
@@ -113,7 +113,7 @@ namespace nn {
 
         return {
             output_tuple->elements()[0].toTensor(),
-            value_tensor.item<float>()
+            value_tensor.item<at::BFloat16>()
         };
 
     }
@@ -133,7 +133,7 @@ namespace nn {
         }
 
         const auto cpu_policy = policy_tensor.to(torch::kCPU).flatten();
-        const auto* policy_data = cpu_policy.data_ptr<float>();
+        const auto* policy_data = cpu_policy.data_ptr<at::BFloat16>();
 
         res.value = value;
         res.n_moves = legal_moves.size();
@@ -178,10 +178,10 @@ namespace nn {
                 continue;
             }
 
-            res.value = value_batch[i].item<float>();
+            res.value = value_batch[i].item<at::BFloat16>();
             res.n_moves = legal_moves.size();
 
-            const auto* policy_data = policy_batch[i].data_ptr<float>();
+            const auto* policy_data = policy_batch[i].data_ptr<at::BFloat16>();
             for (int j = 0; j < legal_moves.size(); ++j) {
                 const auto move = legal_moves.moves[j];
                 const auto idx = get_net_move_index(move);
