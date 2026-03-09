@@ -184,13 +184,14 @@ namespace mcts {
                 // Backprop
                 float value = node->is_terminal ? node->terminal_value : pred.value;
                 while (node != nullptr) {
-                    ++search::nodes;
                     ++node->visits;
                     node->value_sum += value;
                     value = -value; // Opponent perspective
                     node = node->parent;
                 }
             }
+
+            search::nodes += config::BATCH_SIZE;
         }
 
         const auto best_move_node = get_most_visited_node(root);
@@ -200,7 +201,7 @@ namespace mcts {
 
             std::cout << "info seldepth " << search::max_seldepth;
             std::cout << " nodes " << search::nodes << " nps " << nps;
-            std::cout << " score cp " << static_cast<int>(best_move_node->get_q() * 100) << std::endl;
+            std::cout << " score cp " << static_cast<int>(best_move_node->get_q() * -100) << std::endl;
 
             std::cout << "info string cache_hit " << cache_hits
                 << " hit_rate " << (cache_hits * 100 / search::nodes) << "%" << std::endl;

@@ -24,7 +24,9 @@
 | **mcts v0.2.1** | Tree Reuse.                                                          |
 | **mcts v0.2.2** | BF16.                                                                |
 | **mcts v0.3**   | SE blocks instead of only residual layers.                           |
-| **mcts v0.4**   | Spatial moves encoding.                                              |
+| **mcts v0.4**   | Add terminal nodes in mcts.                                          |
+| **mcts v0.5**   | Spatial moves encoding.                                              |
+| **mcts v0.6**   | Flip board input encoding.                                           |
 
 ## 🚀 Average Stats Benchmark MCTS
 | Version                    | Date     | Seldepth |  Nodes  |  NPS  |
@@ -49,9 +51,10 @@
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    23    |     17M     | 179645 |   d2d4    |
 | **gpu mcts v0.2.2** | 09.03.26 |    --     |    24    |    16.7M    | 176280 |   d2d4    |
 | **gpu mcts v0.3**   | 09.03.26 |    --     |    23    |    12.2M    | 128949 |   c2c4    |
+| **gpu mcts v0.4**   | 09.03.26 |    --     |    23    |    1.28M    | 13498  |   c2c4    |
 ---
 
-**All gpu mcts test were done on a 12mln pos dataset with nn architecture 128 filters, 6 layers and 50k iterations with cosine lr scheduler ans sgd**
+**All gpu mcts test were done on a 12mln pos dataset with nn architecture 128 filters, 6 layers and 50k iterations with cosine lr scheduler and sgd**
 
 ## 🚀 Version-to-Version Progress (Kiwiete)
 | Version             | Date     | Max Depth | Seldepth | Total Nodes |  NPS   | Best Move |
@@ -68,6 +71,7 @@
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    44    |    31.5M    | 331601 |   e2xa6   |
 | **gpu mcts v0.2.2** | 09.03.26 |    --     |    40    |     28M     | 294677 |   e2xa6   |
 | **gpu mcts v0.3**   | 09.03.26 |    --     |    38    |     15M     | 157413 |   e2xa6   |
+| **gpu mcts v0.4**   | 09.03.26 |    --     |    38    |    900K     |  9447  |   e2xa6   |
 ---
 
 ## 🚀 Version-to-Version Progress (Middlegame)
@@ -85,6 +89,7 @@
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    37    |    28.7M    | 302849 |   c4c5    |
 | **gpu mcts v0.2.2** | 09.03.26 |    --     |    51    |    33.1M    | 348432 |   c4c5    |
 | **gpu mcts v0.3**   | 09.03.26 |    --     |    32    |    19.3M    | 203594 |   c4c5    |
+| **gpu mcts v0.4**   | 09.03.26 |    --     |    32    |    1.1M     | 11993  |   c4c5    |
 ---
 
 ## 🚀 Version-to-Version Progress (Pawn Endgame)
@@ -102,12 +107,14 @@
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    37    |    44.7M    | 471398 |   g2xh3   |
 | **gpu mcts v0.2.2** | 09.03.26 |    --     |    35    |     40M     | 421534 |   g2xh3   |
 | **gpu mcts v0.3**   | 09.03.26 |    --     |    31    |    14.8M    | 155614 |   g2xh3   |
+| **gpu mcts v0.4**   | 09.03.26 |    --     |    31    |    1.3M     | 13912  |   g2xh3   |
 ---
 
 ## SE vs Residual blocks
-| Engine1             | Engine2           | Total Games | Stats for Engine 1 (W-L-D) |
-|:--------------------|:------------------|:-----------:|:--------------------------:|
-| **gpu mcts v0.2.2** | **gpu mcts v0.3** |     20      |         2 - 3 - 15         |
+| Engine1              | Engine2              | Total Games | Stats for Engine 1 (W-L-D) |
+|:---------------------|:---------------------|:-----------:|:--------------------------:|
+| **gpu mcts v0.2.2**  | **gpu mcts v0.3**    |     20      |         2 - 3 - 15         |
+| **gpu mcts v0.3 se** | **gpu mcts v0.4 se** |     20      |         1 - 2 - 17         |
 
 ## Tested Engines
 | Engine            | ELO  |
