@@ -55,7 +55,7 @@ namespace nn {
         current_table += 64;
 
         // Repetitions (19)
-        if (board.is_repetition()) {
+        if (board.is_repetition(2)) {
             std::fill_n(current_table, 64, 1.0f);
         }
         return tensor.to(torch::kBFloat16);

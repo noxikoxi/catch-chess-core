@@ -13,6 +13,9 @@ namespace mcts {
         std::map<moves::Move, std::unique_ptr<Node>> children;
 
         // stats
+        bool is_terminal = false;
+        float terminal_value = 0.0f;
+
         U64 visits = 0;
         float value_sum = 0;
         // probability to choose this move (from nn)
@@ -21,6 +24,7 @@ namespace mcts {
 
         // q represents knowledge (how good, in average, this position is)
         [[nodiscard]] float get_q() const {
+            if (is_terminal){ return value_sum; }
             return visits > 0 ? value_sum / visits : 0.0f;
         }
 
@@ -103,13 +107,31 @@ namespace mcts {
 
                 leaf_nodes[b] = node;
 
+                if (node->is_terminal) {
+                    from_cache[b] = true; // Imitate cache so it won't be sent to nn
+                    predictions[b].value = node->terminal_value;
+                    predictions[b].n_moves = 0;
+                    continue;
+                }
+
+                // Draws dependent on game history
+                if (leaf_boards[b].is_repetition(3) || leaf_boards[b].is_fifty_moves()) {
+                    node->is_terminal = true;
+                    node->terminal_value = 0.0f;
+
+                    from_cache[b] = true;
+                    predictions[b].value = 0.0f;
+                    predictions[b].n_moves = 0;
+                    continue;
+                }
+
                 // Check if position is in cache
                 if (tt::table.get(leaf_boards[b].hash(), predictions[b])) {
-                    // Data is now safely copied from TT into current_pred
+                    // Data is now safely copied from TT into current prediction
                     from_cache[b] = true;
+                    ++cache_hits;
                 }else {
                     from_cache[b] = false;
-                    ++cache_hits;
                     boards_to_eval[eval_count++] = &leaf_boards[b];
 
                     // Virtual loss - used so next iterations would choose other node
@@ -142,8 +164,13 @@ namespace mcts {
                     node->value_sum += 1.0f;
                 }
 
-                // Expand only if another leaf didn't do this in batch
-                if (node->children.empty()) {
+                if (pred.n_moves == 0 && !node->is_terminal) {
+                    node->is_terminal = true;
+                    node->terminal_value = pred.value;
+                }
+
+                // Expand only if another leaf didn't do this in batch and node is not terminal
+                if (!node->is_terminal && node->children.empty()) {
                     for (size_t i = 0; i < pred.n_moves; ++i) {
                         auto& [move, prob] = pred.legal_policy[i];
                         node->children[move] = std::make_unique<Node>(
@@ -155,7 +182,7 @@ namespace mcts {
                     search::max_seldepth = node->depth;
 
                 // Backprop
-                float value = pred.value;
+                float value = node->is_terminal ? node->terminal_value : pred.value;
                 while (node != nullptr) {
                     ++search::nodes;
                     ++node->visits;
@@ -173,7 +200,7 @@ namespace mcts {
 
             std::cout << "info seldepth " << search::max_seldepth;
             std::cout << " nodes " << search::nodes << " nps " << nps;
-            std::cout << " scores cp " << best_move_node->get_q() << std::endl;
+            std::cout << " score cp " << static_cast<int>(best_move_node->get_q() * 100) << std::endl;
 
             std::cout << "info string cache_hit " << cache_hits
                 << " hit_rate " << (cache_hits * 100 / search::nodes) << "%" << std::endl;

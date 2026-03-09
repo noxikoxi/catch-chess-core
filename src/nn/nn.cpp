@@ -166,10 +166,9 @@ namespace nn {
         const at::Tensor value_batch  = output->elements()[1].toTensor().to(torch::kCPU); // [count, 1]
 
         for (size_t i = 0; i < count; ++i) {
+            Prediction res{};
             auto legal_moves = moves::MoveList();
             moves::generate_legal_moves(*boards[i], legal_moves);
-
-            Prediction res{};
 
             if (legal_moves.size() == 0) {
                 res.value = boards[i]->is_in_check() ? -1.0f : 0.0f;
