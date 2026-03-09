@@ -9,7 +9,7 @@ namespace mcts {
     struct Node;
 
     // Leaves for batch
-    inline std::vector<Node*> leaf_nodes;
+    inline std::vector<int32_t> leaf_nodes_idx;
     inline std::vector<Board> leaf_boards;
     inline std::vector<bool> from_cache;
     inline std::vector<Board*> boards_to_eval;
@@ -18,7 +18,7 @@ namespace mcts {
 
     inline void init(const size_t size) {
         batch_size = size;
-        leaf_nodes.resize(size);
+        leaf_nodes_idx.resize(size);
         leaf_boards.resize(size);
         from_cache.resize(size);
         predictions.resize(size);

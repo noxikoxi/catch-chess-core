@@ -2,6 +2,7 @@
 #define CONFIG_H
 
 #include <string>
+#include "types.h"
 
 namespace config {
     inline bool verbose = true;
@@ -14,6 +15,9 @@ namespace config {
     constexpr unsigned int PAWN_HASH_TABLE_SIZE = 32768; // 2^15
     constexpr int RFP_MARGIN_BASE = 120;
     constexpr int CHECK_TIME_AFTER_NODES = 2048;
+
+    // MCTS
+    constexpr U32 MAX_NODES = 15000000;
 
     constexpr std::string author = "Tomasz Cach";
     inline std::string name = "Chess Engine v1.0";

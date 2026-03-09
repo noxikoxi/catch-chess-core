@@ -26,8 +26,9 @@
 | **mcts v0.2.3** | Float16.                                                             |
 | **mcts v0.3**   | SE blocks instead of only residual layers.                           |
 | **mcts v0.4**   | Add terminal nodes in mcts.                                          |
-| **mcts v0.5**   | Spatial moves encoding.                                              |
-| **mcts v0.6**   | Flip board input encoding.                                           |
+| **mcts v0.5**   | Manual Node Pool memory management.                                  |
+| **mcts v0.6**   | Spatial moves encoding.                                              |
+| **mcts v0.7**   | Flip board input encoding.                                           |
 
 ## 🚀 Average Stats Benchmark MCTS
 | Version                    | Date     | Seldepth |  Nodes  |  NPS  |
@@ -54,6 +55,7 @@
 | **gpu mcts v0.2.3** | 09.03.26 |    --     |    24    |    1.52M    | 17091 |   d2d4    |
 | **gpu mcts v0.3**   | 09.03.26 |    --     |    23    |    1.27M    | 13423 |   c2c4    |
 | **gpu mcts v0.4**   | 09.03.26 |    --     |    23    |    1.28M    | 13498 |   c2c4    |
+| **gpu mcts v0.5**   | 09.03.26 |    --     |    22    |    1.27M    | 13362 |   c2c4    |
 ---
 
 **All gpu mcts test were done on a 12mln pos dataset with nn architecture 128 filters, 6 layers and 50k iterations with cosine lr scheduler and sgd**
@@ -75,6 +77,7 @@
 | **gpu mcts v0.2.3** | 09.03.26 |    --     |    37    |    1.32M    | 13986 |   e2xa6   |
 | **gpu mcts v0.3**   | 09.03.26 |    --     |    38    |    884K     | 9315  |   e2xa6   |
 | **gpu mcts v0.4**   | 09.03.26 |    --     |    38    |    900K     | 9447  |   e2xa6   |
+| **gpu mcts v0.5**   | 09.03.26 |    --     |    35    |    887K     | 9337  |   e2xa6   |
 ---
 
 ## 🚀 Version-to-Version Progress (Middlegame)
@@ -94,6 +97,7 @@
 | **gpu mcts v0.2.3** | 09.03.26 |    --     |    37    |    1.32M    | 13986 |   c4c5    |
 | **gpu mcts v0.3**   | 09.03.26 |    --     |    32    |    1.03M    | 10852 |   c4c5    |
 | **gpu mcts v0.4**   | 09.03.26 |    --     |    32    |    1.1M     | 11993 |   c4c5    |
+| **gpu mcts v0.5**   | 09.03.26 |    --     |    45    |    1.15M    | 12176 |   c4c5    |
 ---
 
 ## 🚀 Version-to-Version Progress (Pawn Endgame)
@@ -113,6 +117,7 @@
 | **gpu mcts v0.2.3** | 09.03.26 |    --     |    39    |    2.22M    | 23421 |   g2xh3   |
 | **gpu mcts v0.3**   | 09.03.26 |    --     |    31    |    1.18M    | 12454 |   g2xh3   |
 | **gpu mcts v0.4**   | 09.03.26 |    --     |    31    |    1.3M     | 13912 |   g2xh3   |
+| **gpu mcts v0.5**   | 09.03.26 |    --     |    30    |    1.26M    | 13323 |   g2xh3   |
 ---
 
 ## SE vs Residual blocks
