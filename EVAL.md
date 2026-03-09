@@ -48,6 +48,7 @@
 | **gpu mcts v0.2**   | 08.03.26 |    --     |    24    |    18.3M    | 192328 |   d2d4    |
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    23    |     17M     | 179645 |   d2d4    |
 | **gpu mcts v0.2.2** | 09.03.26 |    --     |    24    |    16.7M    | 176280 |   d2d4    |
+| **gpu mcts v0.3**   | 09.03.26 |    --     |    23    |    12.2M    | 128949 |   c2c4    |
 ---
 
 **All gpu mcts test were done on a 12mln pos dataset with nn architecture 128 filters, 6 layers and 50k iterations with cosine lr scheduler ans sgd**
@@ -66,6 +67,7 @@
 | **gpu mcts v0.2**   | 08.03.26 |    --     |    44    |    34.6M    | 363905 |   e2xa6   |
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    44    |    31.5M    | 331601 |   e2xa6   |
 | **gpu mcts v0.2.2** | 09.03.26 |    --     |    40    |     28M     | 294677 |   e2xa6   |
+| **gpu mcts v0.3**   | 09.03.26 |    --     |    38    |     15M     | 157413 |   e2xa6   |
 ---
 
 ## 🚀 Version-to-Version Progress (Middlegame)
@@ -82,6 +84,7 @@
 | **gpu mcts v0.2**   | 08.03.26 |    --     |    37    |     30M     | 317839 |   c4c5    |
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    37    |    28.7M    | 302849 |   c4c5    |
 | **gpu mcts v0.2.2** | 09.03.26 |    --     |    51    |    33.1M    | 348432 |   c4c5    |
+| **gpu mcts v0.3**   | 09.03.26 |    --     |    32    |    19.3M    | 203594 |   c4c5    |
 ---
 
 ## 🚀 Version-to-Version Progress (Pawn Endgame)
@@ -98,7 +101,13 @@
 | **gpu mcts v0.2**   | 08.03.26 |    --     |    37    |     46M     | 491266 |   g2xh3   |
 | **gpu mcts v0.2.1** | 08.03.26 |    --     |    37    |    44.7M    | 471398 |   g2xh3   |
 | **gpu mcts v0.2.2** | 09.03.26 |    --     |    35    |     40M     | 421534 |   g2xh3   |
+| **gpu mcts v0.3**   | 09.03.26 |    --     |    31    |    14.8M    | 155614 |   g2xh3   |
 ---
+
+## SE vs Residual blocks
+| Engine1             | Engine2           | Total Games | Stats for Engine 1 (W-L-D) |
+|:--------------------|:------------------|:-----------:|:--------------------------:|
+| **gpu mcts v0.2.2** | **gpu mcts v0.3** |     20      |         2 - 3 - 15         |
 
 ## Tested Engines
 | Engine            | ELO  |
