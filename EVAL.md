@@ -62,6 +62,7 @@
 ---
 
 **All gpu mcts test were done on a 12mln pos dataset with nn architecture 128 filters, 6 layers and 50k iterations with cosine lr scheduler and sgd**
+~10M 800K Params
 
 ## 🚀 Version-to-Version Progress (Kiwiete)
 | Version             | Date     | Max Depth | Seldepth | Total Nodes |  NPS  | Best Move |
@@ -130,11 +131,11 @@
 ---
 
 ## SE vs Residual blocks
-| Engine1              | Engine2              | Total Games | Stats for Engine 1 (W-L-D) |
-|:---------------------|:---------------------|:-----------:|:--------------------------:|
-| **gpu mcts v0.2.2**  | **gpu mcts v0.3**    |     20      |         2 - 3 - 15         |
-| **gpu mcts v0.3 se** | **gpu mcts v0.4 se** |     20      |         1 - 2 - 17         |
-| **gpu mcts v0.5 se** | **gpu mcts v0.6 se** |     20      |                            |
+| Engine1              | Engine2                | Total Games | Stats for Engine 1 (W-L-D) |
+|:---------------------|:-----------------------|:-----------:|:--------------------------:|
+| **gpu mcts v0.2.2**  | **gpu mcts v0.3**      |     20      |         2 - 3 - 15         |
+| **gpu mcts v0.3 se** | **gpu mcts v0.4 se**   |     20      |         1 - 2 - 17         |
+| **gpu mcts v0.5 se** | **gpu mcts v0.6.1 se** |     20      |         6 - 4 - 10         |
 
 ## Tested Engines
 | Engine            | ELO  |
