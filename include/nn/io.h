@@ -21,6 +21,7 @@ namespace nn {
     std::tuple<int, int, int> process_move(int value);
     torch::Tensor board_to_tensor(const Board& board);
     U16 get_net_move_index(moves::Move move);
+    U16 get_net_move_index_73(moves::Move move);
     void softmax_policy(Prediction& pred);
 }
 

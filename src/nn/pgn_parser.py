@@ -6,6 +6,17 @@ import pathlib
 import chess.pgn
 import numpy as np
 
+# For move encoding
+QUEEN_DIRECTIONS = [
+    (1, 0), (-1, 0), (0, 1), (0, -1),   # N S E W
+    (1, 1), (1, -1), (-1, 1), (-1, -1)  # NE NW SE SW
+]
+
+KNIGHT_DELTAS = [
+    (2, 1), (2, -1), (-2, 1), (-2, -1),
+    (1, 2), (1, -2), (-1, 2), (-1, -2)
+]
+
 def bitboard_to_array(bb: int):
     return np.unpackbits(np.array([bb], dtype='<u8').view(np.uint8), bitorder='little').reshape(8, 8).astype(np.uint8)
 
@@ -67,6 +78,44 @@ def encode_move(move: chess.Move):
 
     return base_idx # Total of 4288 possible values
 
+def encode_move_73(move: chess.Move) -> int:
+    """
+    In total 73 values:
+    - 56 for queen moves
+    - 8 for knight moves
+    - 9 for promotions
+    """
+    from_sq = move.from_square
+    to_sq = move.to_square
+
+    dr = chess.square_rank(to_sq) - chess.square_rank(from_sq)
+    dc = chess.square_file(to_sq) - chess.square_file(from_sq)
+
+    # Under-promotions
+    if move.promotion and move.promotion != chess.QUEEN:
+        promo_map = {
+            chess.KNIGHT : 0,
+            chess.BISHOP: 1,
+            chess.ROOK : 2,
+        }
+        direction = dc + 1 # 0 - left, 1 - center, 2 - right
+        move_idx = 64 + promo_map[move.promotion] * 3 + direction
+        return from_sq * 73 + move_idx
+
+    # Knight moves
+    if (dr, dc) in KNIGHT_DELTAS:
+        move_idx = 56 + KNIGHT_DELTAS.index((dr, dc))
+        return from_sq * 73 + move_idx
+
+    # Queen moves and promotion
+    for dir_idx, (ddr, ddc) in enumerate(QUEEN_DIRECTIONS):
+        for dist in range(1, 8):
+            if dr == ddr * dist and dc == ddc * dist:
+                move_idx = dir_idx * 7 + (dist-1) # 0-55
+                return from_sq * 73 + move_idx
+
+    raise ValueError(f"Cannot encode move {move}")
+
 
 class PGNParser:
     def __init__(self, pgn_path: pathlib.Path):
@@ -104,7 +153,7 @@ class PGNParser:
                     for move in game.mainline_moves():
                         # Prepare data
                         x_data = to_bitboard_table(board)
-                        y_policy = encode_move(move)
+                        y_policy = encode_move_73(move)
                         y_value = game_result if board.turn == chess.WHITE else -game_result
 
                         # Write to file

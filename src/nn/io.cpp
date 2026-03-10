@@ -4,6 +4,15 @@
 #include "board.h"
 
 namespace nn {
+    constexpr std::array<std::pair<int, int>, 8> QUEEN_DIRECTIONS = {{
+        {1, 0}, {-1, 0}, {0, 1},  {0, -1},  // N S E W
+        {1, 1}, {1, -1}, {-1, 1}, {-1, -1}  // NE NW SE SW
+    }};
+
+    constexpr std::array<std::pair<int, int>, 8> KNIGHT_DELTAS = {{
+        {2, 1}, {2, -1}, {-2, 1}, {-2, -1},
+        {1, 2}, {1, -2}, {-1, 2}, {-1, -2}
+    }};
 
     inline void fill_table(float* table_ptr, U64 bb) {
         while (bb) {
@@ -59,6 +68,48 @@ namespace nn {
             std::fill_n(current_table, 64, 1.0f);
         }
         return tensor.to(torch::kBFloat16);
+    }
+
+    U16 get_net_move_index_73(const moves::Move move) {
+        const auto from = moves::get_from(move);
+        const auto to = moves::get_to(move);
+        const auto piece = moves::get_promoted_piece(moves::get_flag(move));
+
+        const int dr = (to / 8) - (from / 8);
+        const int dc = (to % 8) - (from % 8);
+
+        // Under-promotions
+        if (piece != NO_PIECE and piece != QUEEN) {
+            int promo_idx;
+            switch (piece) {
+                case KNIGHT: promo_idx = 0; break;
+                case BISHOP: promo_idx = 1; break;
+                case ROOK: promo_idx = 2; break;
+                default: throw std::runtime_error("Invalid promotion piece");
+            }
+
+            const auto direction = dc + 1; // 0 - left, 1 - center, 2 - right
+            return from * 73 + 64 + (promo_idx * 3) + direction;
+        }
+        // Knight moves
+        for (int i = 0; i < 8; ++i) {
+            const auto& [ddr, ddc] = KNIGHT_DELTAS[i];
+            if (dr == ddr && dc == ddc) {
+                return from * 73 + 56 + i;
+            }
+        }
+
+        // Queen moves and promotion
+        for (int dir_idx=0; dir_idx < 8; ++dir_idx) {
+            const auto& [ddr, ddc] = QUEEN_DIRECTIONS[dir_idx];
+            for (int dist = 1; dist < 8; ++dist) {
+                if (dr == ddr * dist && dc == ddc * dist) {
+                    const auto move_idx = dir_idx * 7 + (dist-1);
+                    return from * 73 + move_idx;
+                }
+            }
+        }
+        throw std::runtime_error("Cannot encode move: " + std::to_string(move));
     }
 
     U16 get_net_move_index(const moves::Move move) {

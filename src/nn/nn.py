@@ -110,13 +110,13 @@ class ChessNet(nn.Module):
             *[ResidualBlock(channels, use_se=use_se) for _ in range(residual_blocks)],
         )
 
-        # Policy head (From-To moves)
+        # Policy head (Spatial Encoding)
         self.policy_head = nn.Sequential(
-            nn.Conv2d(channels, 32, kernel_size=1),
-            nn.BatchNorm2d(32),
+            nn.Conv2d(channels, channels, kernel_size=1),
+            nn.BatchNorm2d(channels),
             nn.ReLU(),
+            nn.Conv2d(channels, 73, kernel_size=1),
             nn.Flatten(),
-            nn.Linear(32 * 8 * 8, 4352) # Max move value is 4288, but 4352 is divisible by 64
         )
 
         # Value Head

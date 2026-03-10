@@ -183,7 +183,7 @@ namespace nn {
             const auto* policy_data = policy_batch[i].data_ptr<at::BFloat16>();
             for (int j = 0; j < legal_moves.size(); ++j) {
                 const auto move = legal_moves.moves[j];
-                const auto idx = get_net_move_index(move);
+                const auto idx = get_net_move_index_73(move);
                 res.legal_policy[j] = { move, policy_data[idx] };
             }
 
