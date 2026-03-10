@@ -14,6 +14,8 @@ namespace nn {
         {1, 2}, {1, -2}, {-1, 2}, {-1, -2}
     }};
 
+    U16 move_encoding_lut[64][64][8];
+
     inline void fill_table(float* table_ptr, U64 bb) {
         while (bb) {
             const auto sq = get_lsb_index(bb);
@@ -70,26 +72,25 @@ namespace nn {
         return tensor.to(torch::kBFloat16);
     }
 
-    U16 get_net_move_index_73(const moves::Move move) {
-        const auto from = moves::get_from(move);
-        const auto to = moves::get_to(move);
-        const auto piece = moves::get_promoted_piece(moves::get_flag(move));
-
+    U16 calculate_move_index(const int from, const int to, const int piece) {
         const int dr = (to / 8) - (from / 8);
         const int dc = (to % 8) - (from % 8);
 
         // Under-promotions
         if (piece != NO_PIECE and piece != QUEEN) {
-            int promo_idx;
+            int promo_idx = -1;
             switch (piece) {
                 case KNIGHT: promo_idx = 0; break;
                 case BISHOP: promo_idx = 1; break;
                 case ROOK: promo_idx = 2; break;
-                default: throw std::runtime_error("Invalid promotion piece");
+                default: break;
+            }
+            if (promo_idx != -1){
+                const auto direction = dc + 1; // 0 - left, 1 - center, 2 - right
+                return from * 73 + 64 + (promo_idx * 3) + direction;
             }
 
-            const auto direction = dc + 1; // 0 - left, 1 - center, 2 - right
-            return from * 73 + 64 + (promo_idx * 3) + direction;
+            return 0; // invalid move
         }
         // Knight moves
         for (int i = 0; i < 8; ++i) {
@@ -109,7 +110,7 @@ namespace nn {
                 }
             }
         }
-        throw std::runtime_error("Cannot encode move: " + std::to_string(move));
+        return 0; // Invalid move
     }
 
     U16 get_net_move_index(const moves::Move move) {
@@ -150,6 +151,30 @@ namespace nn {
         for (size_t i = 0; i < pred.n_moves; ++i) {
             pred.legal_policy[i].second *= inv_sum_exp;
         }
+    }
+
+    void init_move_encoding_lut() {
+        // Initialize everything with invalid marker
+        for (auto & f : move_encoding_lut) {
+            for (auto & t : f) {
+                for (U16 & p : t) {
+                    p = 0;
+                }
+            }
+        }
+
+        // Populate valid spatial moves
+        for (int from = 0; from < 64; ++from) {
+            for (int to = 0; to < 64; ++to) {
+                for (int promo_piece = 0; promo_piece < 8; ++promo_piece) {
+                    // Try to calculate index. If valid, store it.
+                    if (const U16 idx = calculate_move_index(from, to, promo_piece); idx != 0) {
+                        move_encoding_lut[from][to][promo_piece] = idx;
+                    }
+                }
+            }
+        }
+        std::cout << "Spatial Move LUT initialized." << std::endl;
     }
 
 

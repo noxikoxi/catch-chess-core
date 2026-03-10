@@ -60,6 +60,8 @@ int main(const int argc, char** argv) {
         tt::table.resize(config::transposition_table_size);
     };
 
+    nn::init_move_encoding_lut();
+
     UCIHandler uci(mcts::mcts_search, nn_reset, hash_option);
     uci.loop();
 
