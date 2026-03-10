@@ -84,7 +84,7 @@ class EarlyStopping:
 
         model.eval()
         model.to("cpu").to(torch.float32)
-        example = torch.randn(1, 20, 8, 8).to(torch.float32)
+        example = torch.randn(1, 19, 8, 8).to(torch.float32)
         with torch.no_grad():
             traced_model = torch.jit.trace(model, example)
             traced_model.save(self.path)
@@ -101,7 +101,7 @@ class ChessNet(nn.Module):
         super(ChessNet, self).__init__()
         # Input: 20 tables
         self.conv_input = nn.Sequential(
-            nn.Conv2d(20, channels, kernel_size=3, padding=1),
+            nn.Conv2d(19, channels, kernel_size=3, padding=1),
             nn.BatchNorm2d(channels),
             nn.ReLU()
         )
@@ -183,7 +183,7 @@ def train(
     )
     model = ChessNet(residual_layers, use_se=use_se, channels=channels).to(device)
 
-    summary(model, (20, 8, 8))
+    summary(model, (19, 8, 8))
 
     print(f"Total samples: {len(full_dataset)}")
     print(f"Training samples: {len(train_dataset)}")
@@ -373,7 +373,7 @@ def train(
         final_path =  weights_path / "final_model.pt"
         model.eval()
         model.to("cpu").to(torch.float32)
-        example_input = torch.randn(1, 20, 8, 8).to(torch.float32)
+        example_input = torch.randn(1, 19, 8, 8).to(torch.float32)
         torch.jit.trace(model, example_input).save(final_path)
         tqdm.write(f"Model saved at {final_path}")
 

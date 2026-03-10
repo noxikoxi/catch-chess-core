@@ -59,6 +59,7 @@
 | **gpu mcts v0.5**   | 09.03.26 |    --     |    22    |    1.27M    | 13362 |   c2c4    |
 | **gpu mcts v0.6**   | 10.03.26 |    --     |    23    |    1.28M    | 13442 |   g1f3    |
 | **gpu mcts v0.6.1** | 10.03.26 |    --     |    23    |    1.3M     | 13681 |   g1f3    |
+| **gpu mcts v0.7**   | 10.03.26 |    --     |    23    |    887K     | 9337  |   e2e4    |
 ---
 
 **All gpu mcts test were done on a 12mln pos dataset with nn architecture 128 filters, 6 layers and 50k iterations with cosine lr scheduler and sgd**
@@ -84,6 +85,7 @@
 | **gpu mcts v0.5**   | 09.03.26 |    --     |    35    |    887K     | 9337  |   e2xa6   |
 | **gpu mcts v0.6**   | 10.03.26 |    --     |    38    |    850K     | 8945  |   e2xa6   |
 | **gpu mcts v0.6.1** | 10.03.26 |    --     |    39    |    960K     | 10099 |   e2xa6   |
+| **gpu mcts v0.7**   | 10.03.26 |    --     |    23    |    851K     | 8976  |   e2xa6   |
 ---
 
 ## 🚀 Version-to-Version Progress (Middlegame)
@@ -106,6 +108,7 @@
 | **gpu mcts v0.5**   | 09.03.26 |    --     |    45    |    1.15M    | 12176 |   c4c5    |
 | **gpu mcts v0.6**   | 10.03.26 |    --     |    29    |    955K     | 10052 |   c4c5    |
 | **gpu mcts v0.6.1** | 10.03.26 |    --     |    29    |    960K     | 10100 |   c4c5    |
+| **gpu mcts v0.7**   | 10.03.26 |    --     |    34    |    863K     | 9085  |   c4c5    |
 ---
 
 ## 🚀 Version-to-Version Progress (Pawn Endgame)
@@ -128,6 +131,7 @@
 | **gpu mcts v0.5**   | 09.03.26 |    --     |    30    |    1.26M    | 13323 |   g2xh3   |
 | **gpu mcts v0.6**   | 10.03.26 |    --     |    28    |    1.08M    | 11447 |   g2xh3   |
 | **gpu mcts v0.6.1** | 10.03.26 |    --     |    28    |    1.12M    | 11841 |   g2xh3   |
+| **gpu mcts v0.7**   | 10.03.26 |    --     |    18    |    1.24M    | 13069 |   g2xh3   |
 ---
 
 ## SE vs Residual blocks

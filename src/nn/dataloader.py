@@ -4,7 +4,7 @@ from torch.utils.data import Dataset
 
 class ChessDataset(Dataset):
     def __init__(self, bin_path):
-        self.record_size = 1286 # 1280 (X) + 2 (move) + 4 (val)
+        self.record_size = 1222 # 1216 (X) + 2 (move) + 4 (val)
         # Read file as a raw bytes
         self.data = np.memmap(bin_path, dtype=np.uint8, mode='r')
         self.n_samples = len(self.data) // self.record_size
@@ -18,12 +18,12 @@ class ChessDataset(Dataset):
         row = self.data[start : start + self.record_size]
 
         # Parse raw bytes (view is not a copy)
-        x = row[:1280].view(np.uint8).reshape(20, 8, 8).astype(np.float32)
+        x = row[:1216].view(np.uint8).reshape(19, 8, 8).astype(np.float32)
         x_float = torch.from_numpy(x.astype(np.float32))
         x_float[17] /= 100.0  # halfmoves normalization
 
-        y_policy = row[1280:1282].view(np.uint16)[0]
-        y_value = row[1282:].view(np.float32)[0]
+        y_policy = row[1216:1218].view(np.uint16)[0]
+        y_value = row[1218:].view(np.float32)[0]
 
         # Return tensor (X as float32 for network)
         return (

@@ -151,7 +151,7 @@ namespace nn {
 
     std::span<const Prediction> ChessNet::predict_batch(const std::span<Board* const> boards, const size_t count) {
         // Stack all board tensors
-        auto input = torch::zeros({static_cast<int>(count), 20, 8, 8});
+        auto input = torch::zeros({static_cast<int>(count), 20, 8, 8}).to(torch::kBFloat16);
         for (size_t i = 0; i < count; ++i) {
             input[i] = board_to_tensor(*boards[i]).squeeze(0); // Delete batch dimension
         }
@@ -180,10 +180,18 @@ namespace nn {
             res.value = value_batch[i].item<at::BFloat16>();
             res.n_moves = legal_moves.size();
 
+            const bool flip = boards[i]->color_to_move == BLACK;
+
             const auto* policy_data = policy_batch[i].data_ptr<at::BFloat16>();
             for (int j = 0; j < legal_moves.size(); ++j) {
                 const auto move = legal_moves.moves[j];
-                const auto idx = get_net_move_index_73(move);
+                int idx;
+                if (flip) {
+                    const auto mirrored_move = moves::mirror_move(move);
+                    idx = get_net_move_index_73(mirrored_move);
+                } else {
+                    idx = get_net_move_index_73(move);
+                }
                 res.legal_policy[j] = { move, policy_data[idx] };
             }
 

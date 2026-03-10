@@ -95,6 +95,10 @@ inline int get_msb_index(const U64 bitboard) {
     return 63 ^ __builtin_clzll(bitboard);
 }
 
+inline U64 mirror_bb(const U64 bitboard) {
+    return __builtin_bswap64(bitboard);
+}
+
 inline void unset_lsb(U64& bitboard) {
     bitboard &= (bitboard - 1);
 }

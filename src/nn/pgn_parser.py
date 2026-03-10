@@ -24,13 +24,17 @@ def to_bitboard_table(board: chess.Board):
     """
     Returns:
         - 12 tables for each piece.
-        - 1 table for color to move. 0 -> white, 1 -> black
         - 4 tables for castling.
         - 1 table for en-passant square.
         - 1 table for halfmoves.
         - 1 table for 3-fold rules (1 if 2 repetitions were made, else 0)
     """
-    data_tensor = np.zeros((20, 8, 8), dtype=np.uint8)
+    data_tensor = np.zeros((19, 8, 8), dtype=np.uint8)
+
+    # Instead of a color tensor, board is flipped
+    if board.turn is chess.BLACK:
+        board = board.mirror()
+
     layer_idx = 0
     # Pieces (0 - 11)
     for color in [chess.WHITE, chess.BLACK]:
@@ -39,29 +43,26 @@ def to_bitboard_table(board: chess.Board):
             data_tensor[layer_idx] = bitboard_to_array(bb)
             layer_idx += 1
 
-    # Turn (12)
-    if not board.turn: data_tensor[12] = 1
+    # White King-side (12)
+    if board.has_kingside_castling_rights(chess.WHITE): data_tensor[12] = 1
+    # White Queen-side (13)
+    if board.has_queenside_castling_rights(chess.WHITE): data_tensor[13] = 1
+    # Black King-side (14)
+    if board.has_kingside_castling_rights(chess.BLACK): data_tensor[14] = 1
+    # Black Queen-side (15)
+    if board.has_queenside_castling_rights(chess.BLACK): data_tensor[15] = 1
 
-    # White King-side (13)
-    if board.has_kingside_castling_rights(chess.WHITE): data_tensor[13] = 1
-    # White Queen-side (14)
-    if board.has_queenside_castling_rights(chess.WHITE): data_tensor[14] = 1
-    # Black King-side (15)
-    if board.has_kingside_castling_rights(chess.BLACK): data_tensor[15] = 1
-    # Black Queen-side (16)
-    if board.has_queenside_castling_rights(chess.BLACK): data_tensor[16] = 1
-
-    # EN-passant (17)
+    # EN-passant (16)
     if board.ep_square is not None:
         row, col = divmod(board.ep_square, 8)
-        data_tensor[17, row, col] = 1
+        data_tensor[16, row, col] = 1
 
-    # Halfmoves (18)
-    data_tensor[18] = min(board.halfmove_clock, 100)
+    # Halfmoves (17)
+    data_tensor[17] = min(board.halfmove_clock, 100)
 
-    # Repetitions (19)
+    # Repetitions (18)
     if board.is_repetition(2):
-        data_tensor[19] = 1
+        data_tensor[18] = 1
 
     return data_tensor
 
@@ -151,13 +152,21 @@ class PGNParser:
 
                     board = game.board()
                     for move in game.mainline_moves():
+                        if board.turn == chess.BLACK:
+                            # Flip move if Black turn
+                            mirrored_from = chess.square_mirror(move.from_square)
+                            mirrored_to = chess.square_mirror(move.to_square)
+                            network_move = chess.Move(mirrored_from, mirrored_to, move.promotion)
+                        else:
+                            network_move = move
+
                         # Prepare data
                         x_data = to_bitboard_table(board)
-                        y_policy = encode_move_73(move)
+                        y_policy = encode_move_73(network_move)
                         y_value = game_result if board.turn == chess.WHITE else -game_result
 
                         # Write to file
-                        output_file.write(x_data.tobytes())  # 1280 bytes
+                        output_file.write(x_data.tobytes())  # 1216 bytes
                         output_file.write(struct.pack('<H', y_policy))  # 2 bytes (uint16)
                         output_file.write(struct.pack('<f', y_value))  # 4 bytes (float32)
 

@@ -25,50 +25,51 @@ namespace nn {
     }
 
     torch::Tensor board_to_tensor(const Board& board) {
-        const auto tensor = torch::zeros({1, 20, 8, 8}); // FP32 by default
+        const auto tensor = torch::zeros({1, 19, 8, 8}); // FP32 by default
         auto* current_table = tensor.data_ptr<float>();
 
+        const bool flip = board.color_to_move == BLACK;
+
+        const auto my_color = board.color_to_move;
+        const auto enemy_color = static_cast<COLOR>(my_color ^ 1);
+
         // # Pieces (0 - 11)
-        for (const auto color: {WHITE, BLACK}){
+        for (const auto color: {my_color, enemy_color}){
             for (int piece_type = 0; piece_type < 6; ++piece_type) {
                 const U64 bb = board.get_piece_bitboard(color, static_cast<PIECE_TYPE>(piece_type));
-                fill_table(current_table, bb);
+                fill_table(current_table, flip ? mirror_bb(bb) : bb);
                 current_table += 64;
             }
         }
 
-        // Turn (12)
-        if (board.color_to_move == BLACK) {
-            std::fill_n(current_table, 64, 1.0f);
-        }
+        // Castlings (12-15)
+        if (board.has_castling_rights<true>(my_color))  std::fill_n(current_table, 64, 1.0f);
+        current_table += 64;
+        if (board.has_castling_rights<false>(my_color)) std::fill_n(current_table, 64, 1.0f);
+        current_table += 64;
+        if (board.has_castling_rights<true>(enemy_color)) std::fill_n(current_table, 64, 1.0f);
+        current_table += 64;
+        if (board.has_castling_rights<false>(enemy_color)) std::fill_n(current_table, 64, 1.0f);
         current_table += 64;
 
-        // Castlings (13-16)
-        if (board.has_castling_rights<true>(WHITE))  std::fill_n(current_table, 64, 1.0f);
-        current_table += 64;
-        if (board.has_castling_rights<false>(WHITE)) std::fill_n(current_table, 64, 1.0f);
-        current_table += 64;
-        if (board.has_castling_rights<true>(WHITE)) std::fill_n(current_table, 64, 1.0f);
-        current_table += 64;
-        if (board.has_castling_rights<false>(WHITE)) std::fill_n(current_table, 64, 1.0f);
-        current_table += 64;
-
-        // En Passant (17)
-        if (const int ep_sq = board.en_passant_square; ep_sq != -1) {
+        // En Passant (16)
+        if (int ep_sq = board.en_passant_square; ep_sq != -1) {
+            if (flip) ep_sq = ep_sq ^ 56;
             current_table[ep_sq] = 1.0f;
         }
         current_table += 64;
 
-        // Halfmove clock (18)
+        // Halfmove clock (16)
         constexpr U8 max_hm = 100;
         const float hm = static_cast<float>(std::min(board.get_moves_without_capture(), max_hm)) / 100.0f;
         std::fill_n(current_table, 64, hm);
         current_table += 64;
 
-        // Repetitions (19)
+        // Repetitions (18)
         if (board.is_repetition(2)) {
             std::fill_n(current_table, 64, 1.0f);
         }
+
         return tensor.to(torch::kBFloat16);
     }
 
