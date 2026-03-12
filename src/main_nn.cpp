@@ -11,6 +11,8 @@ int main(const int argc, char** argv) {
     torch::jit::setGraphExecutorOptimize(false);
     CLI::App app{"Chess Engine NN"};
 
+    config::debug = true;
+
     std::string model_path;
     std::string device_type = "auto";
     int batch_size = 16;
@@ -61,6 +63,7 @@ int main(const int argc, char** argv) {
     };
 
     nn::init_move_encoding_lut();
+    nn::init_reverse_lut();
 
     UCIHandler uci(mcts::mcts_search, nn_reset, hash_option);
     uci.loop();

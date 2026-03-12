@@ -10,12 +10,12 @@ namespace nn {
         float score;
     };
 
-    void print_results_table(std::ostream& os, const std::string& title, const float value, const std::vector<MoveDisplay>& top_moves) {
-        os << "--- Neural Network " << title << " ---\n";
+    void print_results_table(std::ostream& os, const std::string& title, const float value, const std::vector<MoveDisplay>& top_moves, int n_moves=0) {
+        os << title << "\n";
         os << "Position Evaluation (Value): " << std::fixed << std::setprecision(4) << value << "\n";
         os << "Top Candidates:\n";
 
-        for (size_t i = 0; i < top_moves.size(); ++i) {
+        for (size_t i = 0; i < (n_moves > 0 ? n_moves : top_moves.size()); ++i) {
             os << "  " << std::setw(2) << i + 1 << ". "
                << std::setw(8) << top_moves[i].move_str
                << " (score: " << std::setw(8) << top_moves[i].score << ")\n";
@@ -26,16 +26,22 @@ namespace nn {
     std::ostream& operator<<(std::ostream& os, const RawPrediction& pred) {
         std::vector<MoveDisplay> display_list;
 
-        // LibTorch topk
         const auto flattened = pred.policy.cpu().flatten();
         const int k = std::min<int>(10, flattened.size(0));
         auto [values, indices] = flattened.topk(k);
-        const auto v_ptr = values.data_ptr<float>();
+
+        const auto v_ptr = values.data_ptr<at::BFloat16>();
         const auto i_ptr = indices.data_ptr<long>();
 
-        for (int i = 0; i < values.size(0); ++i) {
-            const auto move_tuple = process_move(static_cast<int>(i_ptr[i]));
-            display_list.push_back({move_to_str(move_tuple), v_ptr[i]});
+        for (int i = 0; i < k; ++i) {
+            auto parts = process_move_73(static_cast<int>(i_ptr[i]));
+
+            if (pred.flipped) {
+                parts.from ^= 56;
+                parts.to ^= 56;
+            }
+
+            display_list.push_back({move_to_str(parts), v_ptr[i]});
         }
         print_results_table(os, "Raw Predictions", pred.value, display_list);
         return os;
@@ -59,7 +65,7 @@ namespace nn {
             display_list.push_back({moves::to_string(move), move_pred});
         }
 
-        print_results_table(os, "Legal Filtered Predictions", pred.value, display_list);
+        print_results_table(os, "Legal Filtered Predictions", pred.value, display_list, 10);
         return os;
     }
 
@@ -105,22 +111,21 @@ namespace nn {
 
         // Forward Pass
         const std::vector<torch::jit::IValue> inputs = { input };
-        const auto output = model.forward(inputs);
-
-        const auto output_tuple = output.toTuple();
+        const auto output_tuple = model.forward(inputs).toTuple();
 
         const at::Tensor value_tensor = output_tuple->elements()[1].toTensor();
 
         return {
             output_tuple->elements()[0].toTensor(),
-            value_tensor.item<at::BFloat16>()
+            value_tensor.item<at::BFloat16>(),
+            board.color_to_move == BLACK
         };
 
     }
 
     // Returns only legal moves with score
     Prediction ChessNet::predict(Board &board) {
-        auto [policy_tensor, value] = raw_predict(board);
+        auto [policy_tensor, value, flip] = raw_predict(board);
         auto legal_moves = moves::MoveList();
         Prediction res{};
 
@@ -139,7 +144,13 @@ namespace nn {
         res.n_moves = legal_moves.size();
         for (int i = 0; i < legal_moves.size(); ++i) {
             const auto move = legal_moves.moves[i];
-            const auto idx = get_net_move_index(move);
+            int idx;
+            if (flip) {
+                const auto mirrored_move = moves::mirror_move(move);
+                idx = get_net_move_index_73(mirrored_move);
+            } else {
+                idx = get_net_move_index_73(move);
+            }
             float logit = policy_data[idx];
             res.legal_policy[i] = {move, logit};
         }

@@ -15,6 +15,7 @@ namespace nn {
     }};
 
     U16 move_encoding_lut[64][64][8];
+    MoveParts index_to_move_parts[4672];
 
     inline void fill_table(float* table_ptr, U64 bb) {
         while (bb) {
@@ -178,8 +179,17 @@ namespace nn {
         std::cout << "Spatial Move LUT initialized." << std::endl;
     }
 
+    void init_reverse_lut() {
+        for (int f = 0; f < 64; ++f)
+            for (int t = 0; t < 64; ++t)
+                for (int p = 0; p < 8; ++p) {
+                    if (const int idx = move_encoding_lut[f][t][p]; idx >= 0 && idx < 4672) {
+                        index_to_move_parts[idx] = {f, t, p};
+                    }
+                }
+    }
 
-    std::tuple<int, int, int>  process_move(const int value) {
+    MoveParts process_move(const int value) {
         const int from_sq = value / 64;
         int to_sq = value % 64;
 

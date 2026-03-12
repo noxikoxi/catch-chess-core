@@ -7,8 +7,8 @@
 
 namespace nn {
     // Mainly for debugging purposes
-    inline std::string move_to_str(std::tuple<int, int, int> move) {
-        auto [from, to, promo] = move;
+    inline std::string move_to_str(MoveParts parts) {
+        auto [from, to, promo] = parts;
         std::string s;
         s += sq_to_str(from) + sq_to_str(to);
         if (to < 8 || to > 56) {

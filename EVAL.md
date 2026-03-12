@@ -27,9 +27,10 @@
 | **mcts v0.3**   | SE blocks instead of only residual layers.                           |
 | **mcts v0.4**   | Add terminal nodes in mcts.                                          |
 | **mcts v0.5**   | Manual Node Pool memory management.                                  |
-| **mcts v0.6**   | Spatial moves encoding.                                              |
+| **mcts v0.6**   | Spatial moves encoding (changes to about 1M 700K parameters).        |
 | **mcts v0.6.1** | LUT table for moves encoding.                                        |
 | **mcts v0.7**   | Flip board input encoding.                                           |
+| **mcts v0.7.1** | Flip board input encoding with 10M 500K parameters model.            |
 
 ## 🚀 Average Stats Benchmark MCTS
 | Version                    | Date     | Seldepth |  Nodes  |  NPS  |
@@ -60,10 +61,14 @@
 | **gpu mcts v0.6**   | 10.03.26 |    --     |    23    |    1.28M    | 13442 |   g1f3    |
 | **gpu mcts v0.6.1** | 10.03.26 |    --     |    23    |    1.3M     | 13681 |   g1f3    |
 | **gpu mcts v0.7**   | 10.03.26 |    --     |    23    |    887K     | 9337  |   e2e4    |
+| **gpu mcts v0.7.1** | 11.03.26 |    --     |    24    |    401K     | 4226  |   e2e4    |
 ---
 
 **All gpu mcts test were done on a 12mln pos dataset with nn architecture 128 filters, 6 layers and 50k iterations with cosine lr scheduler and sgd**
 ~10M 800K Params
+
+from mcts 0.7.1
+192 channels with 15 se layers
 
 ## 🚀 Version-to-Version Progress (Kiwiete)
 | Version             | Date     | Max Depth | Seldepth | Total Nodes |  NPS  | Best Move |
@@ -86,6 +91,7 @@
 | **gpu mcts v0.6**   | 10.03.26 |    --     |    38    |    850K     | 8945  |   e2xa6   |
 | **gpu mcts v0.6.1** | 10.03.26 |    --     |    39    |    960K     | 10099 |   e2xa6   |
 | **gpu mcts v0.7**   | 10.03.26 |    --     |    23    |    851K     | 8976  |   e2xa6   |
+| **gpu mcts v0.7.1** | 11.03.26 |    --     |    30    |    417K     | 4391  |   e2xa6   |
 ---
 
 ## 🚀 Version-to-Version Progress (Middlegame)
@@ -109,6 +115,7 @@
 | **gpu mcts v0.6**   | 10.03.26 |    --     |    29    |    955K     | 10052 |   c4c5    |
 | **gpu mcts v0.6.1** | 10.03.26 |    --     |    29    |    960K     | 10100 |   c4c5    |
 | **gpu mcts v0.7**   | 10.03.26 |    --     |    34    |    863K     | 9085  |   c4c5    |
+| **gpu mcts v0.7.1** | 11.03.26 |    --     |    36    |    400K     | 4210  |   c4c5    |
 ---
 
 ## 🚀 Version-to-Version Progress (Pawn Endgame)
@@ -132,6 +139,7 @@
 | **gpu mcts v0.6**   | 10.03.26 |    --     |    28    |    1.08M    | 11447 |   g2xh3   |
 | **gpu mcts v0.6.1** | 10.03.26 |    --     |    28    |    1.12M    | 11841 |   g2xh3   |
 | **gpu mcts v0.7**   | 10.03.26 |    --     |    18    |    1.24M    | 13069 |   g2xh3   |
+| **gpu mcts v0.7.1** | 11.03.26 |    --     |    17    |    544K     | 5726  |   g2xh3   |
 ---
 
 ## SE vs Residual blocks

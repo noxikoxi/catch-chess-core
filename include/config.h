@@ -6,6 +6,7 @@
 
 namespace config {
     inline bool verbose = true;
+    inline bool debug = false;
 
     // Common
     constexpr size_t MAX_LEGAL_MOVES = 256;

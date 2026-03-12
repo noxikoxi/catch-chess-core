@@ -49,8 +49,16 @@ class ResidualBlock(nn.Module):
 
 
 class EarlyStopping:
-    def __init__(self, patience=6, verbose=False, delta=0.0001, path='best_model.pt'):
+    def __init__(
+            self,
+            input_planes: int,
+            patience: int = 6,
+            verbose : bool = False,
+            delta: float = 0.0001,
+            path : pathlib.Path = pathlib.Path('best_model.pt')
+    ):
         self.patience = patience
+        self.input_planes = input_planes
         self.verbose = verbose
         self.counter = 0
         self.best_val_loss = None
@@ -84,7 +92,7 @@ class EarlyStopping:
 
         model.eval()
         model.to("cpu").to(torch.float32)
-        example = torch.randn(1, 19, 8, 8).to(torch.float32)
+        example = torch.randn(1, self.input_planes, 8, 8).to(torch.float32)
         with torch.no_grad():
             traced_model = torch.jit.trace(model, example)
             traced_model.save(self.path)
@@ -97,17 +105,17 @@ class EarlyStopping:
 
 # Define model
 class ChessNet(nn.Module):
-    def __init__(self, residual_blocks=10, channels=256, use_se=False):
+    def __init__(self, input_planes, blocks, channels, use_se=False):
         super(ChessNet, self).__init__()
         # Input: 20 tables
         self.conv_input = nn.Sequential(
-            nn.Conv2d(19, channels, kernel_size=3, padding=1),
+            nn.Conv2d(input_planes, channels, kernel_size=3, padding=1),
             nn.BatchNorm2d(channels),
             nn.ReLU()
         )
 
         self.residual_layers = nn.Sequential(
-            *[ResidualBlock(channels, use_se=use_se) for _ in range(residual_blocks)],
+            *[ResidualBlock(channels, use_se=use_se) for _ in range(blocks)],
         )
 
         # Policy head (Spatial Encoding)
@@ -144,12 +152,13 @@ def train(
         total_iterations: int,
         batch_size: int,
         n_workers: int,
-        residual_layers: int,
-        test_every_iterations: int = 1000,
-        save_train_history_every_iterations: int = 100,
-        use_se: bool = False,
-        channels: int = 256,
-        test_size: float = 0.1,
+        blocks: int,
+        test_every_iterations: int,
+        use_se: bool,
+        channels: int,
+        test_size: float,
+        input_planes: int,
+        save_train_history_every_iterations: int
 ):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using: {device} device")
@@ -181,9 +190,9 @@ def train(
         num_workers=n_workers,
         pin_memory=True
     )
-    model = ChessNet(residual_layers, use_se=use_se, channels=channels).to(device)
+    model = ChessNet(input_planes=input_planes, blocks=blocks, use_se=use_se, channels=channels).to(device)
 
-    summary(model, (19, 8, 8))
+    summary(model, (input_planes, 8, 8))
 
     print(f"Total samples: {len(full_dataset)}")
     print(f"Training samples: {len(train_dataset)}")
@@ -224,11 +233,11 @@ def train(
         'value_loss': []
     }
 
-    early_stopping = EarlyStopping(patience=10, verbose=True, path= weights_path / "best_model.pt")
+    early_stopping = EarlyStopping(input_planes=input_planes, patience=10, verbose=True, path= weights_path / "best_model.pt")
 
     tqdm.write("Training started. Press Ctrl+C to stop and save results.")
     try:
-        while current_iteration < total_iterations:
+        while current_iteration < (total_iterations+1):
             for X, y_pol, y_val in train_loader:
                 if current_iteration >= total_iterations:
                     break
@@ -373,7 +382,7 @@ def train(
         final_path =  weights_path / "final_model.pt"
         model.eval()
         model.to("cpu").to(torch.float32)
-        example_input = torch.randn(1, 19, 8, 8).to(torch.float32)
+        example_input = torch.randn(1, input_planes, 8, 8).to(torch.float32)
         torch.jit.trace(model, example_input).save(final_path)
         tqdm.write(f"Model saved at {final_path}")
 
@@ -392,11 +401,14 @@ if __name__ == "__main__":
     parser.add_argument("--dataset_path", type=pathlib.Path, required=True)
     parser.add_argument("--weights_path", type=pathlib.Path, default=pathlib.Path("./weights"))
     parser.add_argument("--batch_size", type=int, default=1024)
-    parser.add_argument("--residual_layers", type=int, default=10)
+    parser.add_argument("--blocks", type=int, default=10)
     parser.add_argument("--channels", type=int, default=256)
     parser.add_argument("--iterations", type=int, default=50_000)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--use_se", type=bool, default=False)
+    parser.add_argument("--input_planes", type=int, default=20)
+    parser.add_argument("--test_every_iterations", type=int, default=10_000)
+    parser.add_argument("--save_train_history_every_iterations", type=int, default=100)
     parser.add_argument(
         "--test_size",
         type=restricted_float,
@@ -412,8 +424,11 @@ if __name__ == "__main__":
         total_iterations=args.iterations,
         batch_size=args.batch_size,
         n_workers=args.threads,
-        residual_layers=args.residual_layers,
+        blocks=args.blocks,
         use_se=args.use_se,
         channels=args.channels,
-        test_size=args.test_size
+        test_size=args.test_size,
+        input_planes=args.inpuit_planes,
+        test_every_iterations=args.test_every_iterations,
+        save_train_history_every_iterations=args.save_train_history_every_iterations,
     )

@@ -71,6 +71,22 @@ namespace mcts {
         return best_child_idx;
     }
 
+    std::string get_pv_string(int32_t node_idx) {
+        std::string pv;
+        int32_t current_idx = node_idx;
+
+        while (current_idx != -1) {
+            const int32_t best_child_idx = get_most_visited_node_idx(current_idx);
+            if (best_child_idx != -1 && current_pool->get_node(best_child_idx).visits > 0) {
+                pv += moves::to_string(current_pool->get_node(best_child_idx).move, true) + " ";
+                current_idx = best_child_idx;
+            } else {
+                break;
+            }
+        }
+        return pv;
+    }
+
     // It's more like a PUCT (Predictor + Upper Confidence Bound tree search)
     moves::Move mcts_search(const Board &board, [[maybe_unused]] const int max_depth, const int max_time_ms, const moves::Move last_move) {
         search::nodes = 0;
@@ -248,10 +264,21 @@ namespace mcts {
 
             std::cout << "info seldepth " << search::max_seldepth;
             std::cout << " nodes " << search::nodes << " nps " << nps;
-            std::cout << " score cp " << static_cast<int>(best_move_node.get_q() * -100) << std::endl;
+            std::cout << " score cp " << static_cast<int>(best_move_node.get_q() * -100);
+            std::cout << " pv " << get_pv_string(root_idx) << std::endl;
 
             std::cout << "info string cache_hit " << cache_hits
                 << " hit_rate " << (cache_hits * 100 / search::nodes) << "%" << std::endl;
+
+            if (config::debug) {
+                nn::Prediction prediction;
+                tt::table.get(board.hash(), prediction);
+                std::cout << prediction << std::endl;
+
+                // Raw predictions
+                const nn::RawPrediction raw_prediction = net.raw_predict(board);
+                std::cout << raw_prediction << std::endl;
+            }
         }
 
         return best_move_node.move;
