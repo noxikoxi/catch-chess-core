@@ -30,7 +30,7 @@ namespace nn {
         const int k = std::min<int>(10, flattened.size(0));
         auto [values, indices] = flattened.topk(k);
 
-        const auto v_ptr = values.data_ptr<at::BFloat16>();
+        const auto v_ptr = values.data_ptr<float>();
         const auto i_ptr = indices.data_ptr<long>();
 
         for (int i = 0; i < k; ++i) {
@@ -72,7 +72,14 @@ namespace nn {
     bool ChessNet::load_model(const std::filesystem::path &path, const torch::Device device) {
         try {
             model = torch::jit::load(path.string(), device);
-            model.to(torch::kBFloat16);
+
+            if (model.hasattr("gather_map")) {
+                if (const at::Tensor current_map = model.attr("gather_map").toTensor(); current_map.scalar_type() != torch::kLong) {
+                    std::cout << "Fixing gather_map type from Float to Long..." << std::endl;
+                    const at::Tensor fixed_map = current_map.to(torch::kLong);
+                    model.setattr("gather_map", fixed_map);
+                }
+            }
 
             // Evaluation mode
             model.eval();
@@ -91,10 +98,7 @@ namespace nn {
             for (const auto& param : model.parameters()) {
                 total_params += param.numel();
             }
-            std::cout << "Total params: " << total_params
-                      << " (" << total_params * 4 / 1024 / 1024 << " MB FP32)"
-                      << " (" << total_params * 2 / 1024 / 1024 << " MB BF16)"
-                      << std::endl;
+            std::cout << "Total params: " << total_params << std::endl;
 
             return true;
         }
@@ -105,7 +109,7 @@ namespace nn {
     }
 
     RawPrediction ChessNet::raw_predict(const Board &board) {
-        const auto input = board_to_tensor(board).to(torch::kBFloat16).to(device);
+        const auto input = board_to_tensor(board).to(device);
 
         torch::NoGradGuard no_grad;
 
@@ -117,7 +121,7 @@ namespace nn {
 
         return {
             output_tuple->elements()[0].toTensor(),
-            value_tensor.item<at::BFloat16>(),
+            value_tensor.item<float>(),
             board.color_to_move == BLACK
         };
 
@@ -138,7 +142,7 @@ namespace nn {
         }
 
         const auto cpu_policy = policy_tensor.to(torch::kCPU).flatten();
-        const auto* policy_data = cpu_policy.data_ptr<at::BFloat16>();
+        const auto* policy_data = cpu_policy.data_ptr<float>();
 
         res.value = value;
         res.n_moves = legal_moves.size();
@@ -162,7 +166,7 @@ namespace nn {
 
     std::span<const Prediction> ChessNet::predict_batch(const std::span<Board* const> boards, const size_t count) {
         // Stack all board tensors
-        auto input = torch::zeros({static_cast<int>(count), 20, 8, 8}).to(torch::kBFloat16);
+        auto input = torch::zeros({static_cast<int>(count), 19, 8, 8});
         for (size_t i = 0; i < count; ++i) {
             input[i] = board_to_tensor(*boards[i]).squeeze(0); // Delete batch dimension
         }
@@ -188,12 +192,12 @@ namespace nn {
                 continue;
             }
 
-            res.value = value_batch[i].item<at::BFloat16>();
+            res.value = value_batch[i].item<float>();
             res.n_moves = legal_moves.size();
 
             const bool flip = boards[i]->color_to_move == BLACK;
 
-            const auto* policy_data = policy_batch[i].data_ptr<at::BFloat16>();
+            const auto* policy_data = policy_batch[i].data_ptr<float>();
             for (int j = 0; j < legal_moves.size(); ++j) {
                 const auto move = legal_moves.moves[j];
                 int idx;

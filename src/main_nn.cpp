@@ -11,7 +11,7 @@ int main(const int argc, char** argv) {
     torch::jit::setGraphExecutorOptimize(false);
     CLI::App app{"Chess Engine NN"};
 
-    config::debug = true;
+    config::debug = false;
 
     std::string model_path;
     std::string device_type = "auto";
@@ -56,6 +56,8 @@ int main(const int argc, char** argv) {
 
     auto nn_reset = [] {
         std::cout << "info string NN Engine Reset" << std::endl;
+        mcts::current_pool->clear();
+        mcts::next_pool->clear();
     };
     auto hash_option = [](const int value) {
         config::transposition_table_size = value;

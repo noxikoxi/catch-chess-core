@@ -12,6 +12,8 @@ class ChessDataset(Dataset):
         self.data = np.memmap(bin_path, dtype=np.uint8, mode='r')
         self.n_samples = len(self.data) // self.record_size
 
+        print(f"[dataloader] found {self.n_samples} samples\n\n")
+
     def __len__(self):
         return self.n_samples
 

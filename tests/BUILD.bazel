@@ -1,4 +1,16 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
+load("@rules_python//python:defs.bzl", "py_test")
+
+py_test(
+    name = "nn_encoding",
+    srcs = ["encoding_test.py"],
+    main = "encoding_test.py",
+    deps = [
+        "@pypi//chess",
+        "//src/nn:encoder",
+    ],
+    size = "small",
+)
 
 cc_test(
     name = "perft",

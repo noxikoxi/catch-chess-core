@@ -271,12 +271,12 @@ namespace mcts {
                 << " hit_rate " << (cache_hits * 100 / search::nodes) << "%" << std::endl;
 
             if (config::debug) {
-                nn::Prediction prediction;
-                tt::table.get(board.hash(), prediction);
-                std::cout << prediction << std::endl;
+                // nn::Prediction prediction;
+                // tt::table.get(board.hash(), prediction);
+                // std::cout << prediction << std::endl;
 
                 // Raw predictions
-                const nn::RawPrediction raw_prediction = net.raw_predict(board);
+                const nn::RawPrediction raw_prediction = net->raw_predict(board);
                 std::cout << raw_prediction << std::endl;
             }
         }

@@ -3,6 +3,14 @@ load("@rules_python//python:py_library.bzl", "py_library")
 
 package(default_visibility = ["//visibility:public"])
 
+py_library(
+    name = "encoder",
+    srcs = ["encoder.py"],
+    deps = [
+        "@pypi//numpy"
+    ]
+)
+
 py_binary(
     name = "dataloader",
     srcs = ["dataloader.py"],
@@ -24,6 +32,7 @@ py_binary(
         "@pypi//tqdm",
         "@pypi//torchsummary",
         "@pypi//numpy",
+        "//src/nn:encoder",
     ],
 )
 
@@ -33,7 +42,7 @@ py_binary(
     main = "pgn_parser.py",
     deps = [
         "@pypi//chess",
-        "@pypi//numpy",
+        "//src/nn:encoder"
     ],
 )
 

@@ -4,9 +4,9 @@
 #include <vector>
 #include "nn/nn.h"
 #include "moves.h"
+#include "node_pool.h"
 
 namespace mcts {
-    struct Node;
 
     // Leaves for batch
     inline std::vector<int32_t> leaf_nodes_idx;
@@ -24,6 +24,12 @@ namespace mcts {
         predictions.resize(size);
         boards_to_eval.resize(size);
     }
+
+    // Node Pool
+    extern NodePool pool_A;
+    extern NodePool pool_B;
+    extern NodePool* current_pool;
+    extern NodePool* next_pool;
 
     moves::Move mcts_search(const Board &board, int max_depth, int max_time_ms, moves::Move last_move);
 }
