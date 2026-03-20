@@ -107,7 +107,7 @@ public:
     void unmake_null_move();
 
     [[nodiscard]] bool is_repetition(int count=3) const;
-    [[nodiscard]] bool is_fifty_moves() const {return moves_without_capture >= 50;}
+    [[nodiscard]] bool is_fifty_moves() const {return moves_without_capture >= 100;}
     [[nodiscard]] U8 get_moves_without_capture() const {return moves_without_capture;}
 
     void reset_position();
