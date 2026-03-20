@@ -7,6 +7,23 @@ def _libtorch_repo_impl(repository_ctx):
     repository_ctx.symlink(path + "/lib", "lib")
     repository_ctx.symlink(path + "/share", "share")
 
+    has_cuda = repository_ctx.path(path + "/libtorch_cuda.so").exists
+
+    cuda_linkopts = []
+    if has_cuda:
+        cuda_linkopts = [
+            "-ltorch_cuda",
+            "-lc10_cuda",
+        ]
+
+    all_linkopts = [
+        "-L/opt/libtorch/lib",
+        "-Wl,-rpath,/opt/libtorch/lib",
+        "-ltorch",
+        "-ltorch_cpu",
+        "-lc10",
+    ] + cuda_linkopts
+
     # --- Remember to change directory in linkopts: "-Wl,-rpath,/opt/libtorch/lib" ---
     repository_ctx.file("BUILD", """
 cc_library(
@@ -26,18 +43,10 @@ cc_library(
         "include",
         "include/torch/csrc/api/include",
     ],
-    linkopts = [
-        "-L/opt/libtorch/lib",
-        "-Wl,-rpath,/opt/libtorch/lib",
-        "-ltorch",
-        "-ltorch_cuda",
-        "-ltorch_cpu",
-        "-lc10",
-        "-lc10_cuda",
-    ],
+    linkopts = {opts},
     visibility = ["//visibility:public"],
 )
-""")
+""".format(opts = all_linkopts))
 
 # Extension definition
 libtorch_sdk = repository_rule(
