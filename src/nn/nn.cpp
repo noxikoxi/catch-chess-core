@@ -10,12 +10,17 @@ namespace nn {
         float score;
     };
 
-    void print_results_table(std::ostream& os, const std::string& title, const float value, const std::vector<MoveDisplay>& top_moves, int n_moves=0) {
+    void print_results_table(std::ostream& os, const std::string& title, const float value, const std::vector<MoveDisplay>& top_moves, const int n_moves=0) {
         os << title << "\n";
         os << "Position Evaluation (Value): " << std::fixed << std::setprecision(4) << value << "\n";
         os << "Top Candidates:\n";
 
-        for (size_t i = 0; i < (n_moves > 0 ? n_moves : top_moves.size()); ++i) {
+        size_t display_count = top_moves.size();
+        if (n_moves > 0) {
+            display_count = std::min(display_count, static_cast<size_t>(n_moves));
+        }
+
+        for (size_t i = 0; i < display_count; ++i) {
             os << "  " << std::setw(2) << i + 1 << ". "
                << std::setw(8) << top_moves[i].move_str
                << " (score: " << std::setw(8) << top_moves[i].score << ")\n";
@@ -213,7 +218,6 @@ namespace nn {
             softmax_policy(res);
             predictions[i] = res;
         }
-
-        return std::span<const Prediction>(predictions.get(), boards.size());
+        return std::span<const Prediction>(predictions.get(), count);
     }
 }

@@ -142,7 +142,7 @@ namespace mcts {
 
         while (std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now() - start_time).count() < max_time_ms) {
-            int eval_count = 0;
+            size_t eval_count = 0;
 
             for (size_t b = 0; b < batch_size; ++b) {
                 int32_t node_idx = root_idx;
@@ -189,11 +189,9 @@ namespace mcts {
                     node.value_sum -= 1.0f;
                 }
             }
-
             // Batch evaluation
             if (eval_count > 0) {
                 const auto& batch_results = net->predict_batch(boards_to_eval, eval_count);
-
                 int result_idx = 0;
                 for (size_t b = 0; b < batch_size; ++b) {
                     if (!from_cache[b]) {
@@ -204,7 +202,6 @@ namespace mcts {
             }
 
             // Expand + Backpropagation
-
             for (size_t b = 0; b < batch_size; ++b) {
                 auto& node = current_pool->get_node(leaf_nodes_idx[b]);
                 const auto& pred = predictions[b];
@@ -271,9 +268,9 @@ namespace mcts {
                 << " hit_rate " << (cache_hits * 100 / search::nodes) << "%" << std::endl;
 
             if (config::debug) {
-                // nn::Prediction prediction;
-                // tt::table.get(board.hash(), prediction);
-                // std::cout << prediction << std::endl;
+                nn::Prediction prediction;
+                tt::table.get(board.hash(), prediction);
+                std::cout << prediction << std::endl;
 
                 // Raw predictions
                 const nn::RawPrediction raw_prediction = net->raw_predict(board);

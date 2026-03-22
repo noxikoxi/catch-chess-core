@@ -7,8 +7,8 @@ py_library(
     name = "encoder",
     srcs = ["encoder.py"],
     deps = [
-        "@pypi//numpy"
-    ]
+        "@pypi//numpy",
+    ],
 )
 
 py_binary(
@@ -27,12 +27,12 @@ py_binary(
     main = "nn.py",
     deps = [
         "//src/nn:dataloader",
-        "@pypi//matplotlib",
-        "@pypi//pandas",
-        "@pypi//tqdm",
-        "@pypi//torchsummary",
-        "@pypi//numpy",
         "//src/nn:encoder",
+        "@pypi//matplotlib",
+        "@pypi//numpy",
+        "@pypi//pandas",
+        "@pypi//torchsummary",
+        "@pypi//tqdm",
     ],
 )
 
@@ -41,8 +41,8 @@ py_binary(
     srcs = ["pgn_parser.py"],
     main = "pgn_parser.py",
     deps = [
+        "//src/nn:encoder",
         "@pypi//chess",
-        "//src/nn:encoder"
     ],
 )
 
@@ -52,19 +52,6 @@ py_binary(
     main = "pgn_filter.py",
     deps = [
         "@pypi//chess",
-    ],
-)
-
-py_binary(
-    name = "history",
-    srcs = ["history.py"],
-    main = "history.py",
-    deps = [
-        "@pypi//torch",
-        "@pypi//pandas",
-        "@pypi//matplotlib",
-        "@pypi//tqdm",
-        "//src/nn:nn"
     ],
 )
 

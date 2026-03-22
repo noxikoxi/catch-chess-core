@@ -30,7 +30,6 @@ namespace nn {
         torch::jit::script::Module model;
         torch::Device device = torch::kCPU;
 
-        size_t batch_size = 0;
         bool initialized = false;
         std::unique_ptr<Prediction[]> predictions;
 

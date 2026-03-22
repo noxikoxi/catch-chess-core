@@ -11,7 +11,7 @@ int main(const int argc, char** argv) {
     torch::jit::setGraphExecutorOptimize(false);
     CLI::App app{"Chess Engine NN"};
 
-    config::debug = false;
+    config::debug = true;
 
     std::string model_path;
     std::string device_type = "auto";
