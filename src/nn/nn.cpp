@@ -149,7 +149,7 @@ namespace nn {
         return res;
     }
 
-    std::array<Prediction, config::BATCH_SIZE> ChessNet::predict_batch(const std::array<Board *, config::BATCH_SIZE> &boards, const int count) {
+    std::span<const Prediction> ChessNet::predict_batch(const std::span<Board* const> boards, const int count) {
         // Stack all board tensors
         auto input = torch::zeros({count, 20, 8, 8});
         for (int i = 0; i < count; ++i) {
@@ -165,8 +165,6 @@ namespace nn {
         const at::Tensor policy_batch = output->elements()[0].toTensor().to(torch::kCPU); // [count, moves_dim]
         const at::Tensor value_batch  = output->elements()[1].toTensor().to(torch::kCPU); // [count, 1]
 
-        std::array<Prediction, config::BATCH_SIZE> results;
-
         for (int i = 0; i < count; ++i) {
             auto legal_moves = moves::MoveList();
             moves::generate_legal_moves(*boards[i], legal_moves);
@@ -176,7 +174,7 @@ namespace nn {
             if (legal_moves.size() == 0) {
                 res.value = boards[i]->is_in_check() ? -1.0f : 0.0f;
                 res.n_moves = 0;
-                results[i] = res;
+                predictions[i] = res;
                 continue;
             }
 
@@ -191,9 +189,9 @@ namespace nn {
             }
 
             softmax_policy(res);
-            results[i] = res;
+            predictions[i] = res;
         }
 
-        return results;
+        return std::span<const Prediction>(predictions.get(), boards.size());
     }
 }

@@ -22,6 +22,13 @@
 | **mcts v0.1.1** | Cache for nn calls.                                                  |
 | **mcts v0.2**   | Batching for nn calls in gpu.                                        |
 
+## 🚀 Average Stats Benchmark MCTS
+| Version                    | Date     | Seldepth |  Nodes  |  NPS  |
+|:---------------------------|:---------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.1 residual** | 22.03.26 |    36    | 1404746 | 14786 |
+| **gpu mcts v0.1 se**       | 22.03.26 |    32    | 744359  | 7833  |
+---
+
 
 ## 🚀 Version-to-Version Progress (Startpos)
 | Version             | Date     | Max Depth | Seldepth | Total Nodes |  NPS  | Best Move |

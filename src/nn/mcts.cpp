@@ -71,7 +71,7 @@ namespace mcts {
         Node root(nullptr, 0, 1.0f, 1);
         const auto start_time = std::chrono::steady_clock::now();
 
-        auto& net = nn::ChessNet::get_instance();
+        auto& net = nn::ChessNet::instance;
 
         while (std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now() - start_time).count() < max_time_ms) {
@@ -86,7 +86,7 @@ namespace mcts {
             }
 
             // Expand & Explore
-            auto [value, legal_policy, n_moves] = net.predict(sim_board);
+            auto [value, legal_policy, n_moves] = net->predict(sim_board);
             for (size_t i =0; i < n_moves; ++i) {
                 const auto [move, prob] = legal_policy[i];
                 node->children[move] = std::make_unique<Node>(node, move, prob, node->depth + 1);

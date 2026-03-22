@@ -97,9 +97,9 @@ void UCIHandler::loop() {
 
         is >> command;
         if (command == "bench") {
-            int max_time = 90000;
+            int max_time = 95000;
             if (!(is >> max_time)) {
-                max_time = 90000;
+                max_time = 95000;
             }
             benchmark::bench(search_func, max_time);
         }else if (command == "uci") {

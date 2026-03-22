@@ -15,9 +15,6 @@ namespace config {
     constexpr int RFP_MARGIN_BASE = 120;
     constexpr int CHECK_TIME_AFTER_NODES = 2048;
 
-    // MCTS
-    constexpr int BATCH_SIZE = 16; // Sweet spot, faster than 32
-
     constexpr std::string author = "Tomasz Cach";
     inline std::string name = "Chess Engine v1.0";
 }
