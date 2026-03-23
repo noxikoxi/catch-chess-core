@@ -31,12 +31,46 @@
 | **mcts v0.6.1** | LUT table for moves encoding.                                        |
 | **mcts v0.7**   | Flip board input encoding.                                           |
 | **mcts v0.7.1** | Flip board input encoding with 10M 500K parameters model.            |
+| **mcts v0.8**   | Gather mask logic for moves encoding, 1m 700K params.                |
 
-## 🚀 Average Stats Benchmark MCTS
-| Version                    | Date     | Seldepth |  Nodes  |  NPS  |
-|:---------------------------|:---------|:--------:|:-------:|:-----:|
-| **gpu mcts v0.1 residual** | 22.03.26 |    36    | 1404746 | 14786 |
-| **gpu mcts v0.1 se**       | 22.03.26 |    32    | 744359  | 7833  |
+## 🚀 Average Stats Benchmark MCTS (BS=16)
+| Version             | Seldepth |  Nodes  |  NPS  |
+|:--------------------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.7**   |    24    | 1024004 | 10777 |
+| **gpu mcts v0.7.1** |    26    | 453420  | 4771  |
+| **gpu mcts v0.8**   |    30    | 1219272 | 12833 |
+---
+
+## 🚀 Average Stats Benchmark MCTS (BS=64)
+| Version             | Seldepth |  Nodes  |  NPS  |
+|:--------------------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.7**   |    24    | 3272016 | 34440 |
+| **gpu mcts v0.7.1** |    22    | 1125152 | 11842 |
+| **gpu mcts v0.8**   |    28    | 2738368 | 28823 |
+---
+
+## 🚀 Average Stats Benchmark MCTS (BS=128)
+| Version             | Seldepth |  Nodes  |  NPS  |
+|:--------------------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.7**   |    18    | 4037600 | 42499 |
+| **gpu mcts v0.7.1** |    20    | 1078592 | 11351 |
+| **gpu mcts v0.8**   |    23    | 2661760 | 28016 |
+---
+
+## 🚀 Average Stats Benchmark MCTS (BS=256)
+| Version             | Seldepth |  Nodes  |  NPS  |
+|:--------------------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.7**   |    19    | 4123392 | 43402 |
+| **gpu mcts v0.7.1** |    16    | 1081984 | 11388 |
+| **gpu mcts v0.8**   |    20    | 2742720 | 28868 |
+---
+
+## 🚀 Average Stats Benchmark MCTS (BS=512)
+| Version             | Seldepth |  Nodes  |  NPS  |
+|:--------------------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.7**   |    13    | 4341888 | 45702 |
+| **gpu mcts v0.7.1** |    12    | 1121920 | 11809 |
+| **gpu mcts v0.8**   |    15    | 3054848 | 32155 |
 ---
 
 
@@ -148,6 +182,7 @@ from mcts 0.7.1
 | **gpu mcts v0.2.2**  | **gpu mcts v0.3**      |     20      |         2 - 3 - 15         |
 | **gpu mcts v0.3 se** | **gpu mcts v0.4 se**   |     20      |         1 - 2 - 17         |
 | **gpu mcts v0.5 se** | **gpu mcts v0.6.1 se** |     20      |         6 - 4 - 10         |
+| **gpu mcts v0.8 se** | **gpu mcts v0.7 se**   |     24      |         20 - 0 - 4         |
 
 
 Rank Name                             Elo        +/-       nElo        +/-      Games      Score       Draw           Ptnml(0-2)
