@@ -44,7 +44,7 @@ namespace mcts {
 
         void resize(size_t mb_size);
         // Returns index of the first node in a group
-        int32_t claim_nodes(int count = 1);
+        int32_t claim_nodes(size_t count = 1);
     };
 
     void copy_subtree(int32_t old_idx, const NodePool& old_pool, int32_t new_idx, NodePool& new_pool);

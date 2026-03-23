@@ -9,9 +9,9 @@ namespace mcts {
         return visits > 0 ? value_sum / visits : 0.0f;
     }
 
-    int32_t NodePool::claim_nodes(const int count) {
+    int32_t NodePool::claim_nodes(const size_t count) {
         if (current_size + count >= max_size) {
-            throw std::runtime_error("Out of memory in MCTS Pool!");
+            return -1; // Tree is full, no more space for full batch
         }
         const auto first_idx = static_cast<int32_t>(current_size);
         current_size += count;
@@ -22,7 +22,8 @@ namespace mcts {
         delete[] nodes;
         max_size = (mb_size * 1024 * 1024) / sizeof(Node);
         current_size = 0;
-        std::cout << "Changed max Nodes in NodePool: " << max_size << std::endl;
+        nodes = new Node[max_size];
+        std::cout << "Changed max Nodes in NodePool: " << max_size << ", which is " << mb_size << " mb" << std::endl;
     }
 
     void copy_subtree(const int32_t old_idx, const NodePool& old_pool,

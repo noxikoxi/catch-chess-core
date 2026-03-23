@@ -140,7 +140,7 @@ namespace mcts {
             }
         }
 
-        while (std::chrono::duration_cast<std::chrono::milliseconds>(
+        while (!search::stop_search && std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now() - start_time).count() < max_time_ms) {
             size_t eval_count = 0;
 
@@ -220,19 +220,24 @@ namespace mcts {
                 // Expand only if another leaf didn't do this in batch and node is not terminal
                 if (!node.is_terminal && node.num_children == 0 && pred.n_moves > 0) {
                     const int32_t children_start_idx = current_pool->claim_nodes(pred.n_moves);
-                    node.first_child_idx = children_start_idx;
-                    node.num_children = pred.n_moves;
+                    // If not enough memory to expand tree, return best possible move
+                    if (children_start_idx == -1) {
+                        search::stop_search=true;
+                    }else {
+                        node.first_child_idx = children_start_idx;
+                        node.num_children = pred.n_moves;
 
-                    for (size_t i = 0; i < pred.n_moves; ++i) {
-                        auto& [move, prob] = pred.legal_policy[i];
-                        Node& child = current_pool->nodes[children_start_idx + i];
+                        for (size_t i = 0; i < pred.n_moves; ++i) {
+                            auto& [move, prob] = pred.legal_policy[i];
+                            Node& child = current_pool->nodes[children_start_idx + i];
 
-                        child = Node();
+                            child = Node();
 
-                        child.parent_idx = leaf_nodes_idx[b];
-                        child.move = move;
-                        child.net_p = prob;
-                        child.depth = node.depth + 1;
+                            child.parent_idx = leaf_nodes_idx[b];
+                            child.move = move;
+                            child.net_p = prob;
+                            child.depth = node.depth + 1;
+                        }
                     }
                 }
 
