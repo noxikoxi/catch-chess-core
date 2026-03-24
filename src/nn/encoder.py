@@ -1,6 +1,8 @@
 import numpy as np
 import chess
 
+HISTORY_MOVES = 4
+
 # For move encoding
 QUEEN_DIRECTIONS = [
     (1, 0), (-1, 0), (0, 1), (0, -1),   # N S E W
@@ -16,49 +18,60 @@ def bitboard_to_array(bb: int):
     return np.unpackbits(np.array([bb], dtype='<u8').view(np.uint8), bitorder='little').reshape(8, 8).astype(np.uint8)
 
 
-def to_bitboard_table(board: chess.Board):
+def to_bitboard_table(boards):
     """
     Returns:
-        - 12 tables for each piece.
+        - 4 positions x 12 tables for each piece.
         - 4 tables for castling.
         - 1 table for en-passant square.
         - 1 table for halfmoves.
         - 1 table for 3-fold rules (1 if 2 repetitions were made, else 0)
     """
-    data_tensor = np.zeros((19, 8, 8), dtype=np.uint8)
-
-    # Instead of a color tensor, board is flipped
-    if board.turn is chess.BLACK:
-        board = board.mirror()
-
+    data_tensor = np.zeros((12*HISTORY_MOVES + 4 + 3, 8, 8), dtype=np.uint8)
+    curr_board = boards[-1]
     layer_idx = 0
-    # Pieces (0 - 11)
-    for color in [chess.WHITE, chess.BLACK]:
-        for piece in [chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN, chess.KING]:
-            bb = board.pieces_mask(piece, color)
-            data_tensor[layer_idx] = bitboard_to_array(bb)
-            layer_idx += 1
 
-    # White King-side (12)
-    if board.has_kingside_castling_rights(chess.WHITE): data_tensor[12] = 1
-    # White Queen-side (13)
-    if board.has_queenside_castling_rights(chess.WHITE): data_tensor[13] = 1
-    # Black King-side (14)
-    if board.has_kingside_castling_rights(chess.BLACK): data_tensor[14] = 1
-    # Black Queen-side (15)
-    if board.has_queenside_castling_rights(chess.BLACK): data_tensor[15] = 1
+    # Perspective is flipped for black
+    flip = curr_board.turn == chess.BLACK
 
-    # EN-passant (16)
-    if board.ep_square is not None:
-        row, col = divmod(board.ep_square, 8)
-        data_tensor[16, row, col] = 1
+    for board in boards:
+        temp_board = board.mirror() if flip else board
 
-    # Halfmoves (17)
-    data_tensor[17] = min(board.halfmove_clock, 100)
+        # Pieces 4 x 12 planes
+        for color in [chess.WHITE, chess.BLACK]:
+            for piece in [chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN, chess.KING]:
+                bb = board.pieces_mask(piece, color)
+                data_tensor[layer_idx] = bitboard_to_array(bb)
+                layer_idx += 1
 
-    # Repetitions (18)
-    if board.is_repetition(2):
-        data_tensor[18] = 1
+    curr_flipped = curr_board.mirror() if flip else curr_board
+
+    # White King-side
+    if curr_flipped.has_kingside_castling_rights(chess.WHITE): data_tensor[layer_idx] = 1
+    layer_idx += 1
+    # White Queen-side
+    if curr_flipped.has_queenside_castling_rights(chess.WHITE): data_tensor[layer_idx] = 1
+    layer_idx += 1
+    # Black King-side
+    if curr_flipped.has_kingside_castling_rights(chess.BLACK): data_tensor[layer_idx] = 1
+    layer_idx += 1
+    # Black Queen-side
+    if curr_flipped.has_queenside_castling_rights(chess.BLACK): data_tensor[layer_idx] = 1
+    layer_idx += 1
+
+    # EN-passant
+    if curr_flipped.ep_square is not None:
+        row, col = divmod(curr_flipped.ep_square, 8)
+        data_tensor[layer_idx, row, col] = 1
+    layer_idx += 1
+
+    # Halfmoves
+    data_tensor[layer_idx] = min(curr_flipped.halfmove_clock, 100)
+    layer_idx += 1
+
+    # Repetitions
+    if curr_flipped.is_repetition(2):
+        data_tensor[layer_idx] = 1
 
     return data_tensor
 

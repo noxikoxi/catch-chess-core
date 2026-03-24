@@ -165,18 +165,18 @@ class ChessNet(nn.Module):
         return policy_logits, value
 
 def train(
-        dataset_path: pathlib.Path,
-        weights_path: pathlib.Path,
-        total_iterations: int,
-        batch_size: int,
-        n_workers: int,
-        blocks: int,
-        test_every_iterations: int,
-        use_se: bool,
-        channels: int,
-        test_size: float,
-        input_planes: int,
-        save_train_history_every_iterations: int
+    dataset_path: pathlib.Path,
+    weights_path: pathlib.Path,
+    total_iterations: int,
+    batch_size: int,
+    n_workers: int,
+    blocks: int,
+    test_every_iterations: int,
+    use_se: bool,
+    channels: int,
+    test_size: float,
+    input_planes: int,
+    save_train_history_every_iterations: int
 ):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using: {device} device")

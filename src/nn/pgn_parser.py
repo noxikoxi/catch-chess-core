@@ -4,7 +4,9 @@ import time
 import os
 import pathlib
 import chess.pgn
-from src.nn.encoder import to_bitboard_table, encode_move_73, build_physical_mapping
+import numpy as np
+from src.nn.encoder import to_bitboard_table, encode_move_73, build_physical_mapping, HISTORY_MOVES
+from collections import deque
 
 MOVES_GATHER_MAP, UCI_LIST = build_physical_mapping()
 REVERSE_MOVES_MAPPING = {}
@@ -70,6 +72,10 @@ class PGNParser:
                         game_result = -1.0
 
                     board = game.board()
+
+                    empty_board = chess.Board(None)
+                    history_buffer = deque([empty_board, empty_board, empty_board, board.copy()], maxlen=4)
+
                     for move in game.mainline_moves():
                         if board.turn == chess.BLACK:
                             # Flip move if Black turn
@@ -80,17 +86,19 @@ class PGNParser:
                             network_move = move
 
                         # Prepare data
-                        x_data = to_bitboard_table(board)
+                        x_data = to_bitboard_table(list(history_buffer))
                         y_policy = encode_move_73(network_move)
                         y_value = game_result if board.turn == chess.WHITE else -game_result
 
                         # Write to file
-                        output_file.write(x_data.tobytes())  # 1216 bytes
+                        output_file.write(x_data.tobytes())
                         output_file.write(struct.pack('<H', y_policy))  # 2 bytes (uint16)
                         output_file.write(struct.pack('<f', y_value))  # 4 bytes (float32)
 
                         position_counter += 1
                         board.push(move)
+
+                        history_buffer.append(board.copy())
 
                     game_counter += 1
                     if (game_counter % 200) == 0:

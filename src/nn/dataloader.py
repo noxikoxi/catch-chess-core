@@ -3,10 +3,11 @@ import numpy as np
 from torch.utils.data import Dataset
 
 class ChessDataset(Dataset):
-    def __init__(self, bin_path, input_planes = 20):
+    def __init__(self, bin_path, input_planes = 20, history_moves=4):
         self.input_planes = input_planes
-        self.x_size = input_planes * 64
+        self.x_size = self.input_planes * 64
         self.record_size = self.x_size + 2 + 4 # (X) + 2 (move) + 4 (val)
+        self.hm_index = 12 * history_moves + 5
 
         # Read file as a raw bytes
         self.data = np.memmap(bin_path, dtype=np.uint8, mode='r')
@@ -23,16 +24,17 @@ class ChessDataset(Dataset):
         row = self.data[start : start + self.record_size]
 
         # Parse raw bytes (view is not a copy)
-        x = row[:self.x_size].view(np.uint8).reshape( self.input_planes, 8, 8).astype(np.float32)
-        x_float = torch.from_numpy(x.astype(np.float32))
-        x_float[17] /= 100.0  # halfmoves normalization
+        x_raw = row[:self.x_size].reshape(self.input_planes, 8, 8)
+        x_tensor = torch.from_numpy(x_raw.astype(np.float32))\
+
+        x_tensor[self.hm_index] /= 100.0  # halfmoves normalization
 
         y_policy = row[self.x_size:self.x_size+2].view(np.uint16)[0]
         y_value = row[self.x_size+2:].view(np.float32)[0]
 
         # Return tensor (X as float32 for network)
         return (
-            x_float,
+            x_tensor,
             torch.tensor(int(y_policy), dtype=torch.long),
             torch.tensor(y_value, dtype=torch.float32)
         )
