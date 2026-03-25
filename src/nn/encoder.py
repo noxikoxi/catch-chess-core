@@ -40,7 +40,7 @@ def to_bitboard_table(boards):
         # Pieces 4 x 12 planes
         for color in [chess.WHITE, chess.BLACK]:
             for piece in [chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN, chess.KING]:
-                bb = board.pieces_mask(piece, color)
+                bb = temp_board.pieces_mask(piece, color)
                 data_tensor[layer_idx] = bitboard_to_array(bb)
                 layer_idx += 1
 

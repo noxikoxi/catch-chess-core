@@ -26,7 +26,7 @@ enum CastlingMask : U8 {
 
 class Board {
     // white -> first 6
-    U64 piece_bitboards[12] = {};
+    std::array<U64, 12> piece_bitboards = {};
     // information what piece is on which square
     PIECE_TYPE piece_board[64] = {};
     std::vector<StateInfo> history;
@@ -39,6 +39,9 @@ class Board {
 
     U8 moves_without_capture = 0;
     uint halfmoves_number = 0;
+
+    // Used to get n bb states from history
+    std::vector<std::array<U64, 12>> bb_snapshots = {};
 public:
     U64 occupied_bitboards[3] = {};
     SQUARE king_sq[2] = {};
@@ -125,6 +128,8 @@ public:
         }
         return WHITE;
     }
+
+    [[nodiscard]] std::span<const std::array<U64, 12>> get_previous_bb(int ply = 1) const;
 
     [[nodiscard]] uint get_fullmove_number() const {return halfmoves_number * 2;}
 

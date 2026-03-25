@@ -32,6 +32,7 @@
 | **mcts v0.7**   | Flip board input encoding.                                           |
 | **mcts v0.7.1** | Flip board input encoding with 10M 500K parameters model.            |
 | **mcts v0.8**   | Gather mask logic for moves encoding, 1m 700K params.                |
+| **mcts v0.9**   | Input consists of 4 boards instead of 1.                             |
 
 ## 🚀 Average Stats Benchmark MCTS (BS=16)
 | Version             | Seldepth |  Nodes  |  NPS  |
@@ -47,6 +48,7 @@
 | **gpu mcts v0.7**   |    24    | 3272016 | 34440 |
 | **gpu mcts v0.7.1** |    22    | 1125152 | 11842 |
 | **gpu mcts v0.8**   |    28    | 2738368 | 28823 |
+| **gpu mcts v0.9**   |    27    | 2472016 | 26020 |
 ---
 
 ## 🚀 Average Stats Benchmark MCTS (BS=128)

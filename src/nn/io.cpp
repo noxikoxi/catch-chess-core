@@ -17,6 +17,7 @@ namespace nn {
     alignas(64) U16 move_encoding_lut[64][64][8];
     alignas(64) MoveParts index_to_move_parts[4672];
 
+    // region moves ids mapping
     // translates moves idx 4672 -> 1858 (all physically possible)
     alignas(64) constexpr int global_to_policy_idx[] = {
    0,   1,   2,   3,   4,   5,   6,  -1,  -1,  -1,  -1,  -1,
@@ -410,6 +411,7 @@ namespace nn {
   -1,  -1,1856,  -1,  -1,  -1,1857,  -1,  -1,  -1,  -1,  -1,
   -1,  -1,  -1,  -1
 };
+    //endregion
 
     inline void fill_table(float* table_ptr, U64 bb) {
         while (bb) {
@@ -420,15 +422,43 @@ namespace nn {
     }
 
     torch::Tensor board_to_tensor(const Board& board) {
-        const auto tensor = torch::zeros({1, 19, 8, 8}); // FP32 by default
+        const auto tensor = torch::zeros({1, 55, 8, 8}); // FP32 by default
         auto* current_table = tensor.data_ptr<float>();
 
         const bool flip = board.color_to_move == BLACK;
-
         const auto my_color = board.color_to_move;
         const auto enemy_color = static_cast<COLOR>(my_color ^ 1);
 
-        // # Pieces (0 - 11)
+        // Moves from history
+        const auto previous_bb = board.get_previous_bb(3);
+        const int num_prev = static_cast<int>(previous_bb.size());
+        const int padding = 3 - num_prev;
+
+        // Only zeros if not enough moves in history
+        current_table += (padding * 12 * 64);
+
+        for (const auto& snapshot : previous_bb) {
+            if (!flip) {
+                // White first, then Black
+                for (int p = 0; p < 12; ++p) {
+                    fill_table(current_table, snapshot[p]);
+                    current_table += 64;
+                }
+            } else {
+                // Black
+                for (int p = 6; p < 12; ++p) {
+                    fill_table(current_table, mirror_bb(snapshot[p]));
+                    current_table += 64;
+                }
+                // White
+                for (int p = 0; p < 6; ++p) {
+                    fill_table(current_table, mirror_bb(snapshot[p]));
+                    current_table += 64;
+                }
+            }
+        }
+
+        // Current pieces
         for (const auto color: {my_color, enemy_color}){
             for (int piece_type = 0; piece_type < 6; ++piece_type) {
                 const U64 bb = board.get_piece_bitboard(color, static_cast<PIECE_TYPE>(piece_type));
@@ -437,7 +467,7 @@ namespace nn {
             }
         }
 
-        // Castlings (12-15)
+        // Castlings
         if (board.has_castling_rights<true>(my_color))  std::fill_n(current_table, 64, 1.0f);
         current_table += 64;
         if (board.has_castling_rights<false>(my_color)) std::fill_n(current_table, 64, 1.0f);
@@ -447,20 +477,20 @@ namespace nn {
         if (board.has_castling_rights<false>(enemy_color)) std::fill_n(current_table, 64, 1.0f);
         current_table += 64;
 
-        // En Passant (16)
+        // En Passant
         if (int ep_sq = board.en_passant_square; ep_sq != -1) {
             if (flip) ep_sq = ep_sq ^ 56;
             current_table[ep_sq] = 1.0f;
         }
         current_table += 64;
 
-        // Halfmove clock (16)
+        // Halfmove clock
         constexpr U8 max_hm = 100;
         const float hm = static_cast<float>(std::min(board.get_moves_without_capture(), max_hm)) / 100.0f;
         std::fill_n(current_table, 64, hm);
         current_table += 64;
 
-        // Repetitions (18)
+        // Repetitions
         if (board.is_repetition(2)) {
             std::fill_n(current_table, 64, 1.0f);
         }

@@ -91,6 +91,8 @@ void Board::make_move(const moves::Move move) {
     color_to_move = enemy_color;
     board_hash ^= zobrist::color_key;
     ++halfmoves_number;
+
+    bb_snapshots.push_back(piece_bitboards);
 }
 
 void Board::unmake_move(const moves::Move move) {
@@ -248,6 +250,8 @@ void Board::clear_position() {
 
     generate_hash();
     pawns_board_hash = 0;
+
+    bb_snapshots.push_back(piece_bitboards);
 }
 
 void add_piece_from_char(Board& b, const char c, const SQUARE sq) {
@@ -354,6 +358,8 @@ void Board::reset_position() {
     // Calculate hash
     generate_hash();
     generate_pawns_hash();
+
+    bb_snapshots.push_back(piece_bitboards);
 }
 
 bool Board::is_square_attacked(const SQUARE square, const COLOR attacker) const {
@@ -479,6 +485,11 @@ void Board::generate_pawns_hash() {
         pawns_board_hash ^= zobrist::piece_keys[sq][6];
         unset_lsb(black_pawns);
     }
+}
+
+std::span<const std::array<U64, 12>> Board::get_previous_bb(const int ply) const {
+    const size_t count = std::min(static_cast<size_t>(ply), bb_snapshots.size());
+    return std::span(bb_snapshots).last(count);
 }
 
 void Board::print() const {

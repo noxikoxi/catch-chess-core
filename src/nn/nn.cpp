@@ -171,9 +171,9 @@ namespace nn {
 
     std::span<const Prediction> ChessNet::predict_batch(const std::span<Board* const> boards, const size_t count) {
         // Stack all board tensors
-        auto input = torch::zeros({static_cast<int>(count), 19, 8, 8});
+        auto input = torch::zeros({static_cast<int>(count), 55, 8, 8});
         for (size_t i = 0; i < count; ++i) {
-            input[i] = board_to_tensor(*boards[i]).squeeze(0); // Delete batch dimension
+            input[static_cast<int>(i)] = board_to_tensor(*boards[i]).squeeze(0); // Delete batch dimension
         }
 
         input = input.to(device);
