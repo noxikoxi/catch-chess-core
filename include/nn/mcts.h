@@ -17,6 +17,10 @@ namespace mcts {
     inline std::vector<nn::Prediction> predictions;
     inline size_t batch_size;
 
+    // Curiosity weight
+    inline float cpuct_lut[256];
+    inline constexpr float base_c_puct = 2.0f;
+
     inline void init(const size_t size) {
         batch_size = size;
         leaf_nodes_idx.resize(size);
@@ -25,6 +29,11 @@ namespace mcts {
         predictions.resize(size);
         boards_to_eval.resize(size);
         leaf_depths.resize(size);
+
+        for(int d=0; d<256; ++d) {
+            cpuct_lut[d] = base_c_puct / std::sqrt(1.0f + d * 0.05f);
+        }
+        std::cout << std::format("info string initialized c_puct lut from depth {}: {} to depth {}: {}", 0, cpuct_lut[0], 255, cpuct_lut[255]) << std::endl;
     }
 
     // Node Pool

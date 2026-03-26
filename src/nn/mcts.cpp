@@ -11,9 +11,6 @@ namespace mcts {
     NodePool* current_pool = &pool_A;
     NodePool* next_pool = &pool_B;
 
-    // Curiosity weight
-    constexpr float c_puct = 2.0f;
-
     // Reduction of parent q when selecting children
     constexpr float fpu_reduction = 0.2f;
 
@@ -50,7 +47,7 @@ namespace mcts {
         return best_child_idx;
     }
 
-    int32_t select_best_child(const int32_t parent_idx) {
+    int32_t select_best_child(const int32_t parent_idx, const float c_puct) {
         const auto& parent = current_pool->get_node(parent_idx);
 
         // low visit count, high probability of a move being good, high position value
@@ -158,7 +155,7 @@ namespace mcts {
 
                 // Selection
                 while (current_pool->get_node(node_idx).num_children > 0) {
-                    node_idx = select_best_child(node_idx);
+                    node_idx = select_best_child(node_idx, cpuct_lut[std::min(leaf_depths[b], 255)]);
                     leaf_boards[b].make_move(current_pool->nodes[node_idx].move);
                     ++leaf_depths[b];
                 }
