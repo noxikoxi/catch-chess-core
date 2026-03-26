@@ -14,6 +14,9 @@ namespace mcts {
     // Curiosity weight
     constexpr float c_puct = 2.0f;
 
+    // Reduction of parent q when selecting children
+    constexpr float fpu_reduction = 0.2f;
+
     // Discount value, [non_terminal_node, terminal_nodes]
     constexpr float discounts[] = {0.001f, 0.005f};
 
@@ -55,13 +58,14 @@ namespace mcts {
         int32_t best_child_idx = -1;
 
         const float sqrt_n_parent = std::sqrt(static_cast<float>(parent.visits));
+        const auto parent_q = parent.get_q();
 
         for (U16 i = 0; i < parent.num_children; ++i) {
             const int32_t child_idx = parent.first_child_idx + i;
             const auto& child = current_pool->get_node(child_idx);
 
-            // Average position value, perspective for opponent
-            const float q_perspective = (child.visits > 0) ? -child.get_q() : 0.0f;
+            // Average position value, perspective for opponent, FPU (first play urgency)
+            const float q_perspective = (child.visits > 0) ? -child.get_q() : parent_q - fpu_reduction;
 
             // Curiosity (to explore unvisited nodes)
             const float u_value = c_puct * child.net_p * (sqrt_n_parent / (child.visits + 1.0f));
