@@ -11,6 +11,7 @@ namespace mcts {
     // Leaves for batch
     inline std::vector<int32_t> leaf_nodes_idx;
     inline std::vector<Board> leaf_boards;
+    inline std::vector<int> leaf_depths;
     inline std::vector<bool> from_cache;
     inline std::vector<Board*> boards_to_eval;
     inline std::vector<nn::Prediction> predictions;
@@ -23,6 +24,7 @@ namespace mcts {
         from_cache.resize(size);
         predictions.resize(size);
         boards_to_eval.resize(size);
+        leaf_depths.resize(size);
     }
 
     // Node Pool

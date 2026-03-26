@@ -15,7 +15,6 @@ namespace mcts {
         float net_p = 0.0f;
 
         // 2 bytes
-        U16 depth = 0;
         U16 num_children = 0;
         moves::Move move;
 

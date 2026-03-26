@@ -14,6 +14,9 @@ namespace mcts {
     // Curiosity weight
     constexpr float c_puct = 2.0f;
 
+    // Discount value, [non_terminal_node, terminal_nodes]
+    constexpr float discounts[] = {0.001f, 0.005f};
+
     // Global state for tree reuse
     int32_t root_idx = -1;
 
@@ -71,7 +74,7 @@ namespace mcts {
         return best_child_idx;
     }
 
-    std::string get_pv_string(int32_t node_idx) {
+    std::string get_pv_string(const int32_t node_idx) {
         std::string pv;
         int32_t current_idx = node_idx;
 
@@ -87,7 +90,7 @@ namespace mcts {
         return pv;
     }
 
-    // It's more like a PUCT (Predictor + Upper Confidence Bound tree search)
+    // PUCT (Predictor + Upper Confidence Bound tree search)
     moves::Move mcts_search(const Board &board, [[maybe_unused]] const int max_depth, const int max_time_ms, const moves::Move last_move) {
         search::nodes = 0;
         search::max_seldepth = 0;
@@ -142,16 +145,18 @@ namespace mcts {
 
         while (!search::stop_search && std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now() - start_time).count() < max_time_ms) {
-            size_t eval_count = 0;
+            int eval_count = 0;
 
             for (size_t b = 0; b < batch_size; ++b) {
                 int32_t node_idx = root_idx;
                 leaf_boards[b] = board;
+                leaf_depths[b] = 0;
 
                 // Selection
                 while (current_pool->get_node(node_idx).num_children > 0) {
                     node_idx = select_best_child(node_idx);
                     leaf_boards[b].make_move(current_pool->nodes[node_idx].move);
+                    ++leaf_depths[b];
                 }
 
                 leaf_nodes_idx[b] = node_idx;
@@ -236,16 +241,16 @@ namespace mcts {
                             child.parent_idx = leaf_nodes_idx[b];
                             child.move = move;
                             child.net_p = prob;
-                            child.depth = node.depth + 1;
                         }
                     }
                 }
 
-                if (node.depth > search::max_seldepth)
-                    search::max_seldepth = node.depth;
+                if (leaf_depths[b] > search::max_seldepth)
+                    search::max_seldepth = leaf_depths[b];
 
                 // Backprop
                 float value = node.is_terminal ? node.terminal_value : pred.value;
+                value *= std::max(0.0f, 1.0f - static_cast<float>(leaf_depths[b]) * discounts[node.is_terminal]);
                 int32_t curr_idx = leaf_nodes_idx[b];
                 while (curr_idx != -1) {
                     Node& n = current_pool->get_node(curr_idx);

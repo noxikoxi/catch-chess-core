@@ -48,7 +48,7 @@ namespace nn {
             RawPrediction raw_predict(const Board& board);
 
             Prediction predict(Board& board);
-            std::span<const Prediction> predict_batch(std::span<Board* const> boards, size_t count);
+            std::span<const Prediction> predict_batch(std::span<Board* const> boards, int count);
 
             bool is_loaded() const {return this->loaded;}
     };

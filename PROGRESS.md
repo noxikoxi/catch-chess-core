@@ -22,14 +22,14 @@
 | **Cache for NN calls**                                 |      ️✅       |       ❌       |
 | **Batching for NN calls**                              |       ✅       |       ❌       |
 | **Tree reuse**                                         |       ✅       |       ❌       |
-| **Illegal move masking**                               |       ❌       |       ❌       |
+| **Illegal move masking**                               |       ✅       |       ❌       |
 | **Fix gradient clipping order**                        |       ✅       |       ❌       |
 | **BF16 / remove GradScaler**                           |       ✅       |       ❌       |
-| **Input encoding fixes (norm + flip + 2x rep planes)** |       ❌       |       ❌       |
-| **SE blocks (ResBlock upgrade)**                       |       ❌       |       ❌       |
+| **Input encoding fixes (norm + flip + 2x rep planes)** |       ✅       |       ❌       |
+| **SE blocks (ResBlock upgrade)**                       |       ✅       |       ❌       |
 | **WDL value head**                                     |       ❌       |       ❌       |
 | **Moves-left head**                                    |       ❌       |       ❌       |
-| **Plane-based move encoding**                          |       ❌       |       ❌       |
+| **Plane-based move encoding**                          |       ✅       |       ❌       |
 | **Repetition planes in input**                         |       ❌       |       ❌       |
 | **Dirichlet noise at root**                            |       ❌       |       ❌       |
 | **Draw detection (repetition)**                        |       ❌       |       ❌       |
