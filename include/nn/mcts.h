@@ -18,7 +18,8 @@ namespace mcts {
     inline size_t batch_size;
 
     // Curiosity weight
-    inline float cpuct_lut[256];
+    inline constexpr int max_cput_d = 100;
+    inline float cpuct_lut[max_cput_d];
     inline constexpr float base_c_puct = 2.0f;
 
     inline void init(const size_t size) {
@@ -30,10 +31,10 @@ namespace mcts {
         boards_to_eval.resize(size);
         leaf_depths.resize(size);
 
-        for(int d=0; d<256; ++d) {
+        for(int d=0; d<max_cput_d; ++d) {
             cpuct_lut[d] = base_c_puct / std::sqrt(1.0f + d * 0.05f);
         }
-        std::cout << std::format("info string initialized c_puct lut from depth {}: {} to depth {}: {}", 0, cpuct_lut[0], 255, cpuct_lut[255]) << std::endl;
+        std::cout << std::format("info string initialized c_puct lut from depth {}: {} to depth {}: {}", 0, cpuct_lut[0], max_cput_d, cpuct_lut[max_cput_d]) << std::endl;
     }
 
     // Node Pool

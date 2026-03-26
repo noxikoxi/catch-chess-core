@@ -12,7 +12,7 @@ namespace mcts {
     NodePool* next_pool = &pool_B;
 
     // Reduction of parent q when selecting children
-    constexpr float fpu_reduction = 0.2f;
+    constexpr float fpu_reduction = 0.4f;
 
     // Discount value, [non_terminal_node, terminal_nodes]
     constexpr float discounts[] = {0.001f, 0.005f};
@@ -75,8 +75,10 @@ namespace mcts {
         return best_child_idx;
     }
 
-    std::string get_pv_string(const int32_t node_idx) {
+    // [pv_string, length]
+    std::pair<std::string, int> get_pv_string(const int32_t node_idx) {
         std::string pv;
+        int len = 0;
         int32_t current_idx = node_idx;
 
         while (current_idx != -1) {
@@ -84,11 +86,12 @@ namespace mcts {
             if (best_child_idx != -1 && current_pool->get_node(best_child_idx).visits > 0) {
                 pv += moves::to_string(current_pool->get_node(best_child_idx).move, true) + " ";
                 current_idx = best_child_idx;
+                ++len;
             } else {
                 break;
             }
         }
-        return pv;
+        return {pv, len};
     }
 
     // PUCT (Predictor + Upper Confidence Bound tree search)
@@ -155,7 +158,7 @@ namespace mcts {
 
                 // Selection
                 while (current_pool->get_node(node_idx).num_children > 0) {
-                    node_idx = select_best_child(node_idx, cpuct_lut[std::min(leaf_depths[b], 255)]);
+                    node_idx = select_best_child(node_idx, cpuct_lut[std::min(leaf_depths[b], max_cput_d)]);
                     leaf_boards[b].make_move(current_pool->nodes[node_idx].move);
                     ++leaf_depths[b];
                 }
@@ -171,9 +174,10 @@ namespace mcts {
                 }
 
                 // Draws dependent on game history
-                if (leaf_boards[b].is_repetition(3) || leaf_boards[b].is_fifty_moves()) {
+                if (leaf_boards[b].is_repetition(2) || leaf_boards[b].is_fifty_moves()) {
                     node.is_terminal = true;
                     node.terminal_value = 0.0f;
+                    node.num_children = 0;
 
                     from_cache[b] = true;
                     predictions[b].value = 0.0f;
@@ -269,11 +273,12 @@ namespace mcts {
 
         if (config::verbose) {
             const U64 nps = search::nodes * 1000 / max_time_ms;
-
-            std::cout << "info seldepth " << search::max_seldepth;
+            const auto [pv, pv_len] = get_pv_string(root_idx);
+            std::cout << "info depth " << pv_len << " " <<
+                "seldepth " << search::max_seldepth;
             std::cout << " nodes " << search::nodes << " nps " << nps;
             std::cout << " score cp " << static_cast<int>(best_move_node.get_q() * -100);
-            std::cout << " pv " << get_pv_string(root_idx) << std::endl;
+            std::cout << " pv " << pv << std::endl;
 
             std::cout << "info string cache_hit " << cache_hits
                 << " hit_rate " << (cache_hits * 100 / search::nodes) << "%" << std::endl;
@@ -282,10 +287,6 @@ namespace mcts {
                 nn::Prediction prediction;
                 tt::table.get(board.hash(), prediction);
                 std::cout << prediction << std::endl;
-
-                // Raw predictions
-                const nn::RawPrediction raw_prediction = net->raw_predict(board);
-                std::cout << raw_prediction << std::endl;
             }
         }
 
