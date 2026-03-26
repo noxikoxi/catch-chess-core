@@ -9,20 +9,69 @@
 ---
 
 ## 🚀 Version specification
-| Version         | Key Changes                                                                 |
-|:----------------|:----------------------------------------------------------------------------|
-| **v0.0**        | Move generation + perft.                                                    |
-| **v0.1**        | The first stable release of the engine. <br/>Negamax, ID and TT.            |
-| **v0.2**        | Time managements improvements. Quiescence search, null move pruning.        |
-| **v0.2.1**      | Late move reduction, aspiration window, scoring in moves to mate.           |
-| **v0.3**        | Principal variation search, reverse futility pruning.                       |
-| **v0.4**        | Static exchange evaluation, counter moves history.                          |
-| **v1.0**        | Final version, improved evaluation function.                                |
-| **mcts v0.1**   | First mcts version, without nn calls cache.                                 |
-| **mcts v0.1.1** | Cache for nn calls.                                                         |
-| **mcts v0.2**   | Batching for nn calls in gpu.                                               |
-| **mcts v0.2.2** | Using bfloat16 type and tree_reuse.                                         |
-| **mcts v0.3**   | New nn architecture, flip for input encoding and move encoded in 73 planes. |
+| Version         | Key Changes                                                          |
+|:----------------|:---------------------------------------------------------------------|
+| **v0.0**        | Move generation + perft.                                             |
+| **v0.1**        | The first stable release of the engine. <br/>Negamax, ID and TT.     |
+| **v0.2**        | Time managements improvements. Quiescence search, null move pruning. |
+| **v0.2.1**      | Late move reduction, aspiration window, scoring in moves to mate.    |
+| **v0.3**        | Principal variation search, reverse futility pruning.                |
+| **v0.4**        | Static exchange evaluation, counter moves history.                   |
+| **v1.0**        | Final version, improved evaluation function.                         |
+| **mcts v0.1**   | First mcts version, without nn calls cache.                          |
+| **mcts v0.1.1** | Cache for nn calls.                                                  |
+| **mcts v0.2**   | Batching for nn calls in gpu.                                        |
+| **mcts v0.2.1** | Tree Reuse.                                                          |
+| **mcts v0.2.2** | BF16.                                                                |
+| **mcts v0.2.3** | Float16.                                                             |
+| **mcts v0.3**   | SE blocks instead of only residual layers.                           |
+| **mcts v0.4**   | Add terminal nodes in mcts.                                          |
+| **mcts v0.5**   | Manual Node Pool memory management.                                  |
+| **mcts v0.6**   | Spatial moves encoding (changes to about 1M 700K parameters).        |
+| **mcts v0.6.1** | LUT table for moves encoding.                                        |
+| **mcts v0.7**   | Flip board input encoding.                                           |
+| **mcts v0.7.1** | Flip board input encoding with 10M 500K parameters model.            |
+| **mcts v0.8**   | Gather mask logic for moves encoding, 1m 700K params.                |
+
+## 🚀 Average Stats Benchmark MCTS (BS=16)
+| Version             | Seldepth |  Nodes  |  NPS  |
+|:--------------------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.7**   |    24    | 1024004 | 10777 |
+| **gpu mcts v0.7.1** |    26    | 453420  | 4771  |
+| **gpu mcts v0.8**   |    30    | 1219272 | 12833 |
+---
+
+## 🚀 Average Stats Benchmark MCTS (BS=64)
+| Version             | Seldepth |  Nodes  |  NPS  |
+|:--------------------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.7**   |    24    | 3272016 | 34440 |
+| **gpu mcts v0.7.1** |    22    | 1125152 | 11842 |
+| **gpu mcts v0.8**   |    28    | 2738368 | 28823 |
+---
+
+## 🚀 Average Stats Benchmark MCTS (BS=128)
+| Version             | Seldepth |  Nodes  |  NPS  |
+|:--------------------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.7**   |    18    | 4037600 | 42499 |
+| **gpu mcts v0.7.1** |    20    | 1078592 | 11351 |
+| **gpu mcts v0.8**   |    23    | 2661760 | 28016 |
+---
+
+## 🚀 Average Stats Benchmark MCTS (BS=256)
+| Version             | Seldepth |  Nodes  |  NPS  |
+|:--------------------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.7**   |    19    | 4123392 | 43402 |
+| **gpu mcts v0.7.1** |    16    | 1081984 | 11388 |
+| **gpu mcts v0.8**   |    20    | 2742720 | 28868 |
+---
+
+## 🚀 Average Stats Benchmark MCTS (BS=512)
+| Version             | Seldepth |  Nodes  |  NPS  |
+|:--------------------|:--------:|:-------:|:-----:|
+| **gpu mcts v0.7**   |    13    | 4341888 | 45702 |
+| **gpu mcts v0.7.1** |    12    | 1121920 | 11809 |
+| **gpu mcts v0.8**   |    15    | 3054848 | 32155 |
+---
 
 
 ## 🚀 Version-to-Version Progress (Startpos)
@@ -34,12 +83,26 @@
 | **v0.3**            | 11.02.26 |    14     |    44    |    641M     | 6.75M |   e2e4    |
 | **v0.4**            | 11.02.26 |    20     |    38    |    390M     | 4.1M  |   e2e4    |
 | **v1.0**            | 17.02.26 |    18     |    36    |    271M     | 2.86M |   e2e4    |
-| **gpu mcts v0.1**   | 01.03.26 |    --     |    33    |   376764    | 3965  |   d2d4    |
-| **gpu mcts v0.1.1** | 01.03.26 |    --     |    35    |   686611    | 7227  |   d2d4    |
-| **gpu mcts v0.2**   | 02.03.26 |    --     |    22    |   3563875   | 37514 |   e2e4    |
-| **gpu mcts v0.2.2** | 04.03.26 |    --     |    23    |   5382439   | 56657 |   c2c4    |
-| **gpu mcts v0.3**   | 05.03.26 |    --     |    18    |   3701468   | 38962 |   e2e4    |
+| **gpu mcts v0.1**   | 07.03.26 |    --     |    45    |     87K     |  918  |   d2d4    |
+| **gpu mcts v0.1.1** | 08.03.26 |    --     |    46    |    135K     | 1421  |   d2d4    |
+| **gpu mcts v0.2**   | 08.03.26 |    --     |    23    |    1.67M    | 17622 |   d2d4    |
+| **gpu mcts v0.2.1** | 08.03.26 |    --     |    23    |    1.7M     | 17946 |   d2d4    |
+| **gpu mcts v0.2.2** | 09.03.26 |    --     |    24    |    1.58M    | 16675 |   d2d4    |
+| **gpu mcts v0.2.3** | 09.03.26 |    --     |    24    |    1.52M    | 17091 |   d2d4    |
+| **gpu mcts v0.3**   | 09.03.26 |    --     |    23    |    1.27M    | 13423 |   c2c4    |
+| **gpu mcts v0.4**   | 09.03.26 |    --     |    23    |    1.28M    | 13498 |   c2c4    |
+| **gpu mcts v0.5**   | 09.03.26 |    --     |    22    |    1.27M    | 13362 |   c2c4    |
+| **gpu mcts v0.6**   | 10.03.26 |    --     |    23    |    1.28M    | 13442 |   g1f3    |
+| **gpu mcts v0.6.1** | 10.03.26 |    --     |    23    |    1.3M     | 13681 |   g1f3    |
+| **gpu mcts v0.7**   | 10.03.26 |    --     |    23    |    887K     | 9337  |   e2e4    |
+| **gpu mcts v0.7.1** | 11.03.26 |    --     |    24    |    401K     | 4226  |   e2e4    |
 ---
+
+**All gpu mcts test were done on a 12mln pos dataset with nn architecture 128 filters, 6 layers and 50k iterations with cosine lr scheduler and sgd**
+~10M 800K Params
+
+from mcts 0.7.1
+192 channels with 15 se layers
 
 ## 🚀 Version-to-Version Progress (Kiwiete)
 | Version             | Date     | Max Depth | Seldepth | Total Nodes |  NPS  | Best Move |
@@ -50,11 +113,19 @@
 | **v0.3**            | 11.02.26 |    10     |    39    |    770M     | 8.1M  |   e2xa6   |
 | **v0.4**            | 11.02.26 |    18     |    34    |   437.5M    | 4.6M  |   e2xa6   |
 | **v1.0**            | 17.02.26 |    17     |    33    |    316M     | 3.33M |   d5xe6   |
-| **gpu mcts v0.1**   | 01.03.26 |    --     |    13    |   199598    | 2101  |   e1g1    |
-| **gpu mcts v0.1.1** | 01.03.26 |    --     |    14    |   277284    | 2918  |   e1g1    |
-| **gpu mcts v0.2**   | 02.03.26 |    --     |    11    |   1613704   | 16986 |   e2xa6   |
-| **gpu mcts v0.2.2** | 04.03.26 |    --     |    11    |   2246024   | 23642 |   e2xa6   |
-| **gpu mcts v0.3**   | 05.03.26 |    --     |    16    |   2085296   | 21950 |   c3b5    |
+| **gpu mcts v0.1**   | 07.03.26 |    --     |    35    |     85K     |  903  |   e2xa6   |
+| **gpu mcts v0.1.1** | 08.03.26 |    --     |    35    |    113K     | 1195  |   e2xa6   |
+| **gpu mcts v0.2**   | 08.03.26 |    --     |    43    |    1.37M    | 14425 |   e2xa6   |
+| **gpu mcts v0.2.1** | 08.03.26 |    --     |    44    |    1.4M     | 14822 |   e2xa6   |
+| **gpu mcts v0.2.2** | 09.03.26 |    --     |    37    |    1.3M     | 13776 |   e2xa6   |
+| **gpu mcts v0.2.3** | 09.03.26 |    --     |    37    |    1.32M    | 13986 |   e2xa6   |
+| **gpu mcts v0.3**   | 09.03.26 |    --     |    38    |    884K     | 9315  |   e2xa6   |
+| **gpu mcts v0.4**   | 09.03.26 |    --     |    38    |    900K     | 9447  |   e2xa6   |
+| **gpu mcts v0.5**   | 09.03.26 |    --     |    35    |    887K     | 9337  |   e2xa6   |
+| **gpu mcts v0.6**   | 10.03.26 |    --     |    38    |    850K     | 8945  |   e2xa6   |
+| **gpu mcts v0.6.1** | 10.03.26 |    --     |    39    |    960K     | 10099 |   e2xa6   |
+| **gpu mcts v0.7**   | 10.03.26 |    --     |    23    |    851K     | 8976  |   e2xa6   |
+| **gpu mcts v0.7.1** | 11.03.26 |    --     |    30    |    417K     | 4391  |   e2xa6   |
 ---
 
 ## 🚀 Version-to-Version Progress (Middlegame)
@@ -66,11 +137,19 @@
 | **v0.3**            | 11.02.26 |    11     |    39    |   824.3M    | 8.7M  |   c4c5    |
 | **v0.4**            | 11.02.26 |    20     |    36    |   476.5M    |  5M   |   c4c5    |
 | **v1.0**            | 17.02.26 |    19     |    34    |    328M     | 3.5M  |   c4c5    |
-| **gpu mcts v0.1**   | 01.03.26 |    --     |    22    |   356675    | 3754  |   c4c5    |
-| **gpu mcts v0.1.1** | 01.03.26 |    --     |    22    |   536887    | 5651  |   c4c5    |
-| **gpu mcts v0.2**   | 02.03.26 |    --     |    24    |   3596372   | 37856 |   c4c5    |
-| **gpu mcts v0.2.2** | 04.03.26 |    --     |    22    |   4928541   | 51879 |   c4c5    |
-| **gpu mcts v0.3**   | 05.03.26 |    --     |    23    |   3118458   | 32825 |   c4c5    |
+| **gpu mcts v0.1**   | 07.03.26 |    --     |    45    |     84K     |  882  |   c4c5    |
+| **gpu mcts v0.1.1** | 08.03.26 |    --     |   201    |    717K     | 7548  |   c4c5    |
+| **gpu mcts v0.2**   | 08.03.26 |    --     |    37    |    1.43M    | 15098 |   c4c5    |
+| **gpu mcts v0.2.1** | 08.03.26 |    --     |    37    |    1.41M    | 14883 |   c4c5    |
+| **gpu mcts v0.2.2** | 09.03.26 |    --     |    51    |    1.37M    | 14413 |   c4c5    |
+| **gpu mcts v0.2.3** | 09.03.26 |    --     |    37    |    1.32M    | 13986 |   c4c5    |
+| **gpu mcts v0.3**   | 09.03.26 |    --     |    32    |    1.03M    | 10852 |   c4c5    |
+| **gpu mcts v0.4**   | 09.03.26 |    --     |    32    |    1.1M     | 11993 |   c4c5    |
+| **gpu mcts v0.5**   | 09.03.26 |    --     |    45    |    1.15M    | 12176 |   c4c5    |
+| **gpu mcts v0.6**   | 10.03.26 |    --     |    29    |    955K     | 10052 |   c4c5    |
+| **gpu mcts v0.6.1** | 10.03.26 |    --     |    29    |    960K     | 10100 |   c4c5    |
+| **gpu mcts v0.7**   | 10.03.26 |    --     |    34    |    863K     | 9085  |   c4c5    |
+| **gpu mcts v0.7.1** | 11.03.26 |    --     |    36    |    400K     | 4210  |   c4c5    |
 ---
 
 ## 🚀 Version-to-Version Progress (Pawn Endgame)
@@ -82,12 +161,39 @@
 | **v0.3**            | 11.02.26 |    13     |    30    |    750M     | 7.9M  |   g2xh3   |
 | **v0.4**            | 11.02.26 |    24     |    32    |    550M     | 5.8M  |   g2xh3   |
 | **v1.0**            | 17.02.26 |    23     |    31    |    438M     | 4.6M  |   g2xh3   |
-| **gpu mcts v0.1**   | 01.03.26 |    --     |    25    |   327703    | 3449  |   g2xh3   |
-| **gpu mcts v0.1.1** | 01.03.26 |    --     |    25    |   540981    | 5694  |   g2xh3   |
-| **gpu mcts v0.2**   | 02.03.26 |    --     |    23    |   3969414   | 41783 |   g2xh3   |
-| **gpu mcts v0.2.2** | 04.03.26 |    --     |    21    |   6440610   | 67795 |   g2xh3   |
-| **gpu mcts v0.3**   | 05.03.26 |    --     |    31    |   4441230   | 46749 |   b4xf4   |
+| **gpu mcts v0.1**   | 07.03.26 |    --     |    27    |     87K     |  917  |   g2xh3   |
+| **gpu mcts v0.1.1** | 08.03.26 |    --     |    31    |    153K     | 1612  |   g2xh3   |
+| **gpu mcts v0.2**   | 08.03.26 |    --     |    37    |    2.31M    | 24319 |   g2xh3   |
+| **gpu mcts v0.2.1** | 08.03.26 |    --     |    37    |    2.3M     | 24224 |   g2xh3   |
+| **gpu mcts v0.2.2** | 09.03.26 |    --     |    35    |     2M      | 21449 |   g2xh3   |
+| **gpu mcts v0.2.3** | 09.03.26 |    --     |    39    |    2.22M    | 23421 |   g2xh3   |
+| **gpu mcts v0.3**   | 09.03.26 |    --     |    31    |    1.18M    | 12454 |   g2xh3   |
+| **gpu mcts v0.4**   | 09.03.26 |    --     |    31    |    1.3M     | 13912 |   g2xh3   |
+| **gpu mcts v0.5**   | 09.03.26 |    --     |    30    |    1.26M    | 13323 |   g2xh3   |
+| **gpu mcts v0.6**   | 10.03.26 |    --     |    28    |    1.08M    | 11447 |   g2xh3   |
+| **gpu mcts v0.6.1** | 10.03.26 |    --     |    28    |    1.12M    | 11841 |   g2xh3   |
+| **gpu mcts v0.7**   | 10.03.26 |    --     |    18    |    1.24M    | 13069 |   g2xh3   |
+| **gpu mcts v0.7.1** | 11.03.26 |    --     |    17    |    544K     | 5726  |   g2xh3   |
 ---
+
+## SE vs Residual blocks
+| Engine1              | Engine2                | Total Games | Stats for Engine 1 (W-L-D) |
+|:---------------------|:-----------------------|:-----------:|:--------------------------:|
+| **gpu mcts v0.2.2**  | **gpu mcts v0.3**      |     20      |         2 - 3 - 15         |
+| **gpu mcts v0.3 se** | **gpu mcts v0.4 se**   |     20      |         1 - 2 - 17         |
+| **gpu mcts v0.5 se** | **gpu mcts v0.6.1 se** |     20      |         6 - 4 - 10         |
+| **gpu mcts v0.8 se** | **gpu mcts v0.7 se**   |     24      |         20 - 0 - 4         |
+
+
+Rank Name                             Elo        +/-       nElo        +/-      Games      Score       Draw           Ptnml(0-2)
+1 mcts_0-7-1 SE                 168.40      72.38     243.68      87.91         60      72.5%      26.7%     [0, 2, 8, 11, 9]
+2 mcts_v0-5 SE                   82.59      68.34     111.94      87.91         60      61.7%      33.3%    [2, 2, 10, 12, 4]
+3 mcts_v0-6-1 SE               -101.21      70.28    -136.15      87.91         60      35.8%      33.3%    [6, 10, 10, 3, 1]
+4 mcts_v0-7 SE                 -147.19      62.61    -236.04      87.91         60      30.0%      26.7%     [6, 14, 8, 2, 0]
+--------------------------------------------------
+Finished match
+Total Time: 09:30:52 (hours:minutes:seconds)
+
 
 ## Tested Engines
 | Engine            | ELO  |

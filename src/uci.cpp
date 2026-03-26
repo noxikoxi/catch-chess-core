@@ -18,6 +18,7 @@ UCIHandler::UCIHandler(
 }
 
 void UCIHandler::handle_go(std::istringstream& is) {
+    search::stop_search = false;
     std::string token;
     int wtime = 0, btime = 0, winc = 0, binc = 0, movestogo = 40;
     bool has_movestogo = false;
@@ -97,9 +98,9 @@ void UCIHandler::loop() {
 
         is >> command;
         if (command == "bench") {
-            int max_time = 90000;
+            int max_time = 95000;
             if (!(is >> max_time)) {
-                max_time = 90000;
+                max_time = 95000;
             }
             benchmark::bench(search_func, max_time);
         }else if (command == "uci") {

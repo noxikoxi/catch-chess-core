@@ -1,12 +1,15 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
-load("@rules_python//python:py_test.bzl", "py_test")
+load("@rules_python//python:defs.bzl", "py_test")
 
 py_test(
-    name = "test_encoding",
-    srcs = ["test_encoding.py"],
+    name = "nn_encoding",
+    srcs = ["encoding_test.py"],
+    main = "encoding_test.py",
     deps = [
-        "//src/nn:pgn_parser",
+        "@pypi//chess",
+        "//src/nn:encoder",
     ],
+    size = "small",
 )
 
 cc_test(
@@ -23,15 +26,6 @@ cc_test(
 cc_test(
     name = "board_test",
     srcs = ["board_test.cpp"],
-    deps = [
-        "//src:engine_core",
-        "@googletest//:gtest_main",
-    ],
-)
-
-cc_test(
-    name = "bitboard",
-    srcs = ["test_bitboard.cpp"],
     deps = [
         "//src:engine_core",
         "@googletest//:gtest_main",

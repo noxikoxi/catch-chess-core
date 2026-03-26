@@ -4,6 +4,7 @@
 #include <cstdint>
 
 using U64 = uint64_t;
+using U32 = uint32_t;
 using U16 = uint16_t;
 using U8 = uint8_t;
 constexpr int NO_SQ = 65;

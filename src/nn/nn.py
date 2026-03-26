@@ -3,14 +3,24 @@ import pathlib
 import torch
 import torch.nn as nn
 import torch.optim as optim
+import matplotlib.pyplot as plt
+import pandas as pd
+import numpy as np
 from torchsummary import summary
 from tqdm import tqdm
 from torch.utils.data import DataLoader, random_split
 from src.nn.dataloader import ChessDataset
-import matplotlib.pyplot as plt
-import pandas as pd
-import numpy as np
+from src.nn.encoder import build_physical_mapping
 
+POLICY_GATHER_MAP, _ = build_physical_mapping()
+
+def create_label_mapper(gather_map, device):
+    mapping = torch.full((4672,), -1, dtype=torch.long)
+
+    for new_idx, old_idx in enumerate(gather_map):
+        mapping[old_idx] = new_idx
+
+    return mapping.to(device)
 
 class ResidualBlock(nn.Module):
     # Squeeze and Excitation block used if `use_se`= true
@@ -49,8 +59,16 @@ class ResidualBlock(nn.Module):
 
 
 class EarlyStopping:
-    def __init__(self, patience=6, verbose=False, delta=0.0001, path='best_model.pt'):
+    def __init__(
+            self,
+            input_planes: int,
+            patience: int = 6,
+            verbose : bool = False,
+            delta: float = 0.0001,
+            path : pathlib.Path = pathlib.Path('best_model.pt')
+    ):
         self.patience = patience
+        self.input_planes = input_planes
         self.verbose = verbose
         self.counter = 0
         self.best_val_loss = None
@@ -84,7 +102,7 @@ class EarlyStopping:
 
         model.eval()
         model.to("cpu").to(torch.float32)
-        example = torch.randn(1, 20, 8, 8).to(torch.float32)
+        example = torch.randn(1, self.input_planes, 8, 8).to(torch.float32)
         with torch.no_grad():
             traced_model = torch.jit.trace(model, example)
             traced_model.save(self.path)
@@ -97,25 +115,27 @@ class EarlyStopping:
 
 # Define model
 class ChessNet(nn.Module):
-    def __init__(self, residual_blocks=10, channels=256, use_se=False):
+    def __init__(self, input_planes, blocks, channels, use_se=False):
         super(ChessNet, self).__init__()
         # Input: 20 tables
         self.conv_input = nn.Sequential(
-            nn.Conv2d(20, channels, kernel_size=3, padding=1),
+            nn.Conv2d(input_planes, channels, kernel_size=3, padding=1),
             nn.BatchNorm2d(channels),
             nn.ReLU()
         )
 
         self.residual_layers = nn.Sequential(
-            *[ResidualBlock(channels, use_se=use_se) for _ in range(residual_blocks)],
+            *[ResidualBlock(channels, use_se=use_se) for _ in range(blocks)],
         )
 
-        # Policy head (From-To moves)
+        self.register_buffer('gather_map', torch.tensor(POLICY_GATHER_MAP, dtype=torch.long))
+
+        # Policy head (Spatial Encoding)
         self.policy_head = nn.Sequential(
-            nn.Conv2d(channels, 73, kernel_size=1),
-            nn.BatchNorm2d(73),
+            nn.Conv2d(channels, channels, kernel_size=1),
+            nn.BatchNorm2d(channels),
             nn.ReLU(),
-            nn.Flatten(), # → [B, 4672]
+            nn.Conv2d(channels, 73, kernel_size=1)
         )
 
         # Value Head
@@ -130,25 +150,19 @@ class ChessNet(nn.Module):
             nn.Tanh()
         )
 
-        # Moves Left Head
-        self.moves_left_head = nn.Sequential(
-            nn.Conv2d(channels, 8, kernel_size=1),
-            nn.BatchNorm2d(8),
-            nn.ReLU(),
-            nn.Flatten(),
-            nn.Linear(8 * 64, 128),
-            nn.ReLU(),
-            nn.Linear(128, 1),
-            nn.Softplus() # always positive value
-        )
-
     def forward(self, x):
         x = self.conv_input(x)
         x = self.residual_layers(x)
         policy = self.policy_head(x)
         value = self.value_head(x)
-        moves_left = self.moves_left_head(x)
-        return policy, value, moves_left
+
+        # Filter policy moves 4672 -> 1858
+        # Gather only logits with possible moves (overall transfer cpu - gpu should be faster)
+        policy = policy.permute(0, 2, 3, 1).contiguous() # [Batch, 73, 8, 8] -> [Batch, 8, 8, 73]
+        policy_flat = policy.view(policy.size(0), -1) # [Batch, 8, 8, 73] -> [Batch, 4672]
+        policy_logits = policy_flat[:, self.gather_map]
+
+        return policy_logits, value
 
 def train(
         dataset_path: pathlib.Path,
@@ -156,23 +170,28 @@ def train(
         total_iterations: int,
         batch_size: int,
         n_workers: int,
-        residual_layers: int,
-        test_every_iterations: int = 1000,
-        save_train_history_every_iterations: int = 100,
-        use_se: bool = False
+        blocks: int,
+        test_every_iterations: int,
+        use_se: bool,
+        channels: int,
+        test_size: float,
+        input_planes: int,
+        save_train_history_every_iterations: int
 ):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using: {device} device")
 
-    full_dataset = ChessDataset(dataset_path)
-    train_size = int(0.96 * len(full_dataset))
-    test_size = len(full_dataset) - train_size
+    label_mapper = create_label_mapper(POLICY_GATHER_MAP, device)
 
-    generator = torch.Generator().manual_seed(42)
+    full_dataset = ChessDataset(dataset_path, input_planes=input_planes)
+    train_size = int((1-test_size) * len(full_dataset))
+    dataset_test_size = len(full_dataset) - train_size
+
+    generator = torch.Generator().manual_seed(44)
 
     train_dataset, test_dataset = random_split(
         full_dataset,
-        [train_size, test_size],
+        [train_size, dataset_test_size],
         generator=generator
     )
 
@@ -191,9 +210,9 @@ def train(
         num_workers=n_workers,
         pin_memory=True
     )
-    model = ChessNet(residual_layers, use_se=use_se).to(device)
+    model = ChessNet(input_planes=input_planes, blocks=blocks, use_se=use_se, channels=channels).to(device)
 
-    summary(model, (20, 8, 8))
+    summary(model, (input_planes, 8, 8))
 
     print(f"Total samples: {len(full_dataset)}")
     print(f"Training samples: {len(train_dataset)}")
@@ -203,7 +222,7 @@ def train(
 
     optimizer = optim.SGD(
         model.parameters(),
-        lr=0.1,
+        lr=0.2,
         momentum=0.9,
         weight_decay=0.0001
     )
@@ -217,7 +236,6 @@ def train(
     # Loss criteria
     criterion_policy = nn.CrossEntropyLoss()
     criterion_value = nn.MSELoss()
-    criterion_moves_left = nn.MSELoss()
 
     model.train()
     current_iteration = 0
@@ -228,45 +246,40 @@ def train(
         'loss': [],
         'policy_loss': [],
         'value_loss': [],
-        "moves_left_loss": []
     }
     test_history = {
         'iteration': [],
         'policy_acc': [],
-        'value_loss': [],
-        "moves_left_loss": [],
+        'value_loss': []
     }
 
-    early_stopping = EarlyStopping(patience=6, verbose=True, path= weights_path / "best_model.pt")
+    early_stopping = EarlyStopping(input_planes=input_planes, patience=10, verbose=True, path= weights_path / "best_model.pt")
 
     tqdm.write("Training started. Press Ctrl+C to stop and save results.")
     try:
-        while current_iteration < total_iterations:
-            for X, y_pol, y_val, y_moves in train_loader:
-                if current_iteration >= total_iterations:
+        while current_iteration <= total_iterations:
+            for X, y_pol, y_val in train_loader:
+                if current_iteration > total_iterations:
                     break
-                X, y_pol, y_val, y_moves = X.to(device), y_pol.to(device), y_val.to(device), y_moves.to(device)
+                X, y_pol, y_val = X.to(device), y_pol.to(device), y_val.to(device)
 
                 optimizer.zero_grad()
                 with torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16):
-                    pred_pol, pred_val, pred_m = model(X)
-                    loss_p = criterion_policy(pred_pol, y_pol)
+                    pred_pol, pred_val = model(X)
+                    loss_p = criterion_policy(pred_pol, label_mapper[y_pol.long()])
                     loss_v = criterion_value(pred_val.squeeze(), y_val)
-                    loss_m = criterion_moves_left(pred_m.squeeze(), y_moves)
-                    loss = loss_p + 0.5 * loss_v + 0.1 * loss_m
+                    loss = loss_p + (0.5 * loss_v)
 
                     if current_iteration % save_train_history_every_iterations == 0:
                         train_history["iteration"].append(current_iteration)
                         train_history["loss"].append(loss.item())
                         train_history["policy_loss"].append(loss_p.item())
                         train_history["value_loss"].append(loss_v.item())
-                        train_history["moves_left_loss"].append(loss_m.item())
 
                         pbar.set_postfix({
                             "loss": f"{loss.item():.4f}",
                             "pol": f"{loss_p.item():.4f}",
                             "val": f"{loss_v.item():.4f}",
-                            "ml": f"{loss_m.item():.4f}",
                             "lr": f"{lr_scheduler.get_last_lr()[0]:.6f}",
                         })
 
@@ -283,46 +296,39 @@ def train(
                     model.eval()
                     total_correct = 0
                     total_value_loss = 0.0
-                    total_moves_left_loss = 0.0
 
                     with torch.no_grad(), torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16):
                         # Check how many correct moves network predicted
-                        for x_test, y_p, y_v, y_m in test_loader:
+                        for x_test, y_p, y_v in test_loader:
                             x_test = x_test.to(device)
                             y_p = y_p.to(device)
                             y_v = y_v.to(device)
-                            y_m = y_m.to(device)
 
-                            policy_pred, value_pred, moves_left_pred = model(x_test)
+                            policy_pred, value_pred = model(x_test)
 
                             pred_move = torch.argmax(policy_pred, dim=1)
-                            total_correct += (pred_move == y_p).sum().item()
+                            total_correct += (pred_move == label_mapper[y_p.long()]).sum().item()
 
                             val_loss = torch.nn.functional.mse_loss(value_pred.squeeze(), y_v)
                             total_value_loss += val_loss.item() * x_test.size(0)
 
-                            moves_left_loss = torch.nn.functional.mse_loss(moves_left_pred.squeeze(), y_m)
-                            total_moves_left_loss += moves_left_loss.item() * x_test.size(0)
-
-                    avg_acc = total_correct / test_size
-                    avg_val_mse = total_value_loss / test_size
-                    avg_moves_left = total_moves_left_loss / test_size
+                    avg_acc = total_correct / dataset_test_size
+                    avg_val_mse = total_value_loss / dataset_test_size
 
                     test_history['iteration'].append(current_iteration)
                     test_history['policy_acc'].append(avg_acc)
                     test_history['value_loss'].append(avg_val_mse)
-                    test_history['moves_left_loss'].append(avg_moves_left)
 
                     tqdm.write(
                         f"[TEST  {current_iteration:>6}] "
                         f"acc={avg_acc:.2%} "
                         f"val={avg_val_mse:.4f} "
-                        f"ml={avg_moves_left:.4f}"
                     )
 
                     early_stopping(avg_val_mse, model)
                     if early_stopping.early_stop:
                         tqdm.write("Early stopping...")
+                        current_iteration = total_iterations+1
                         break
 
                     model.train()
@@ -345,14 +351,14 @@ def train(
         plt.figure(figsize=(16, 6))
 
         # Train Dashboard
-        plt.subplot(2, 2, 1)
+        plt.subplot(1, 3, 1)
         plt.plot(train_df['iteration'], train_df['loss'], label='Total Loss')
         plt.title('Training Loss')
         plt.xlabel('Iteration')
         plt.ylabel('Loss')
         plt.grid(True)
 
-        plt.subplot(2, 2, 2)
+        plt.subplot(1, 3, 2)
         plt.plot(train_df['iteration'], train_df['policy_loss'], label='Total Policy Loss')
         plt.title('Train Policy Loss')
         plt.xlabel('Iteration')
@@ -360,19 +366,11 @@ def train(
         plt.grid(True)
 
         # Accuracy chart
-        plt.subplot(2, 2, 3)
+        plt.subplot(1, 3, 3)
         plt.plot(train_df['iteration'], train_df['value_loss'], label='Total Value Loss')
         plt.title('Train Value Loss')
         plt.xlabel('Iteration')
         plt.ylabel('Value Loss')
-        plt.grid(True)
-
-        # Moves Left chart
-        plt.subplot(2, 2, 4)
-        plt.plot(train_df['iteration'], train_df['moves_left_loss'], label='Total Moves Left Loss')
-        plt.title('Train Moves Left Loss')
-        plt.xlabel('Iteration')
-        plt.ylabel('Moves Left Loss')
         plt.grid(True)
 
         plt.tight_layout()
@@ -382,26 +380,18 @@ def train(
         plt.figure(figsize=(12, 5))
 
         # Policy Accuracy
-        plt.subplot(1, 3, 1)
-        plt.plot(test_df['iteration'], test_df['policy_acc'], marker='o', color='green', linewidth=2)
+        plt.subplot(1, 2, 1)
+        plt.plot(test_df['iteration'], test_df['policy_acc'], color='green', linewidth=2)
         plt.title('Test Policy Accuracy (Top-1)')
         plt.ylabel('Accuracy (%)')
         plt.xlabel('Iteration')
         plt.grid(True)
 
         # Value MSE
-        plt.subplot(1, 3, 2)
-        plt.plot(test_df['iteration'], test_df['value_loss'], marker='s', color='darkred', linewidth=2)
+        plt.subplot(1, 2, 2)
+        plt.plot(test_df['iteration'], test_df['value_loss'], color='darkred', linewidth=2)
         plt.title('Test Value MSE')
         plt.ylabel('MSE Loss')
-        plt.xlabel('Iteration')
-        plt.grid(True)
-
-        # Value MSE
-        plt.subplot(1, 3, 3)
-        plt.plot(test_df['iteration'], test_df['moves_left_loss'], marker='s', color='orange', linewidth=2)
-        plt.title('Test Moves Left MSE')
-        plt.ylabel('Moves Left Loss')
         plt.xlabel('Iteration')
         plt.grid(True)
 
@@ -412,21 +402,40 @@ def train(
         final_path =  weights_path / "final_model.pt"
         model.eval()
         model.to("cpu").to(torch.float32)
-        with torch.no_grad():
-            example_input = torch.randn(1, 20, 8, 8).to(torch.float32)
-            torch.jit.trace(model, example_input).save(final_path)
+        example_input = torch.randn(1, input_planes, 8, 8).to(torch.float32)
+        torch.jit.trace(model, example_input).save(final_path)
         tqdm.write(f"Model saved at {final_path}")
 
+def restricted_float(x):
+    try:
+        x = float(x)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{x} not a floating-point literal")
+
+    if x <= 0.0 or x >= 1.0:
+        raise argparse.ArgumentTypeError(f"{x} not in range (0.0, 1.0)")
+    return x
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset_path", type=pathlib.Path, required=True)
     parser.add_argument("--weights_path", type=pathlib.Path, default=pathlib.Path("./weights"))
     parser.add_argument("--batch_size", type=int, default=1024)
-    parser.add_argument("--residual_layers", type=int, default=10)
+    parser.add_argument("--blocks", type=int, default=10)
+    parser.add_argument("--channels", type=int, default=256)
     parser.add_argument("--iterations", type=int, default=50_000)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--use_se", type=bool, default=False)
+    parser.add_argument("--input_planes", type=int, default=20)
+    parser.add_argument("--test_every_iterations", type=int, default=2_000)
+    parser.add_argument("--save_train_history_every_iterations", type=int, default=100)
+    parser.add_argument(
+        "--test_size",
+        type=restricted_float,
+        default=0.1,
+        help="Size of the test split (between 0.0 and 1.0)"
+    )
+
     args = parser.parse_args()
 
     train(
@@ -435,6 +444,11 @@ if __name__ == "__main__":
         total_iterations=args.iterations,
         batch_size=args.batch_size,
         n_workers=args.threads,
-        residual_layers=args.residual_layers,
-        use_se=args.use_se
+        blocks=args.blocks,
+        use_se=args.use_se,
+        channels=args.channels,
+        test_size=args.test_size,
+        input_planes=args.input_planes,
+        test_every_iterations=args.test_every_iterations,
+        save_train_history_every_iterations=args.save_train_history_every_iterations,
     )

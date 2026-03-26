@@ -4,125 +4,12 @@ import time
 import os
 import pathlib
 import chess.pgn
-import numpy as np
+from src.nn.encoder import to_bitboard_table, encode_move_73, build_physical_mapping
 
-# For move encoding
-QUEEN_DIRECTIONS = [
-    (1, 0), (-1, 0), (0, 1), (0, -1),   # N S E W
-    (1, 1), (1, -1), (-1, 1), (-1, -1)  # NE NW SE SW
-]
-
-KNIGHT_DELTAS = [
-    (2, 1), (2, -1), (-2, 1), (-2, -1),
-    (1, 2), (1, -2), (-1, 2), (-1, -2)
-]
-
-def bitboard_to_array(bb: int):
-    return np.unpackbits(np.array([bb], dtype='<u8').view(np.uint8), bitorder='little').reshape(8, 8).astype(np.uint8)
-
-def to_bitboard_table(board: chess.Board):
-    """
-    - 12: piece planes (current player 0-5, opponent 6-11)
-    -  4: castling rights (12-15)
-    -  1: en-passant (16)
-    -  1: halfmoves clock (17)
-    -  1: total moves (18)
-    -  1: repetition (19)
-    Total: 20 planes
-    """
-    data_tensor = np.zeros((20, 8, 8), dtype=np.uint8)
-
-    # Instead of a color tensor, board is flipped
-    if board.turn == chess.BLACK:
-        board = board.mirror()
-
-    layer_idx = 0
-    # Pieces (0 - 11)
-    for color in [chess.WHITE, chess.BLACK]:
-        for piece in [chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN, chess.KING]:
-            bb = board.pieces_mask(piece, color)
-            data_tensor[layer_idx] = bitboard_to_array(bb)
-            layer_idx += 1
-
-    # White King-side (12)
-    if board.has_kingside_castling_rights(chess.WHITE): data_tensor[12] = 1
-    # White Queen-side (13)
-    if board.has_queenside_castling_rights(chess.WHITE): data_tensor[13] = 1
-    # Black King-side (14)
-    if board.has_kingside_castling_rights(chess.BLACK): data_tensor[14] = 1
-    # Black Queen-side (15)
-    if board.has_queenside_castling_rights(chess.BLACK): data_tensor[15] = 1
-
-    # EN-passant (16)
-    if board.ep_square is not None:
-        row, col = divmod(board.ep_square, 8)
-        data_tensor[16, row, col] = 1
-
-    # Halfmove clock (17)
-    data_tensor[17] = min(board.halfmove_clock, 100)
-
-    # Total moves (18)
-    data_tensor[18] = min(board.fullmove_number, 200)
-
-    # Repetitions (19)
-    if board.is_repetition(2):
-        data_tensor[19] = 1
-
-    return data_tensor
-
-
-def encode_move(move: chess.Move):
-    # LEGACY ENCODING
-    # move.from_square * 64 is in range 0 - 4096
-    base_idx = move.from_square * 64 + move.to_square
-    if not move.promotion or move.promotion == chess.QUEEN: # Promotion to queen by default
-        return base_idx
-
-    if move.promotion == chess.KNIGHT: return 4096 + move.to_square
-    if move.promotion == chess.BISHOP: return 4160 + move.to_square
-    if move.promotion == chess.ROOK:   return 4224 + move.to_square
-
-    return base_idx # Total of 4288 possible values
-
-
-def encode_move_73(move: chess.Move) -> int:
-    """
-    In total 73 value:
-    - 56 for queen moves
-    - 8 for knight moves
-    - 9 for promotions
-    """
-    from_sq = move.from_square
-    to_sq = move.to_square
-
-    dr = chess.square_rank(to_sq) - chess.square_rank(from_sq)
-    dc = chess.square_file(to_sq) - chess.square_file(from_sq)
-
-    # Under-promotions
-    if move.promotion and move.promotion != chess.QUEEN:
-        promo_map = {
-            chess.KNIGHT : 0,
-            chess.BISHOP: 1,
-            chess.ROOK : 2,
-        }
-        direction = dc + 1 # 0 - left, 1 - center, 2 - right
-        move_idx = 64 + promo_map[move.promotion] * 3 + direction
-        return from_sq * 73 + move_idx
-
-    # Knight moves
-    if (dr, dc) in KNIGHT_DELTAS:
-        move_idx = 56 + KNIGHT_DELTAS.index((dr, dc))
-        return from_sq * 73 + move_idx
-
-    # Queen moves and promotion
-    for dir_idx, (ddr, ddc) in enumerate(QUEEN_DIRECTIONS):
-        for dist in range(1, 8):
-            if dr == ddr * dist and dc == ddc * dist:
-                move_idx = dir_idx * 7 + (dist-1) # 0-55
-                return from_sq * 73 + move_idx
-
-    raise ValueError(f"Cannot encode move {move}")
-
+MOVES_GATHER_MAP, UCI_LIST = build_physical_mapping()
+REVERSE_MOVES_MAPPING = {}
+for idx, calculated_value in enumerate(MOVES_GATHER_MAP):
+    REVERSE_MOVES_MAPPING[calculated_value] = idx
 
 class PGNParser:
     def __init__(self, pgn_path: pathlib.Path):
@@ -138,7 +25,33 @@ class PGNParser:
         total_size = os.path.getsize(self.pgn_path)
         start_time = time.time()
 
-        with open(output_path, "ab") as output_file:
+        output_path.mkdir(parents=True, exist_ok=True)
+        moves_output_file = output_path / "moves_mapping.txt"
+        cpp_file = output_path / "73_to_prediction_idx_mapping.cpp"
+        with open(moves_output_file, "w", encoding="utf-8") as f:
+            f.write("// List of all physically possible chess moves from net\n")
+
+            for i, move in enumerate(UCI_LIST):
+                f.write(f'{i} : {move}\n')
+        print(f"UCI Moves list file saved at: {moves_output_file}")
+
+        with open(cpp_file, "w", encoding="utf-8") as f:
+            f.write("// Mapping: [Calculated idx 73*64] -> [Idx in prediction policy 1858]\n")
+            f.write("// Value -1 means impossible move\n")
+            f.write("const int global_to_policy_idx[4672] = {\n")
+            for i in range(4672):
+                val = REVERSE_MOVES_MAPPING.get(i, -1)
+                f.write(f"{val:>4}")
+
+                if i < 4671:
+                    f.write(",")
+                if (i + 1) % 12 == 0:
+                    f.write("\n")
+
+            f.write("\n};")
+        print(f"Mapping C++ saved to: {cpp_file}")
+
+        with open(output_path / "data.bin", "ab") as output_file:
             position_counter = 0
             game_counter = 0
 
@@ -156,26 +69,27 @@ class PGNParser:
                     elif result_str == "0-1":
                         game_result = -1.0
 
-                    total_moves = len(list(game.mainline_moves()))
-                    move_number = 0
-
                     board = game.board()
                     for move in game.mainline_moves():
-                        moves_left = (total_moves - move_number) / 200.0
+                        if board.turn == chess.BLACK:
+                            # Flip move if Black turn
+                            mirrored_from = chess.square_mirror(move.from_square)
+                            mirrored_to = chess.square_mirror(move.to_square)
+                            network_move = chess.Move(mirrored_from, mirrored_to, move.promotion)
+                        else:
+                            network_move = move
 
                         # Prepare data
                         x_data = to_bitboard_table(board)
-                        y_policy = encode_move_73(move)
+                        y_policy = encode_move_73(network_move)
                         y_value = game_result if board.turn == chess.WHITE else -game_result
 
                         # Write to file
-                        output_file.write(x_data.tobytes())  # 1280 bytes
+                        output_file.write(x_data.tobytes())  # 1216 bytes
                         output_file.write(struct.pack('<H', y_policy))  # 2 bytes (uint16)
                         output_file.write(struct.pack('<f', y_value))  # 4 bytes (float32)
-                        output_file.write(struct.pack('<f', moves_left)) # 4 bytes
 
                         position_counter += 1
-                        move_number += 1
                         board.push(move)
 
                     game_counter += 1
@@ -201,14 +115,14 @@ class PGNParser:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="PGN to binary format converter")
     parser.add_argument("pgn_path", help="Filepath to PGN", type=pathlib.Path)
-    parser.add_argument("output_path", help="Path to output .bin file", type=pathlib.Path)
+    parser.add_argument("output_dir_path", help="Path to output directory", type=pathlib.Path)
 
     args = parser.parse_args()
 
     try:
         pgn_parser = PGNParser(args.pgn_path)
-        print(f"Starting export to {args.output_path}...")
-        pgn_parser.parse_and_export(args.output_path)
+        print(f"Starting export to {args.output_dir_path}...")
+        pgn_parser.parse_and_export(args.output_dir_path)
         print("Export finished successfully.")
     except Exception as e:
         print(f"Error during export: {e}")

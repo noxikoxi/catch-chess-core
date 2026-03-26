@@ -10,12 +10,17 @@ namespace nn {
         float score;
     };
 
-    void print_results_table(std::ostream& os, const std::string& title, const float value, const std::vector<MoveDisplay>& top_moves) {
-        os << "--- Neural Network " << title << " ---\n";
+    void print_results_table(std::ostream& os, const std::string& title, const float value, const std::vector<MoveDisplay>& top_moves, const int n_moves=0) {
+        os << title << "\n";
         os << "Position Evaluation (Value): " << std::fixed << std::setprecision(4) << value << "\n";
         os << "Top Candidates:\n";
 
-        for (size_t i = 0; i < top_moves.size(); ++i) {
+        size_t display_count = top_moves.size();
+        if (n_moves > 0) {
+            display_count = std::min(display_count, static_cast<size_t>(n_moves));
+        }
+
+        for (size_t i = 0; i < display_count; ++i) {
             os << "  " << std::setw(2) << i + 1 << ". "
                << std::setw(8) << top_moves[i].move_str
                << " (score: " << std::setw(8) << top_moves[i].score << ")\n";
@@ -26,16 +31,22 @@ namespace nn {
     std::ostream& operator<<(std::ostream& os, const RawPrediction& pred) {
         std::vector<MoveDisplay> display_list;
 
-        // LibTorch topk
         const auto flattened = pred.policy.cpu().flatten();
         const int k = std::min<int>(10, flattened.size(0));
         auto [values, indices] = flattened.topk(k);
+
         const auto v_ptr = values.data_ptr<float>();
         const auto i_ptr = indices.data_ptr<long>();
 
-        for (int i = 0; i < values.size(0); ++i) {
-            const auto move_tuple = process_move_73(static_cast<int>(i_ptr[i]));
-            display_list.push_back({move_to_str(move_tuple), v_ptr[i]});
+        for (int i = 0; i < k; ++i) {
+            auto parts = process_move_73(static_cast<int>(i_ptr[i]));
+
+            if (pred.flipped) {
+                parts.from ^= 56;
+                parts.to ^= 56;
+            }
+
+            display_list.push_back({move_to_str(parts), v_ptr[i]});
         }
         print_results_table(os, "Raw Predictions", pred.value, display_list);
         return os;
@@ -59,14 +70,21 @@ namespace nn {
             display_list.push_back({moves::to_string(move), move_pred});
         }
 
-        print_results_table(os, "Legal Filtered Predictions", pred.value, display_list);
+        print_results_table(os, "Legal Filtered Predictions", pred.value, display_list, 10);
         return os;
     }
 
     bool ChessNet::load_model(const std::filesystem::path &path, const torch::Device device) {
         try {
             model = torch::jit::load(path.string(), device);
-            model.to(torch::kBFloat16);
+
+            if (model.hasattr("gather_map")) {
+                if (const at::Tensor current_map = model.attr("gather_map").toTensor(); current_map.scalar_type() != torch::kLong) {
+                    std::cout << "Fixing gather_map type from Float to Long..." << std::endl;
+                    const at::Tensor fixed_map = current_map.to(torch::kLong);
+                    model.setattr("gather_map", fixed_map);
+                }
+            }
 
             // Evaluation mode
             model.eval();
@@ -85,10 +103,7 @@ namespace nn {
             for (const auto& param : model.parameters()) {
                 total_params += param.numel();
             }
-            std::cout << "Total params: " << total_params
-                      << " (" << total_params * 4 / 1024 / 1024 << " MB FP32)"
-                      << " (" << total_params * 2 / 1024 / 1024 << " MB BF16)"
-                      << std::endl;
+            std::cout << "Total params: " << total_params << std::endl;
 
             return true;
         }
@@ -105,27 +120,23 @@ namespace nn {
 
         // Forward Pass
         const std::vector<torch::jit::IValue> inputs = { input };
-        const auto output = model.forward(inputs);
-
-        const auto output_tuple = output.toTuple();
+        const auto output_tuple = model.forward(inputs).toTuple();
 
         const at::Tensor value_tensor = output_tuple->elements()[1].toTensor();
-        const at::Tensor moves_left_tensor = output_tuple->elements()[2].toTensor();
 
         return {
             output_tuple->elements()[0].toTensor(),
-            value_tensor.item<at::BFloat16>(),
-            moves_left_tensor.item<at::BFloat16>(),
+            value_tensor.item<float>(),
+            board.color_to_move == BLACK
         };
 
     }
 
     // Returns only legal moves with score
     Prediction ChessNet::predict(Board &board) {
-        auto [policy_tensor, moves_left, value] = raw_predict(board);
+        auto [policy_tensor, value, flip] = raw_predict(board);
         auto legal_moves = moves::MoveList();
         Prediction res{};
-        res.moves_left = moves_left * 200.0f; // It was normalized as / 200
 
         moves::generate_legal_moves(board, legal_moves);
 
@@ -136,13 +147,19 @@ namespace nn {
         }
 
         const auto cpu_policy = policy_tensor.to(torch::kCPU).flatten();
-        const auto* policy_data = cpu_policy.data_ptr<at::BFloat16>();
+        const auto* policy_data = cpu_policy.data_ptr<float>();
 
         res.value = value;
         res.n_moves = legal_moves.size();
         for (int i = 0; i < legal_moves.size(); ++i) {
             const auto move = legal_moves.moves[i];
-            const auto idx = get_net_move_index_73(move);
+            int idx;
+            if (flip) {
+                const auto mirrored_move = moves::mirror_move(move);
+                idx = get_net_move_index_73(mirrored_move);
+            } else {
+                idx = get_net_move_index_73(move);
+            }
             float logit = policy_data[idx];
             res.legal_policy[i] = {move, logit};
         }
@@ -152,9 +169,9 @@ namespace nn {
         return res;
     }
 
-    std::array<Prediction, config::BATCH_SIZE> ChessNet::predict_batch(const std::array<Board *, config::BATCH_SIZE> &boards, const int count) {
+    std::span<const Prediction> ChessNet::predict_batch(const std::span<Board* const> boards, const int count) {
         // Stack all board tensors
-        auto input = torch::zeros({count, 20, 8, 8}, torch::kBFloat16);
+        auto input = torch::zeros({count, 19, 8, 8});
         for (int i = 0; i < count; ++i) {
             input[i] = board_to_tensor(*boards[i]).squeeze(0); // Delete batch dimension
         }
@@ -167,33 +184,27 @@ namespace nn {
 
         const at::Tensor policy_batch = output->elements()[0].toTensor().to(torch::kCPU); // [count, moves_dim]
         const at::Tensor value_batch  = output->elements()[1].toTensor().to(torch::kCPU); // [count, 1]
-        const at::Tensor moves_left_batch = output->elements()[2].toTensor().to(torch::kFloat32).to(torch::kCPU);
-
-        std::array<Prediction, config::BATCH_SIZE> results;
 
         for (int i = 0; i < count; ++i) {
+            Prediction res{};
             auto legal_moves = moves::MoveList();
             moves::generate_legal_moves(*boards[i], legal_moves);
 
-            Prediction res{};
-            res.moves_left = moves_left_batch[i].item<at::BFloat16>() * 200.0f; // It was normalized as / 200
-
             if (legal_moves.size() == 0) {
-                res.value = boards[i]->is_in_check() ? -1.0f : 0.0f;
+                res.value = boards[i]->is_in_check() ? -10.0f : 0.0f;
                 res.n_moves = 0;
-                results[i] = res;
+                predictions[i] = res;
                 continue;
             }
 
-            res.value = value_batch[i].item<at::BFloat16>();
+            res.value = value_batch[i].item<float>();
             res.n_moves = legal_moves.size();
 
             const bool flip = boards[i]->color_to_move == BLACK;
 
-            const auto* policy_data = policy_batch[i].data_ptr<at::BFloat16>();
+            const auto* policy_data = policy_batch[i].data_ptr<float>();
             for (int j = 0; j < legal_moves.size(); ++j) {
                 const auto move = legal_moves.moves[j];
-
                 int idx;
                 if (flip) {
                     const auto mirrored_move = moves::mirror_move(move);
@@ -205,9 +216,8 @@ namespace nn {
             }
 
             softmax_policy(res);
-            results[i] = res;
+            predictions[i] = res;
         }
-
-        return results;
+        return {predictions.get(), static_cast<size_t>(count)};
     }
 }

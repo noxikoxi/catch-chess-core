@@ -2,14 +2,13 @@
 #define CHESSENGINE_NN_H
 #include <filesystem>
 #include "board.h"
-#include "config.h"
 #include "nn/io.h"
 #include "utils.h"
 
 namespace nn {
     // Mainly for debugging purposes
-    inline std::string move_to_str(std::tuple<int, int, int> move) {
-        auto [from, to, promo] = move;
+    inline std::string move_to_str(MoveParts parts) {
+        auto [from, to, promo] = parts;
         std::string s;
         s += sq_to_str(from) + sq_to_str(to);
         if (to < 8 || to > 56) {
@@ -31,13 +30,17 @@ namespace nn {
         torch::jit::script::Module model;
         torch::Device device = torch::kCPU;
 
-        public:
-            ChessNet(const ChessNet&) = delete;
-            ChessNet& operator=(const ChessNet&) = delete;
+        bool initialized = false;
+        std::unique_ptr<Prediction[]> predictions;
 
-            static ChessNet& get_instance() {
-                static ChessNet instance;
-                return instance;
+        explicit ChessNet(const size_t batch_size) : predictions(std::make_unique<Prediction[]>(batch_size)){};
+
+        public:
+            ChessNet& operator=(const ChessNet&) = delete;
+            static inline ChessNet* instance = nullptr;
+
+            static void init(const size_t size) {
+                if (!instance) instance = new ChessNet(size);
             }
 
             bool load_model(const std::filesystem::path& path, torch::Device device);
@@ -45,7 +48,7 @@ namespace nn {
             RawPrediction raw_predict(const Board& board);
 
             Prediction predict(Board& board);
-            std::array<Prediction, config::BATCH_SIZE> predict_batch(const std::array<Board*, config::BATCH_SIZE>& boards, int count);
+            std::span<const Prediction> predict_batch(std::span<Board* const> boards, int count);
 
             bool is_loaded() const {return this->loaded;}
     };

@@ -25,6 +25,7 @@ cc_library(
         "nn/io.h",
         "nn/mcts.h",
         "nn/nn.h",
+        "nn/node_pool.h",
         "nn/transposition_table_mcts.h",
     ],
     includes = ["."],
