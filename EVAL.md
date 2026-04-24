@@ -33,6 +33,26 @@
 | **mcts v0.7.1** | Flip board input encoding with 10M 500K parameters model.            |
 | **mcts v0.8**   | Gather mask logic for moves encoding, 1m 700K params.                |
 
+
+Results of minimax vs mcts (40/180, NULL, 1024MB, UHO_2024_6mvs_+085_+094.pgn):
+Elo: 301.33 +/- 229.92, nElo: 429.93 +/- 152.27
+LOS: 100.00 %, DrawRatio: 20.00 %, PairsRatio: inf
+Games: 20, Wins: 16, Losses: 2, Draws: 2, Points: 17.0 (85.00 %)
+Ptnml(0-2): [0, 0, 2, 2, 6], WL/DD Ratio: inf
+--------------------------------------------------
+Finished match
+Total Time: 01:23:47 (hours:minutes:seconds)
+
+Results of minimax vs mcts (40/600, NULL, 1024MB, UHO_2024_6mvs_+085_+094.pgn):
+Elo: 133.61 +/- 141.24, nElo: 139.74 +/- 124.33
+LOS: 98.62 %, DrawRatio: 20.00 %, PairsRatio: 3.00
+Games: 30, Wins: 17, Losses: 6, Draws: 7, Points: 20.5 (68.33 %)
+Ptnml(0-2): [1, 2, 3, 3, 6], WL/DD Ratio: 2.00
+--------------------------------------------------
+Finished match
+Total Time: 07:07:31 (hours:minutes:seconds)
+
+
 ## 🚀 Average Stats Benchmark MCTS (BS=16)
 | Version             | Seldepth |  Nodes  |  NPS  |
 |:--------------------|:--------:|:-------:|:-----:|
@@ -265,5 +285,12 @@ Total Time: 04:28:41 (hours:minutes:seconds)
 | v1.0 vs Fornax 0.4        | 8 - 13 - 29  |  50   |   - 155.54   |
 | v1.0 vs Fruit 2.1         |  2 - 2 - 46  |  50   |   - 477.99   |
 
+
+Results of medium vs large (40/600, NULL, 1024MB, UHO_2024_6mvs_+085_+094.pgn):
+Elo: -88.74 +/- 160.02, nElo: -95.63 +/- 152.27
+LOS: 10.92 %, DrawRatio: 30.00 %, PairsRatio: 0.40
+Games: 20, Wins: 4, Losses: 9, Draws: 7, Points: 7.5 (37.50 %)
+Ptnml(0-2): [3, 2, 3, 1, 1], WL/DD Ratio: 0.50
+--------------------------------------------------
 
 

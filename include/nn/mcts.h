@@ -31,7 +31,7 @@ namespace mcts {
         boards_to_eval.resize(size);
         leaf_depths.resize(size);
 
-        for(int d=0; d<max_cput_d; ++d) {
+        for(int d=0; d < max_cput_d; ++d) {
             cpuct_lut[d] = base_c_puct / std::sqrt(1.0f + d * 0.05f);
         }
         std::cout << std::format("info string initialized c_puct lut from depth {}: {} to depth {}: {}", 0, cpuct_lut[0], max_cput_d, cpuct_lut[max_cput_d]) << std::endl;
