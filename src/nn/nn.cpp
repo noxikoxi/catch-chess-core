@@ -92,12 +92,14 @@ namespace nn {
             this->device = device;
 
             // Logs
-            std::cout << "Loaded model architecture:\n";
-            for (const auto& param : model.named_parameters()) {
-                std::cout << param.name
-                          << " | shape: " << param.value.sizes()
-                          << " | dtype: " << param.value.dtype()
-                          << std::endl;
+            if (config::debug) {
+                std::cout << "Loaded model architecture:\n";
+                for (const auto& param : model.named_parameters()) {
+                    std::cout << param.name
+                              << " | shape: " << param.value.sizes()
+                              << " | dtype: " << param.value.dtype()
+                              << std::endl;
+                }
             }
             int64_t total_params = 0;
             for (const auto& param : model.parameters()) {

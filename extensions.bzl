@@ -1,6 +1,7 @@
 def _libtorch_repo_impl(repository_ctx):
     # libtorch path
     path = "/opt/libtorch"
+    cuda_lib_path = "/opt/cuda/lib"
 
     # Symlinks for directories in libtorch
     repository_ctx.symlink(path + "/include", "include")
@@ -18,10 +19,13 @@ def _libtorch_repo_impl(repository_ctx):
 
     all_linkopts = [
         "-L/opt/libtorch/lib",
+        "-L" + cuda_lib_path,
         "-Wl,-rpath,/opt/libtorch/lib",
+        "-Wl,-rpath," + cuda_lib_path,
         "-ltorch",
         "-ltorch_cpu",
         "-lc10",
+        "-lnvrtc",
     ] + cuda_linkopts
 
     # --- Remember to change directory in linkopts: "-Wl,-rpath,/opt/libtorch/lib" ---
