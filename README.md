@@ -131,12 +131,12 @@ Silnik działa w trybie UCI i można go podłączyć do dowolnego GUI szachowego
 
 #### Flagi silnika MCTS (`chess_engine_nn`):
 
-| Flaga | Opis | Domyślna wartość |
-|-------|------|-----------------|
-| `-m, --model <ścieżka>` | **[wymagane]** Ścieżka do pliku modelu `.pt` | — |
-| `-d, --device <typ>` | Urządzenie obliczeniowe: `auto`, `cpu`, `cuda` | `auto` |
-| `--batch_size <n>` | Rozmiar batcha dla sieci neuronowej | `64` |
-| `--max_mb_tree <n>` | Maksymalna pamięć (MB) na węzły drzewa MCTS | `1024` |
+| Flaga                   | Opis                                           | Domyślna wartość |
+|-------------------------|------------------------------------------------|------------------|
+| `-m, --model <ścieżka>` | **[wymagane]** Ścieżka do pliku modelu `.pt`   | —                |
+| `-d, --device <typ>`    | Urządzenie obliczeniowe: `auto`, `cpu`, `cuda` | `auto`           |
+| `--batch_size <n>`      | Rozmiar batcha dla sieci neuronowej            | `64`             |
+| `--max_mb_tree <n>`     | Maksymalna pamięć (MB) na węzły drzewa MCTS    | `1024`           |
 
 **Przykłady:**
 
@@ -230,12 +230,12 @@ bazel run //src/nn:pgn_filter -- <plik1.pgn> [plik2.pgn ...] <output.pgn> [opcje
 
 #### Flagi `pgn_filter`:
 
-| Flaga | Opis | Domyślna wartość |
-|-------|------|-----------------|
-| `pgn_paths` (pozycyjny) | Ścieżki do plików PGN wejściowych (jeden lub więcej) | — |
-| `output_path` (pozycyjny) | Ścieżka do wyjściowego pliku PGN | — |
-| `--min-elo <n>` | Minimalny ELO obojga graczy | `2400` |
-| `--max-games-per-file <n>` | Maksymalna liczba gier z jednego pliku | `10000` |
+| Flaga                      | Opis                                                 | Domyślna wartość |
+|----------------------------|------------------------------------------------------|------------------|
+| `pgn_paths` (pozycyjny)    | Ścieżki do plików PGN wejściowych (jeden lub więcej) | —                |
+| `output_path` (pozycyjny)  | Ścieżka do wyjściowego pliku PGN                     | —                |
+| `--min-elo <n>`            | Minimalny ELO obojga graczy                          | `2400`           |
+| `--max-games-per-file <n>` | Maksymalna liczba gier z jednego pliku               | `10000`          |
 
 **Przykład:**
 
@@ -259,9 +259,9 @@ bazel run //src/nn:pgn_parser -- <ścieżka_do_pgn> <katalog_wyjściowy>
 
 #### Argumenty `pgn_parser`:
 
-| Argument | Opis |
-|----------|------|
-| `pgn_path` (pozycyjny) | Ścieżka do pliku `.pgn` |
+| Argument                      | Opis                                   |
+|-------------------------------|----------------------------------------|
+| `pgn_path` (pozycyjny)        | Ścieżka do pliku `.pgn`                |
 | `output_dir_path` (pozycyjny) | Katalog wyjściowy (zostanie utworzony) |
 
 Skrypt tworzy w katalogu wyjściowym:
@@ -287,20 +287,20 @@ bazel run //src/nn:nn -- --dataset_path <ścieżka> [opcje]
 
 #### Flagi `nn.py`:
 
-| Flaga | Opis | Domyślna wartość |
-|-------|------|-----------------|
-| `--dataset_path <ścieżka>` | **[wymagane]** Ścieżka do pliku `data.bin` | — |
-| `--weights_path <ścieżka>` | Katalog zapisu modeli i logów | `./weights` |
-| `--batch_size <n>` | Rozmiar batcha treningowego | `1024` |
-| `--blocks <n>` | Liczba bloków rezydualnych w sieci | `10` |
-| `--channels <n>` | Liczba kanałów konwolucyjnych | `256` |
-| `--iterations <n>` | Liczba iteracji treningowych | `50000` |
-| `--threads <n>` | Liczba wątków DataLoadera | `4` |
-| `--use_se <bool>` | Użyj bloków Squeeze-and-Excitation | `False` |
-| `--input_planes <n>` | Liczba płaszczyzn wejściowych | `20` |
-| `--test_every_iterations <n>` | Co ile iteracji oceniać na zbiorze testowym | `2000` |
-| `--save_train_history_every_iterations <n>` | Co ile iteracji zapisywać historię treningu | `100` |
-| `--test_size <f>` | Rozmiar zbioru testowego (0.0–1.0) | `0.1` |
+| Flaga                                       | Opis                                        | Domyślna wartość |
+|---------------------------------------------|---------------------------------------------|------------------|
+| `--dataset_path <ścieżka>`                  | **[wymagane]** Ścieżka do pliku `data.bin`  | —                |
+| `--weights_path <ścieżka>`                  | Katalog zapisu modeli i logów               | `./weights`      |
+| `--batch_size <n>`                          | Rozmiar batcha treningowego                 | `1024`           |
+| `--blocks <n>`                              | Liczba bloków rezydualnych w sieci          | `10`             |
+| `--channels <n>`                            | Liczba kanałów konwolucyjnych               | `256`            |
+| `--iterations <n>`                          | Liczba iteracji treningowych                | `50000`          |
+| `--threads <n>`                             | Liczba wątków DataLoadera                   | `4`              |
+| `--use_se <bool>`                           | Użyj bloków Squeeze-and-Excitation          | `False`          |
+| `--input_planes <n>`                        | Liczba płaszczyzn wejściowych               | `20`             |
+| `--test_every_iterations <n>`               | Co ile iteracji oceniać na zbiorze testowym | `2000`           |
+| `--save_train_history_every_iterations <n>` | Co ile iteracji zapisywać historię treningu | `100`            |
+| `--test_size <f>`                           | Rozmiar zbioru testowego (0.0–1.0)          | `0.1`            |
 
 **Przykłady:**
 
