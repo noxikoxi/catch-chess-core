@@ -15,6 +15,7 @@ def _libtorch_repo_impl(repository_ctx):
         cuda_linkopts = [
             "-ltorch_cuda",
             "-lc10_cuda",
+            "-lnvrtc"
         ]
 
     all_linkopts = [
@@ -24,8 +25,7 @@ def _libtorch_repo_impl(repository_ctx):
         "-Wl,-rpath," + cuda_lib_path,
         "-ltorch",
         "-ltorch_cpu",
-        "-lc10",
-        "-lnvrtc",
+        "-lc10"
     ] + cuda_linkopts
 
     # --- Remember to change directory in linkopts: "-Wl,-rpath,/opt/libtorch/lib" ---
