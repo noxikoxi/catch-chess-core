@@ -2,6 +2,7 @@
 #define BOARD_H
 
 #include <vector>
+#include <sstream>  // Required for windows
 
 #include "bitboard.h"
 #include "moves.h"

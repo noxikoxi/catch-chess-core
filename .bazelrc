@@ -24,9 +24,11 @@ build:linux --cxxopt=-mpopcnt
 
 build:release -c opt
 build:release --copt=-O3
-build:release --copt=-march=native
 build:release --copt=-DNDEBUG
 build:release --strip=always
+
+# This may cause the build to be platform specific
+build:release --copt=-march=native
 
 test --test_output=all
 

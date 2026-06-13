@@ -27,6 +27,8 @@ chmod +x bazelisk
 sudo mv bazelisk /usr/local/bin/bazel
 ```
 
+Aby uniknąć ręcznej konfiguracji ścieżek, uruchamiaj komendy Bazela bezpośrednio przez Developer `PowerShell for VS`. Ten dedykowany terminal deweloperski ma już automatycznie wszystkie ścieżki do kompilatora MSVC i linkera.
+
 ### Kompilator
 
 - **Linux**: Clang (ustawiany automatycznie przez `.bazelrc`)
@@ -110,6 +112,20 @@ bazel build --config=release //src:chess_engine_nn
 ```
 
 ---
+
+## Uwagi dotyczące systemu Windows
+
+Projekt był rozwijany i testowany głównie na systemie **Linux**. Silnik klasyczny (**Minimax**) wspiera kompilację na systemie Windows, natomiast moduł **MCTS/NN** ze względu na specyficzne zależności oraz hardkodowane ścieżki do bibliotek LibTorch/CUDA (`/opt/...` w `extensions.bzl`) domyślnie wymaga środowiska Linux.
+
+Gdy kompilujesz projekt na Windowsie, musisz pamiętać o dwóch kluczowych kwestiach:
+
+### Wymagane narzędzia Visual C++ (MSVC)
+Nawet jeśli `.bazelrc` konfiguruje kompilację przez `clang-cl`, linker i nagłówki systemowe Windows SDK są pobierane z narzędzi Microsoftu.
+
+* Minimalny toolchain możesz postawić bez instalacji całego Visual Studio. Uruchom **PowerShell jako Administrator**:
+  ```powershell
+  Invoke-WebRequest -Uri "[https://aka.ms/vs/17/release/vs_buildtools.exe](https://aka.ms/vs/17/release/vs_buildtools.exe)" -OutFile "vs_buildtools.exe"
+  .\vs_buildtools.exe --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --passive --norestart
 
 ## Uruchamianie silników
 

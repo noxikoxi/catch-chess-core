@@ -13,15 +13,15 @@ namespace zobrist {
         std::uniform_int_distribution<U64> dist(0, 0xFFFFFFFFFFFFFFFFULL);
 
         for (auto & piece_key : piece_keys) {
-            for (unsigned long & pc : piece_key) {
+            for (auto & pc : piece_key) {
                 pc = dist(gen);
             }
         }
         color_key = dist(gen);
-        for (unsigned long & castle_key : castle_keys) {
+        for (auto & castle_key : castle_keys) {
             castle_key = dist(gen);
         }
-        for (unsigned long & en_passant_columns_key : en_passant_columns_keys) {
+        for (auto & en_passant_columns_key : en_passant_columns_keys) {
             en_passant_columns_key = dist(gen);
         }
     }

@@ -9,6 +9,9 @@ using U16 = uint16_t;
 using U8 = uint8_t;
 constexpr int NO_SQ = 65;
 
+// Required for windows
+using uint = unsigned int;
+
 // Bitboard representation
 // (A1=0, B1=1, ..., H8=63) -> LSB: A1, MST: H8
 enum SQUARE {
