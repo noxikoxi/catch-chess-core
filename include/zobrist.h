@@ -1,5 +1,5 @@
-#ifndef CHESSENGINE_ZOBRIST_H
-#define CHESSENGINE_ZOBRIST_H
+#ifndef CHESS_CORE_ZOBRIST_H
+#define CHESS_CORE_ZOBRIST_H
 
 #include "types.h"
 
@@ -16,4 +16,4 @@ namespace zobrist {
 }
 
 
-#endif //CHESSENGINE_ZOBRIST_H
+#endif // CHESS_CORE_ZOBRIST_H

@@ -1,5 +1,5 @@
-#ifndef CHESSENGINE_SEARCH_COMMON_H
-#define CHESSENGINE_SEARCH_COMMON_H
+#ifndef CHESS_CORE_SEARCH_COMMON_H
+#define CHESS_CORE_SEARCH_COMMON_H
 
 #include <atomic>
 #include "types.h"
@@ -10,4 +10,4 @@ namespace search {
     inline int max_seldepth = 0;
 }
 
-#endif //CHESSENGINE_SEARCH_COMMON_H
+#endif // CHESS_CORE_SEARCH_COMMON_H

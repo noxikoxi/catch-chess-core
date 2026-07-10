@@ -1,5 +1,3 @@
-load("@rules_python//python:pip.bzl", "compile_pip_requirements")
-
 platform(
     name = "x64_windows-clang-cl",
     constraint_values = [
@@ -8,13 +6,3 @@ platform(
         "@bazel_tools//tools/cpp:clang-cl",
     ],
 )
-
-# Use `bazel run //:requirements.update` to compile requirements
-compile_pip_requirements(
-    name = "requirements",
-    src = "requirements.txt",
-    requirements_txt = "requirements_lock.txt",
-    requirements_windows = "requirements_windows.txt",
-)
-
-exports_files(["weights/model.pt"])

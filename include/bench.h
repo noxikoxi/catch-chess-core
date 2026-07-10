@@ -1,5 +1,5 @@
-#ifndef CHESSENGINE_BENCH_H
-#define CHESSENGINE_BENCH_H
+#ifndef CHESS_CORE_BENCH_H
+#define CHESS_CORE_BENCH_H
 #include <string>
 #include <vector>
 #include "uci.h"
@@ -14,4 +14,4 @@ namespace benchmark {
 
     void bench(const SearchCallback& search_func, int max_time = 95000);
 }
-#endif // CHESSENGINE_BENCH_H
+#endif // CHESS_CORE_BENCH_H

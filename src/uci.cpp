@@ -3,17 +3,16 @@
 #include "uci.h"
 
 #include "bench.h"
-#include "config.h"
-#include "evaluation.h"
-#include "negamax.h"
 #include "search_common.h"
 
 UCIHandler::UCIHandler(
+    const char* name,
+    const char* author,
     const SearchCallback& s_func,
     const NewGameCallback& new_game_func,
     const UciHashOptionCallback& hash_option_func
-    ) : search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), last_move(0) {
-    config::verbose = true;
+    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), last_move(0) {
+    verbose = true;
     board.reset_position();
 }
 
@@ -22,7 +21,7 @@ void UCIHandler::handle_go(std::istringstream& is) {
     std::string token;
     int wtime = 0, btime = 0, winc = 0, binc = 0, movestogo = 40;
     bool has_movestogo = false;
-    int depth_limit = negamax::DEPTH_LIMIT;
+    int depth_limit = 0;
 
     while (is >> token) {
         if (token == "wtime") is >> wtime;
@@ -104,8 +103,8 @@ void UCIHandler::loop() {
             }
             benchmark::bench(search_func, max_time);
         }else if (command == "uci") {
-            std::cout << "id name " << config::name << std::endl;
-            std::cout << "id author " << config::author << std::endl;
+            std::cout << "id name " << engine_name << std::endl;
+            std::cout << "id author " << engine_author << std::endl;
             std::cout << "option name Hash type spin default 1024 min 128 max 16384" << std::endl;
             std::cout << "uciok" << std::endl;
         }else if (command == "setoption") {

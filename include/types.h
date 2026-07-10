@@ -1,5 +1,5 @@
-#ifndef TYPES_H
-#define TYPES_H
+#ifndef CHESS_CORE_TYPES_H
+#define CHESS_CORE_TYPES_H
 
 #include <cstdint>
 
@@ -33,4 +33,4 @@ enum PIECE_TYPE {
     PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, NO_PIECE
 };
 
-#endif // TYPES_H
+#endif // CHESS_CORE_TYPES_H

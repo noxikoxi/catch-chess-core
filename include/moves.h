@@ -1,13 +1,13 @@
-#ifndef MOVES_H
-#define MOVES_H
+#ifndef CHESS_CORE_MOVES_H
+#define CHESS_CORE_MOVES_H
 
 #include <string>
 #include "types.h"
-#include "config.h"
 
 class Board;
 
 namespace moves {
+    constexpr size_t MAX_LEGAL_MOVES = 256;
     using Move = uint16_t;
     /*
         16 bits structure:
@@ -34,7 +34,7 @@ namespace moves {
     };
 
     struct MoveList {
-        alignas(64) Move moves[config::MAX_LEGAL_MOVES] = {};
+        alignas(64) Move moves[MAX_LEGAL_MOVES] = {};
         int moves_count = 0;
 
         void add(const Move m) { moves[moves_count++] = m; }
@@ -72,4 +72,4 @@ namespace moves {
     std::string to_string(Move move, bool uci=false);
 }
 
-#endif // MOVES_H
+#endif // CHESS_CORE_MOVES_H

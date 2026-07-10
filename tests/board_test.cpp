@@ -148,8 +148,8 @@ TEST_F(BoardTest, RemoveCastlingRightsKingMove) {
     moves::Move king_move = moves::create_move(E1, F1, moves::QUIET);
     board.make_move(king_move);
 
-    ASSERT_EQ(board.possible_castling & 0b0011, 0b0000); // White castling rights should be 0
-    ASSERT_EQ(board.possible_castling & 0b1100, 0b1100); // Black castling should be unchanged
+    ASSERT_EQ(board.get_castling_rights() & 0b0011, 0b0000); // White castling rights should be 0
+    ASSERT_EQ(board.get_castling_rights() & 0b1100, 0b1100); // Black castling should be unchanged
 
     // Remove pieces blocking castling (for black king side)
     board.remove_piece(BLACK, KNIGHT, G8);
@@ -157,7 +157,7 @@ TEST_F(BoardTest, RemoveCastlingRightsKingMove) {
 
     king_move = moves::create_move(E8, F8, moves::QUIET);
     board.make_move(king_move);
-    ASSERT_EQ(board.possible_castling & 0b1100, 0b0000); // Black castling rights should be 0
+    ASSERT_EQ(board.get_castling_rights() & 0b1100, 0b0000); // Black castling rights should be 0
 }
 
 TEST_F(BoardTest, RemoveCastlingRightsRookMove) {
@@ -168,15 +168,15 @@ TEST_F(BoardTest, RemoveCastlingRightsRookMove) {
 
     // White rook move
     board.make_move(moves::create_move(H1, H3, moves::QUIET));
-    ASSERT_EQ(board.possible_castling, 0b1101);
+    ASSERT_EQ(board.get_castling_rights(), 0b1101);
     board.make_move(moves::create_move(A1, A3, moves::QUIET));
-    ASSERT_EQ(board.possible_castling, 0b1100);
+    ASSERT_EQ(board.get_castling_rights(), 0b1100);
 
     // Black rook move
     board.make_move(moves::create_move(H8, H6, moves::QUIET));
-    ASSERT_EQ(board.possible_castling, 0b0100);
+    ASSERT_EQ(board.get_castling_rights(), 0b0100);
     board.make_move(moves::create_move(A8, A6, moves::QUIET));
-    ASSERT_EQ(board.possible_castling, 0b0000);
+    ASSERT_EQ(board.get_castling_rights(), 0b0000);
 }
 
 TEST_F(BoardTest, RemoveCastlingRightsRookCapture) {
@@ -189,17 +189,17 @@ TEST_F(BoardTest, RemoveCastlingRightsRookCapture) {
 
     // White rook capture
     board.make_move(moves::create_move(H1, H8, moves::CAPTURE));
-    ASSERT_EQ(board.possible_castling & 0b1111, 0b0101);
+    ASSERT_EQ(board.get_castling_rights() & 0b1111, 0b0101);
     board.make_move(moves::create_move(A1, A8, moves::CAPTURE));
-    ASSERT_EQ(board.possible_castling & 0b1111, 0b0000);
+    ASSERT_EQ(board.get_castling_rights() & 0b1111, 0b0000);
 
     board = board_copy;
 
     // Black rook capture
     board.make_move(moves::create_move(H8, H1, moves::CAPTURE));
-    ASSERT_EQ(board.possible_castling & 0b1111, 0b0101);
+    ASSERT_EQ(board.get_castling_rights() & 0b1111, 0b0101);
     board.make_move(moves::create_move(A8, A1, moves::CAPTURE));
-    ASSERT_EQ(board.possible_castling & 0b1111, 0b0000);
+    ASSERT_EQ(board.get_castling_rights() & 0b1111, 0b0000);
 }
 
 TEST_F(BoardTest, IsSquareAttackedPawn) {

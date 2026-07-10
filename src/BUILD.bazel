@@ -1,6 +1,4 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
-load("@rules_python//python:py_binary.bzl", "py_binary")
-load("@rules_python//python:py_library.bzl", "py_library")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -9,40 +7,21 @@ cc_library(
     srcs = glob(
         ["*.cpp"],
         exclude = [
-            "main_minimax.cpp",
-            "main_nn.cpp",
-            "evaluation.cpp",
-            "negamax.cpp",
-            "transposition_table.cpp",
-        ],
+            "main.cpp",
+            "perft.cpp",
+        ]
     ),
     deps = ["//include:headers"],
 )
 
-cc_library(
-    name = "minimax",
-    srcs = [
-        "evaluation.cpp",
-        "negamax.cpp",
-        "transposition_table.cpp",
-    ],
-    deps = ["//include:headers"],
-)
-
 cc_binary(
-    name = "chess_engine_minimax",
-    srcs = ["main_minimax.cpp"],
+    name = "chess_core",
+    srcs = [
+        "main.cpp",
+        "perft.cpp"
+        ],
     deps = [
         "//src:engine_core",
-        "//src:minimax",
-    ],
-)
-
-cc_binary(
-    name = "chess_engine_nn",
-    srcs = ["main_nn.cpp"],
-    deps = [
-        "//src/nn:nn_engine",
-        "@cli11",
+        "//include:perft",
     ],
 )

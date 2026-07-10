@@ -1,12 +1,13 @@
 load("@rules_cc//cc:defs.bzl", "cc_library")
 
+package(default_visibility = ["//visibility:public"])
+
 cc_library(
-    name = "common_headers",
+    name = "headers",
     hdrs = [
         "bench.h",
         "bitboard.h",
         "board.h",
-        "config.h",
         "engine_init.h",
         "moves.h",
         "search_common.h",
@@ -16,36 +17,10 @@ cc_library(
         "zobrist.h",
     ],
     includes = ["."],
-    visibility = ["//visibility:public"],
 )
 
 cc_library(
-    name = "nn_headers",
-    hdrs = [
-        "nn/io.h",
-        "nn/mcts.h",
-        "nn/nn.h",
-        "nn/node_pool.h",
-        "nn/transposition_table_mcts.h",
-    ],
-    includes = ["."],
-    visibility = ["//visibility:public"],
-    deps = [
-        ":common_headers",
-        "@libtorch",
-    ],
-)
-
-cc_library(
-    name = "headers",
-    hdrs = [
-        "evaluation.h",
-        "negamax.h",
-        "transposition_table.h",
-    ],
-    includes = ["."],
-    visibility = ["//visibility:public"],
-    deps = [
-        ":common_headers",
-    ],
+    name = "perft",
+    hdrs = ["perft.h"],
+    deps = [":headers"],
 )

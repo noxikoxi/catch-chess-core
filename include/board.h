@@ -1,5 +1,5 @@
-#ifndef BOARD_H
-#define BOARD_H
+#ifndef CHESS_CORE_BOARD_H
+#define CHESS_CORE_BOARD_H
 
 #include <vector>
 #include <sstream>  // Required for windows
@@ -145,6 +145,8 @@ public:
             return (possible_castling & BLACK_OO0) != 0;
         }
     }
+
+    U8 get_castling_rights() const { return possible_castling; }
 };
 
-#endif // BOARD_H
+#endif // CHESS_CORE_BOARD_H

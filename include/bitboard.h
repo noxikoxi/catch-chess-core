@@ -1,8 +1,29 @@
-#ifndef BITBOARD_H
-#define BITBOARD_H
+#ifndef CHESS_CORE_BITBOARD_H
+#define CHESS_CORE_BITBOARD_H
 
-#include <immintrin.h>
 #include "types.h"
+
+// Pext fallback implementation for compilers that
+// do not support the pext instruction
+inline U64 pext_fallback(U64 val, U64 mask) {
+    U64 res = 0;
+    for (U64 bb = 1; mask; mask &= mask - 1) {
+        if (val & mask & -mask) {
+            res |= bb;
+        }
+        bb <<= 1;
+    }
+    return res;
+}
+
+inline U64 stable_pext(U64 val, U64 mask) {
+#if defined(__x86_64__) || defined(_M_X64)
+    #include <immintrin.h>
+    return _pext_u64(val, mask);
+#else
+    return pext_fallback(val, mask);
+#endif
+}
 
 constexpr U64 COLS_MASKS[8] = {
     0x101010101010101,
@@ -44,11 +65,11 @@ void precompute_attack_tables();
 void print_bitboard(U64 bitboard);
 
 inline U64 get_rook_attacks(const int square, const U64 occupancy) {
-    return rook_attacks[square][_pext_u64(occupancy, rook_blockers_masks[square])];
+    return rook_attacks[square][stable_pext(occupancy, rook_blockers_masks[square])];
 }
 
 inline U64 get_bishop_attacks(const int square, const U64 occupancy) {
-    return bishop_attacks[square][_pext_u64(occupancy, bishop_blockers_masks[square])];
+    return bishop_attacks[square][stable_pext(occupancy, bishop_blockers_masks[square])];
 }
 
 inline U64 get_queen_attacks(const int square, const U64 occupancy) {
@@ -102,4 +123,4 @@ inline U64 mirror_bb(const U64 bitboard) {
 inline void unset_lsb(U64& bitboard) {
     bitboard &= (bitboard - 1);
 }
-#endif // BITBOARD_H
+#endif // CHESS_CORE_BITBOARD_H

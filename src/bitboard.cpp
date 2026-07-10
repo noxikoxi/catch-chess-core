@@ -155,7 +155,7 @@ void precompute_rook_attacks_table(const int square) {
 
     for (unsigned int comb_value = 0; comb_value < combinations; ++comb_value) {
         const U64 occupancy = set_occupancy(comb_value, bit_count, blockers);
-        const U64 idx = _pext_u64(occupancy, blockers);
+        const U64 idx = stable_pext(occupancy, blockers);
         rook_attacks[square][idx] = generate_rook_attacks(occupancy, square) ;
     }
 }
@@ -167,7 +167,7 @@ void precompute_bishop_attacks_table(const int square) {
 
     for (unsigned int comb_value = 0; comb_value < combinations; ++comb_value) {
         const U64 occupancy = set_occupancy(comb_value, bit_count, blockers);
-        const U64 idx = _pext_u64(occupancy, blockers);
+        const U64 idx = stable_pext(occupancy, blockers);
         bishop_attacks[square][idx] = generate_bishop_attacks(occupancy, square) ;
     }
 }

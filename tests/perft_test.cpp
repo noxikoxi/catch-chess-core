@@ -1,6 +1,7 @@
 #include <iostream>
 #include <gtest/gtest.h>
 #include <chrono>
+#include "perft.h"
 #include "board.h"
 #include "moves.h"
 #include "bitboard.h"
@@ -17,25 +18,6 @@ protected:
     void SetUp() override {
         Engine::init();
         board.reset_position();
-    }
-
-    U64 perft(const int depth) {
-        if (depth == 0) return 1ULL;
-
-        U64 nodes = 0;
-        moves::MoveList list;
-        moves::generate_moves(board, list);
-        const auto enemy_color = static_cast<COLOR>(board.color_to_move ^ 1);
-        const auto color = board.color_to_move;
-
-        for (int i = 0; i < list.size(); i++) {
-            board.make_move(list.moves[i]);
-            if (!board.is_square_attacked(board.king_sq[color], enemy_color)) {
-                nodes += perft(depth - 1);
-            }
-            board.unmake_move(list.moves[i]);
-        }
-        return nodes;
     }
 
     void run_perft_test(std::vector<TestCase>tests) {
