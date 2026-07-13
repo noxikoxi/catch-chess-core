@@ -1,9 +1,24 @@
 #include <iostream>
 #include <sstream>
+#include <limits>
 #include "uci.h"
 
 #include "bench.h"
 #include "search_common.h"
+
+// Depth cap used for "go infinite" when no explicit depth is given. Kept below
+// negamax's MAX_PLY (128) since it indexes killer_moves[ply]; the search only
+// ends on an explicit "stop". MCTS ignores this and relies on stop_search.
+static constexpr int UCI_INFINITE_DEPTH = 100;
+
+void UCIHandler::stop_and_join() {
+    search::stop_search = true;
+    if (search_thread.joinable()) search_thread.join();
+}
+
+UCIHandler::~UCIHandler() {
+    stop_and_join();
+}
 
 UCIHandler::UCIHandler(
     const char* name,
@@ -17,11 +32,16 @@ UCIHandler::UCIHandler(
 }
 
 void UCIHandler::handle_go(std::istringstream& is) {
-    search::stop_search = false;
+    // Reap any prior search (a well-behaved GUI sends "stop" first, but be safe).
+    stop_and_join();
+
     std::string token;
     int wtime = 0, btime = 0, winc = 0, binc = 0, movestogo = 40;
     bool has_movestogo = false;
     int depth_limit = 0;
+    int movetime = 0;
+    bool has_movetime = false;
+    bool infinite = false;
 
     while (is >> token) {
         if (token == "wtime") is >> wtime;
@@ -33,29 +53,43 @@ void UCIHandler::handle_go(std::istringstream& is) {
             has_movestogo = true;
         }
         else if (token == "movetime") {
-            int mt; is >> mt;
-            const moves::Move best = search_func(board, depth_limit, mt, last_move);
-            std::cout << "bestmove " << moves::to_string(best, true) << std::endl;
-            return;
-        }else if (token == "depth") {
-            int dl; is >> dl;
-            depth_limit = dl;
+            is >> movetime;
+            has_movetime = true;
+        }
+        else if (token == "depth") {
+            is >> depth_limit;
+        }
+        else if (token == "infinite") {
+            infinite = true;
         }
     }
 
-    const int my_time = (board.color_to_move == WHITE) ? wtime : btime;
-    const int my_inc = (board.color_to_move == WHITE) ? winc : binc;
-    int time_limit = 0;
-
-    if (has_movestogo) {
-        time_limit = my_time / (movestogo + 1);
+    int time_limit;
+    if (infinite) {
+        // No time/depth cap: search runs until an explicit "stop".
+        time_limit = std::numeric_limits<int>::max();
+        if (depth_limit == 0) depth_limit = UCI_INFINITE_DEPTH;
+    } else if (has_movetime) {
+        time_limit = movetime;
     } else {
-        time_limit = my_time / 40 + static_cast<int>(my_inc * 0.7);
+        const int my_time = (board.color_to_move == WHITE) ? wtime : btime;
+        const int my_inc = (board.color_to_move == WHITE) ? winc : binc;
+        if (has_movestogo) {
+            time_limit = my_time / (movestogo + 1);
+        } else {
+            time_limit = my_time / 40 + static_cast<int>(my_inc * 0.7);
+        }
     }
 
-    const moves::Move best = search_func(board, depth_limit, time_limit, last_move);
+    search::stop_search = false;
 
-    std::cout << "bestmove " << moves::to_string(best, true) << std::endl;
+    // Copy the board and last_move into the thread: the main loop may mutate the
+    // member `board` via a later "position" command while the search runs.
+    search_thread = std::thread(
+        [this, board_copy = board, lm = last_move, depth_limit, time_limit]() mutable {
+            const moves::Move best = search_func(board_copy, depth_limit, time_limit, lm);
+            std::cout << "bestmove " << moves::to_string(best, true) << std::endl;
+        });
 }
 
 void UCIHandler::handle_position(std::istringstream& is) {
@@ -97,6 +131,7 @@ void UCIHandler::loop() {
 
         is >> command;
         if (command == "bench") {
+            stop_and_join();
             int max_time = 95000;
             if (!(is >> max_time)) {
                 max_time = 95000;
@@ -125,8 +160,12 @@ void UCIHandler::loop() {
         }else if (command == "go") {
             handle_go(is);
         }else if (command == "stop") {
+            // Just signal; the search thread finishes and prints its bestmove,
+            // and is reaped lazily by the next stop_and_join(). Keeps the loop
+            // responsive to further commands.
             search::stop_search = true;
         }else if (command == "quit") {
+            stop_and_join();
             break;
         }
     }
