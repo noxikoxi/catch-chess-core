@@ -25,8 +25,9 @@ UCIHandler::UCIHandler(
     const char* author,
     const SearchCallback& s_func,
     const NewGameCallback& new_game_func,
-    const UciHashOptionCallback& hash_option_func
-    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), last_move(0) {
+    const UciHashOptionCallback& hash_option_func,
+    const bool supports_depth
+    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), supports_depth(supports_depth), last_move(0) {
     verbose = true;
     board.reset_position();
 }
@@ -38,14 +39,15 @@ void UCIHandler::handle_go(std::istringstream& is) {
     std::string token;
     int wtime = 0, btime = 0, winc = 0, binc = 0, movestogo = 40;
     bool has_movestogo = false;
+    bool has_clock = false;
     int depth_limit = 0;
     int movetime = 0;
     bool has_movetime = false;
     bool infinite = false;
 
     while (is >> token) {
-        if (token == "wtime") is >> wtime;
-        else if (token == "btime") is >> btime;
+        if (token == "wtime") { is >> wtime; has_clock = true; }
+        else if (token == "btime") { is >> btime; has_clock = true; }
         else if (token == "winc") is >> winc;
         else if (token == "binc") is >> binc;
         else if (token == "movestogo") {
@@ -64,6 +66,8 @@ void UCIHandler::handle_go(std::istringstream& is) {
         }
     }
 
+    if (!supports_depth) depth_limit = 0;  // drop depth for engines that ignore it
+
     int time_limit;
     if (infinite) {
         // No time/depth cap: search runs until an explicit "stop".
@@ -71,7 +75,7 @@ void UCIHandler::handle_go(std::istringstream& is) {
         if (depth_limit == 0) depth_limit = UCI_INFINITE_DEPTH;
     } else if (has_movetime) {
         time_limit = movetime;
-    } else {
+    } else if (has_clock) {
         const int my_time = (board.color_to_move == WHITE) ? wtime : btime;
         const int my_inc = (board.color_to_move == WHITE) ? winc : binc;
         if (has_movestogo) {
@@ -79,6 +83,13 @@ void UCIHandler::handle_go(std::istringstream& is) {
         } else {
             time_limit = my_time / 40 + static_cast<int>(my_inc * 0.7);
         }
+    } else if (depth_limit > 0) {
+        // "go depth N", no time control: search to the depth, no time cap.
+        time_limit = std::numeric_limits<int>::max();
+    } else {
+        // Bare "go": treat like "go infinite".
+        time_limit = std::numeric_limits<int>::max();
+        depth_limit = UCI_INFINITE_DEPTH;
     }
 
     search::stop_search = false;
