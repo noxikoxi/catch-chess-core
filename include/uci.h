@@ -3,6 +3,7 @@
 
 #include <functional>
 #include <string>
+#include <thread>
 #include "board.h"
 
 using SearchCallback = std::function<moves::Move(Board&, int, int, moves::Move)>;
@@ -23,6 +24,12 @@ class UCIHandler {
 
     moves::Move last_move;
 
+    // Background search thread. handle_go() launches the search here so the
+    // main loop stays free to read stdin (e.g. "stop") while searching.
+    std::thread search_thread;
+    // Signal the running search to stop and join its thread (idempotent).
+    void stop_and_join();
+
 public:
     void loop();
     UCIHandler(
@@ -32,6 +39,7 @@ public:
         const NewGameCallback &new_game_func,
         const UciHashOptionCallback &hash_option_func
         );
+    ~UCIHandler();
 };
 
 
