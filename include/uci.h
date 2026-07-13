@@ -17,6 +17,8 @@ class UCIHandler {
     NewGameCallback new_game_func;
     UciHashOptionCallback hash_option_func;
     bool verbose;
+    // Whether the engine honors "go depth N" (else the depth token is dropped).
+    bool supports_depth;
 
     Board board;
     void handle_position(std::istringstream& is);
@@ -37,7 +39,8 @@ public:
         const char* engine_author,
         const SearchCallback &s_func,
         const NewGameCallback &new_game_func,
-        const UciHashOptionCallback &hash_option_func
+        const UciHashOptionCallback &hash_option_func,
+        bool supports_depth = false
         );
     ~UCIHandler();
 };
