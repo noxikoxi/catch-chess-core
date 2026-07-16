@@ -72,7 +72,6 @@ void UCIHandler::handle_go(std::istringstream& is) {
     if (infinite) {
         // No time/depth cap: search runs until an explicit "stop".
         time_limit = std::numeric_limits<int>::max();
-        if (depth_limit == 0) depth_limit = UCI_INFINITE_DEPTH;
     } else if (has_movetime) {
         time_limit = movetime;
     } else if (has_clock) {
@@ -83,14 +82,18 @@ void UCIHandler::handle_go(std::istringstream& is) {
         } else {
             time_limit = my_time / 40 + static_cast<int>(my_inc * 0.7);
         }
-    } else if (depth_limit > 0) {
-        // "go depth N", no time control: search to the depth, no time cap.
-        time_limit = std::numeric_limits<int>::max();
     } else {
-        // Bare "go": treat like "go infinite".
+        // "go depth N" or bare "go": no time cap; the depth guard below runs
+        // iterative deepening (bare "go" becomes an infinite-depth search).
         time_limit = std::numeric_limits<int>::max();
-        depth_limit = UCI_INFINITE_DEPTH;
     }
+
+    // Time-controlled searches (movetime/clock) arrive with no depth token, so
+    // depth_limit is still 0 here. Iterative deepening needs a positive depth to
+    // run at all, so default to an effectively-infinite depth and let time_limit
+    // cut the search off. Without this, "go wtime/btime" or "go movetime"
+    // returns the first move instantly.
+    if (depth_limit == 0) depth_limit = UCI_INFINITE_DEPTH;
 
     search::stop_search = false;
 
