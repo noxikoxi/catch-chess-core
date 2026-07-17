@@ -19,6 +19,8 @@ class UCIHandler {
     bool verbose;
     // Whether the engine honors "go depth N" (else the depth token is dropped).
     bool supports_depth;
+    // Whether the engine reports MultiPV (else the "MultiPV" option is not advertised).
+    bool supports_multipv;
 
     Board board;
     void handle_position(std::istringstream& is);
@@ -40,7 +42,8 @@ public:
         const SearchCallback &s_func,
         const NewGameCallback &new_game_func,
         const UciHashOptionCallback &hash_option_func,
-        bool supports_depth = false
+        bool supports_depth = false,
+        bool supports_multipv = false
         );
     ~UCIHandler();
 };

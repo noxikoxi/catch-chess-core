@@ -26,8 +26,9 @@ UCIHandler::UCIHandler(
     const SearchCallback& s_func,
     const NewGameCallback& new_game_func,
     const UciHashOptionCallback& hash_option_func,
-    const bool supports_depth
-    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), supports_depth(supports_depth), last_move(0) {
+    const bool supports_depth,
+    const bool supports_multipv
+    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), supports_depth(supports_depth), supports_multipv(supports_multipv), last_move(0) {
     verbose = true;
     board.reset_position();
 }
@@ -155,6 +156,8 @@ void UCIHandler::loop() {
             std::cout << "id name " << engine_name << std::endl;
             std::cout << "id author " << engine_author << std::endl;
             std::cout << "option name Hash type spin default 1024 min 128 max 16384" << std::endl;
+            if (supports_multipv)
+                std::cout << "option name MultiPV type spin default 1 min 1 max 256" << std::endl;
             std::cout << "uciok" << std::endl;
         }else if (command == "setoption") {
             std::string name_token, option_name, value_token;
@@ -163,6 +166,8 @@ void UCIHandler::loop() {
 
             if (option_name == "Hash") {
                 hash_option_func(value);
+            } else if (option_name == "MultiPV") {
+                search::multipv = value < 1 ? 1 : value;
             }
         }else if (command == "isready") {
             std::cout << "readyok" << std::endl;
