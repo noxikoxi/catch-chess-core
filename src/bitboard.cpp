@@ -1,6 +1,8 @@
 #include "bitboard.h"
 #include "types.h"
 #include "utils.h"
+#include <vector>
+#include <algorithm>
 
 alignas(64) U64 knight_attacks[64];
 alignas(64) U64 king_attacks[64];
@@ -10,6 +12,11 @@ alignas(64) U64 bishop_attacks[64][512];
 
 alignas(64) U64 rook_blockers_masks[64];
 alignas(64) U64 bishop_blockers_masks[64];
+
+#if !USE_PEXT
+alignas(64) U64 rook_magics[64];
+alignas(64) U64 bishop_magics[64];
+#endif
 
 inline int get_row(const int square) { return square >> 3;} // square / 8
 inline int get_col(const int square) { return square & 7;} // square % 8
@@ -155,7 +162,7 @@ void precompute_rook_attacks_table(const int square) {
 
     for (unsigned int comb_value = 0; comb_value < combinations; ++comb_value) {
         const U64 occupancy = set_occupancy(comb_value, bit_count, blockers);
-        const U64 idx = stable_pext(occupancy, blockers);
+        const U64 idx = rook_index(occupancy, square);
         rook_attacks[square][idx] = generate_rook_attacks(occupancy, square) ;
     }
 }
@@ -167,7 +174,7 @@ void precompute_bishop_attacks_table(const int square) {
 
     for (unsigned int comb_value = 0; comb_value < combinations; ++comb_value) {
         const U64 occupancy = set_occupancy(comb_value, bit_count, blockers);
-        const U64 idx = stable_pext(occupancy, blockers);
+        const U64 idx = bishop_index(occupancy, square);
         bishop_attacks[square][idx] = generate_bishop_attacks(occupancy, square) ;
     }
 }
@@ -223,9 +230,62 @@ void precompute_knight_attacks_table(const int square) {
     knight_attacks[square] = attacks;
 }
 
+#if !USE_PEXT
+namespace {
+    // Deterministic xorshift64 so magic generation is reproducible across runs.
+    U64 rng_state = 0x2545F4914F6CDD1DULL;
+    U64 next_rand() {
+        rng_state ^= rng_state << 13;
+        rng_state ^= rng_state >> 7;
+        rng_state ^= rng_state << 17;
+        return rng_state;
+    }
+
+    // Find a magic that maps every blocker subset of `mask` to a collision-free
+    // index. Retries until found; standard fixed-shift magic search.
+    U64 find_magic(const U64 mask, const int index_bits,
+                   U64 (*attacks_fn)(U64, int), const int square) {
+        const int n = count_bits(mask);
+        const int combs = 1 << n;
+        const int shift = 64 - index_bits;
+
+        std::vector<U64> occ(combs), ref(combs);
+        for (int i = 0; i < combs; ++i) {
+            occ[i] = set_occupancy(i, n, mask);
+            ref[i] = attacks_fn(occ[i], square);
+        }
+
+        std::vector<U64> used(1 << index_bits);
+        while (true) {
+            const U64 magic = next_rand() & next_rand() & next_rand();  // sparse candidate
+            if (count_bits((mask * magic) & 0xFF00000000000000ULL) < 6) continue;
+
+            std::ranges::fill(used, 0ULL);
+            bool ok = true;
+            for (int i = 0; i < combs; ++i) {
+                const U64 idx = (occ[i] * magic) >> shift;
+                if (used[idx] == 0) used[idx] = ref[i];
+                else if (used[idx] != ref[i]) { ok = false; break; }
+            }
+            if (ok) return magic;
+        }
+    }
+}
+
+void init_magics() {
+    for (int sq = 0; sq < 64; ++sq) {
+        rook_magics[sq] = find_magic(rook_blockers_masks[sq], ROOK_INDEX_BITS, generate_rook_attacks, sq);
+        bishop_magics[sq] = find_magic(bishop_blockers_masks[sq], BISHOP_INDEX_BITS, generate_bishop_attacks, sq);
+    }
+}
+#endif
+
 void precompute_attack_tables() {
     generate_bishop_blockers_masks();
     generate_rook_blockers_masks();
+#if !USE_PEXT
+    init_magics();  // must precede table build: precompute_* uses the magic index
+#endif
     for (int sq = 0; sq < 64; sq++) {
         precompute_king_attacks_table(sq);
         precompute_knight_attacks_table(sq);

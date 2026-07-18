@@ -7,7 +7,7 @@ cc_test(
     srcs = ["perft_test.cpp"],
     deps = [
         "//src:engine_core",
-                "//include:perft",
+        "//src:perft_lib",
         "@googletest//:gtest_main",
     ],
 )

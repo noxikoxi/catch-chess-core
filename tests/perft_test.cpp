@@ -1,9 +1,9 @@
 #include <iostream>
 #include <gtest/gtest.h>
 #include <chrono>
+#include <iomanip>
 #include "perft.h"
 #include "board.h"
-#include "moves.h"
 #include "bitboard.h"
 #include "engine_init.h"
 
@@ -14,31 +14,26 @@ struct TestCase {
 
 class PerftTest: public ::testing::Test {
 protected:
-    Board board;
+    Perft perft;
     void SetUp() override {
         Engine::init();
-        board.reset_position();
+        perft.reset_board();
     }
 
-    void run_perft_test(std::vector<TestCase>tests) {
+    void run_perft_test(const std::vector<TestCase>&tests) {
         for (const auto&[depth, expected_nodes] : tests) {
-            auto start = std::chrono::high_resolution_clock::now();
-
-            U64 result = perft(depth);
-
-            auto end = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> elapsed = end - start;
+            auto [nodes, time_s] = perft.perft_with_time(depth);
 
             std::cout << "[ PERFT ] Depth: " << depth
-                      << " | Nodes: " << result
-                      << " | Time: " << std::fixed << std::setprecision(5) << elapsed.count() << "s";
+                      << " | Nodes: " << nodes
+                      << " | Time: " << std::fixed << std::setprecision(5) << time_s << "s";
 
-            if (elapsed.count() > 0) {
-                std::cout << " | NPS: " << static_cast<U64>(result / elapsed.count());
+            if (time_s > 0) {
+                std::cout << " | NPS: " << static_cast<U64>(nodes / time_s);
             }
             std::cout << std::endl;
 
-            EXPECT_EQ(result, expected_nodes) << "Failed at depth " << depth;
+            EXPECT_EQ(nodes, expected_nodes) << "Failed at depth " << depth;
         }
     }
 };
@@ -57,7 +52,7 @@ TEST_F(PerftTest, StartPosition) {
 }
 
 TEST_F(PerftTest, Kiwipete) {
-    board.load_fen_position("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -");
+    perft.set_board("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -");
 
     const std::vector<TestCase> tests = {
         {1, 48ULL},
@@ -72,7 +67,7 @@ TEST_F(PerftTest, Kiwipete) {
 }
 
 TEST_F(PerftTest, Position3) {
-    board.load_fen_position("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1");
+    perft.set_board("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1");
     precompute_attack_tables();
 
     const std::vector<TestCase> tests = {
@@ -90,7 +85,7 @@ TEST_F(PerftTest, Position3) {
 }
 
 TEST_F(PerftTest, Position4) {
-    board.load_fen_position("r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1");
+    perft.set_board("r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1");
     precompute_attack_tables();
 
     const std::vector<TestCase> tests = {
@@ -106,7 +101,7 @@ TEST_F(PerftTest, Position4) {
 }
 
 TEST_F(PerftTest, Position5) {
-    board.load_fen_position("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8");
+    perft.set_board("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8");
     precompute_attack_tables();
 
     const std::vector<TestCase> tests = {
@@ -121,7 +116,7 @@ TEST_F(PerftTest, Position5) {
 }
 
 TEST_F(PerftTest, Position6) {
-    board.load_fen_position("r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10");
+    perft.set_board("r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10");
     precompute_attack_tables();
 
     const std::vector<TestCase> tests = {
@@ -137,7 +132,7 @@ TEST_F(PerftTest, Position6) {
 }
 
 TEST_F(PerftTest, PromoteToCheck) {
-    board.load_fen_position("4k3/1P6/8/8/8/8/K7/8 w - - 0 1");
+    perft.set_board("4k3/1P6/8/8/8/8/K7/8 w - - 0 1");
     precompute_attack_tables();
 
     const std::vector<TestCase> tests = {
@@ -148,7 +143,7 @@ TEST_F(PerftTest, PromoteToCheck) {
 }
 
 TEST_F(PerftTest, Stalemate) {
-    board.load_fen_position("K1k5/8/P7/8/8/8/8/8 w - - 0 1");
+    perft.set_board("K1k5/8/P7/8/8/8/8/8 w - - 0 1");
     precompute_attack_tables();
 
     const std::vector<TestCase> tests = {

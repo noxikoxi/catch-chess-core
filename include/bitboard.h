@@ -3,27 +3,23 @@
 
 #include "types.h"
 
-// Pext fallback implementation for compilers that
-// do not support the pext instruction
-inline U64 pext_fallback(U64 val, U64 mask) {
-    U64 res = 0;
-    for (U64 bb = 1; mask; mask &= mask - 1) {
-        if (val & mask & -mask) {
-            res |= bb;
-        }
-        bb <<= 1;
-    }
-    return res;
-}
-
-inline U64 stable_pext(U64 val, U64 mask) {
-#if defined(__x86_64__) || defined(_M_X64)
-    #include <immintrin.h>
-    return _pext_u64(val, mask);
+// Slider-attack indexing: PEXT (x86 BMI2) where available, else magic bitboards.
+// Selected at compile time.
+// Define FORCE_MAGIC_BITBOARDS to force magic even on x86.
+#if defined(FORCE_MAGIC_BITBOARDS)
+    #define USE_PEXT 0
+#elif defined(__BMI2__)
+    #define USE_PEXT 1
 #else
-    return pext_fallback(val, mask);
+    #define USE_PEXT 0
 #endif
+
+#if USE_PEXT
+#include <immintrin.h>
+inline U64 stable_pext(const U64 val, const U64 mask) {
+    return _pext_u64(val, mask);
 }
+#endif
 
 constexpr U64 COLS_MASKS[8] = {
     0x101010101010101,
@@ -61,15 +57,41 @@ extern U64 bishop_attacks[64][512];
 extern U64 rook_blockers_masks[64];
 extern U64 bishop_blockers_masks[64];
 
+// Fixed index widths matching the table sizes above (2^12 rook, 2^9 bishop).
+constexpr int ROOK_INDEX_BITS = 12;
+constexpr int BISHOP_INDEX_BITS = 9;
+
+#if !USE_PEXT
+extern U64 rook_magics[64];
+extern U64 bishop_magics[64];
+#endif
+
 void precompute_attack_tables();
 void print_bitboard(U64 bitboard);
 
+// Index into the slider attack tables.
+inline U64 rook_index(const U64 occupancy, const int square) {
+#if USE_PEXT
+    return stable_pext(occupancy, rook_blockers_masks[square]);
+#else
+    return ((occupancy & rook_blockers_masks[square]) * rook_magics[square]) >> (64 - ROOK_INDEX_BITS);
+#endif
+}
+
+inline U64 bishop_index(const U64 occupancy, const int square) {
+#if USE_PEXT
+    return stable_pext(occupancy, bishop_blockers_masks[square]);
+#else
+    return ((occupancy & bishop_blockers_masks[square]) * bishop_magics[square]) >> (64 - BISHOP_INDEX_BITS);
+#endif
+}
+
 inline U64 get_rook_attacks(const int square, const U64 occupancy) {
-    return rook_attacks[square][stable_pext(occupancy, rook_blockers_masks[square])];
+    return rook_attacks[square][rook_index(occupancy, square)];
 }
 
 inline U64 get_bishop_attacks(const int square, const U64 occupancy) {
-    return bishop_attacks[square][stable_pext(occupancy, bishop_blockers_masks[square])];
+    return bishop_attacks[square][bishop_index(occupancy, square)];
 }
 
 inline U64 get_queen_attacks(const int square, const U64 occupancy) {
