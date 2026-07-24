@@ -147,11 +147,23 @@ void UCIHandler::loop() {
         is >> command;
         if (command == "bench") {
             stop_and_join();
-            int max_time = 95000;
-            if (!(is >> max_time)) {
-                max_time = 95000;
+            // Engines that ignore max_depth (MCTS) can only benchmark on time.
+            auto limit_type = supports_depth ? benchmark::LimitType::Depth : benchmark::LimitType::Time;
+            int limit_value = supports_depth ? benchmark::DEFAULT_BENCH_DEPTH : benchmark::DEFAULT_BENCH_TIME_MS;
+
+            if (std::string sub; is >> sub) {
+                if (sub == "depth" && supports_depth) {
+                    limit_type = benchmark::LimitType::Depth;
+                    is >> limit_value;
+                } else if (sub == "time") {
+                    limit_type = benchmark::LimitType::Time;
+                    is >> limit_value;
+                } else {
+                    std::cout << "usage: bench [depth N | time N]" << std::endl;
+                    continue;
+                }
             }
-            benchmark::bench(search_func, max_time);
+            benchmark::bench(search_func, limit_type, limit_value);
         }else if (command == "uci") {
             std::cout << "id name " << engine_name << std::endl;
             std::cout << "id author " << engine_author << std::endl;

@@ -13,6 +13,16 @@ cc_test(
 )
 
 cc_test(
+    name = "bench",
+    srcs = ["bench_test.cpp"],
+    deps = [
+        "//src:engine_core",
+        "//src:perft_lib",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
     name = "board",
     srcs = ["board_test.cpp"],
     deps = [
