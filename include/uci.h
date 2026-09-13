@@ -9,6 +9,7 @@
 using SearchCallback = std::function<moves::Move(Board&, int, int, moves::Move)>;
 using NewGameCallback = std::function<void()>;
 using UciHashOptionCallback = std::function<void(int value)>;
+using UciThreadsOptionCallback = std::function<void(int value)>;
 
 class UCIHandler {
     const char* engine_name;
@@ -16,11 +17,14 @@ class UCIHandler {
     SearchCallback search_func;
     NewGameCallback new_game_func;
     UciHashOptionCallback hash_option_func;
+    UciThreadsOptionCallback threads_option_func;
     bool verbose;
     // Whether the engine honors "go depth N" (else the depth token is dropped).
     bool supports_depth;
     // Whether the engine reports MultiPV (else the "MultiPV" option is not advertised).
     bool supports_multipv;
+    // Whether the engine supports the Threads option (else it is not advertised).
+    bool supports_threads;
 
     Board board;
     void handle_position(std::istringstream& is);
@@ -43,7 +47,9 @@ public:
         const NewGameCallback &new_game_func,
         const UciHashOptionCallback &hash_option_func,
         bool supports_depth = false,
-        bool supports_multipv = false
+        bool supports_multipv = false,
+        const UciThreadsOptionCallback &threads_option_func = {},
+        bool supports_threads = false
         );
     ~UCIHandler();
 };

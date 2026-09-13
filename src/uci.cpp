@@ -27,8 +27,10 @@ UCIHandler::UCIHandler(
     const NewGameCallback& new_game_func,
     const UciHashOptionCallback& hash_option_func,
     const bool supports_depth,
-    const bool supports_multipv
-    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), supports_depth(supports_depth), supports_multipv(supports_multipv), last_move(0) {
+    const bool supports_multipv,
+    const UciThreadsOptionCallback& threads_option_func,
+    const bool supports_threads
+    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), threads_option_func(threads_option_func), supports_depth(supports_depth), supports_multipv(supports_multipv), supports_threads(supports_threads), last_move(0) {
     verbose = true;
     board.reset_position();
 }
@@ -168,6 +170,8 @@ void UCIHandler::loop() {
             std::cout << "id name " << engine_name << std::endl;
             std::cout << "id author " << engine_author << std::endl;
             std::cout << "option name Hash type spin default 1024 min 128 max 16384" << std::endl;
+            if (supports_threads)
+                std::cout << "option name Threads type spin default 1 min 1 max 128" << std::endl;
             if (supports_multipv)
                 std::cout << "option name MultiPV type spin default 1 min 1 max 256" << std::endl;
             std::cout << "uciok" << std::endl;
@@ -177,7 +181,13 @@ void UCIHandler::loop() {
             is >> name_token >> option_name >> value_token >> value;
 
             if (option_name == "Hash") {
+                // Resizing frees the table: only safe with no search running.
+                stop_and_join();
                 hash_option_func(value);
+            } else if (option_name == "Threads" && supports_threads && threads_option_func) {
+                // Resizing the worker pool is only safe with no search running.
+                stop_and_join();
+                threads_option_func(value);
             } else if (option_name == "MultiPV") {
                 search::multipv = value < 1 ? 1 : value;
             }
@@ -186,6 +196,8 @@ void UCIHandler::loop() {
         }else if (command == "position") {
             handle_position(is);
         }else if (command == "ucinewgame") {
+            // Clearing search state races a running search: stop it first.
+            stop_and_join();
             if (new_game_func) new_game_func();
             board.reset_position();
         }else if (command == "go") {
