@@ -12,7 +12,6 @@ namespace search {
     inline int multipv = 1;
     // True from "go ponder" until "ponderhit"/"stop": engines must not stop on time.
     inline std::atomic<bool> pondering(false);
-    // Expected reply set by the engine after a search (0 = none); printed with bestmove.
     inline U16 ponder_move = 0;
 }
 

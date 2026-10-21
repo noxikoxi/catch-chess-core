@@ -214,7 +214,6 @@ void UCIHandler::loop() {
             } else if (option_name == "MultiPV") {
                 search::multipv = value < 1 ? 1 : value;
             }
-            // "Ponder" only tells the engine the GUI may ponder; nothing to configure.
         }else if (command == "isready") {
             std::cout << "readyok" << std::endl;
         }else if (command == "position") {
