@@ -11,8 +11,15 @@
 // ends on an explicit "stop". MCTS ignores this and relies on stop_search.
 static constexpr int UCI_INFINITE_DEPTH = 100;
 
+void UCIHandler::end_pondering() {
+    search::pondering = false;
+    search::pondering.notify_all();
+}
+
 void UCIHandler::stop_and_join() {
     search::stop_search = true;
+    // A finished ponder search blocks until pondering ends; release it or join hangs.
+    end_pondering();
     if (search_thread.joinable()) search_thread.join();
 }
 
@@ -29,8 +36,10 @@ UCIHandler::UCIHandler(
     const bool supports_depth,
     const bool supports_multipv,
     const UciThreadsOptionCallback& threads_option_func,
-    const bool supports_threads
-    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), threads_option_func(threads_option_func), supports_depth(supports_depth), supports_multipv(supports_multipv), supports_threads(supports_threads), last_move(0) {
+    const bool supports_threads,
+    const UciPonderHitCallback& ponder_hit_func,
+    const bool supports_ponder
+    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), threads_option_func(threads_option_func), ponder_hit_func(ponder_hit_func), supports_depth(supports_depth), supports_multipv(supports_multipv), supports_threads(supports_threads), supports_ponder(supports_ponder), last_move(0) {
     verbose = true;
     board.reset_position();
 }
@@ -47,6 +56,7 @@ void UCIHandler::handle_go(std::istringstream& is) {
     int movetime = 0;
     bool has_movetime = false;
     bool infinite = false;
+    bool ponder = false;
 
     while (is >> token) {
         if (token == "wtime") { is >> wtime; has_clock = true; }
@@ -66,6 +76,9 @@ void UCIHandler::handle_go(std::istringstream& is) {
         }
         else if (token == "infinite") {
             infinite = true;
+        }
+        else if (token == "ponder") {
+            ponder = true;
         }
     }
 
@@ -99,13 +112,21 @@ void UCIHandler::handle_go(std::istringstream& is) {
     if (depth_limit == 0) depth_limit = UCI_INFINITE_DEPTH;
 
     search::stop_search = false;
+    search::ponder_move = 0;
+    // The time limit from "go ponder" applies once "ponderhit" arrives; until then
+    // the engine ignores it.
+    search::pondering = ponder;
 
     // Copy the board and last_move into the thread: the main loop may mutate the
     // member `board` via a later "position" command while the search runs.
     search_thread = std::thread(
         [this, board_copy = board, lm = last_move, depth_limit, time_limit]() mutable {
             const moves::Move best = search_func(board_copy, depth_limit, time_limit, lm);
-            std::cout << "bestmove " << moves::to_string(best, true) << std::endl;
+            // UCI forbids bestmove while pondering, even if the search ended early.
+            search::pondering.wait(true);
+            std::cout << "bestmove " << moves::to_string(best, true);
+            if (search::ponder_move != 0) std::cout << " ponder " << moves::to_string(search::ponder_move, true);
+            std::cout << std::endl;
         });
 }
 
@@ -174,6 +195,8 @@ void UCIHandler::loop() {
                 std::cout << "option name Threads type spin default 1 min 1 max 128" << std::endl;
             if (supports_multipv)
                 std::cout << "option name MultiPV type spin default 1 min 1 max 256" << std::endl;
+            if (supports_ponder)
+                std::cout << "option name Ponder type check default false" << std::endl;
             std::cout << "uciok" << std::endl;
         }else if (command == "setoption") {
             std::string name_token, option_name, value_token;
@@ -191,6 +214,7 @@ void UCIHandler::loop() {
             } else if (option_name == "MultiPV") {
                 search::multipv = value < 1 ? 1 : value;
             }
+            // "Ponder" only tells the engine the GUI may ponder; nothing to configure.
         }else if (command == "isready") {
             std::cout << "readyok" << std::endl;
         }else if (command == "position") {
@@ -207,6 +231,12 @@ void UCIHandler::loop() {
             // and is reaped lazily by the next stop_and_join(). Keeps the loop
             // responsive to further commands.
             search::stop_search = true;
+            end_pondering();
+        }else if (command == "ponderhit") {
+            // Restart the engine's clock before clearing the flag, so time checks
+            // never see "not pondering" with the clock still set to the go command.
+            if (search::pondering && ponder_hit_func) ponder_hit_func();
+            end_pondering();
         }else if (command == "quit") {
             stop_and_join();
             break;
