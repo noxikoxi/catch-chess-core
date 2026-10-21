@@ -10,6 +10,8 @@ using SearchCallback = std::function<moves::Move(Board&, int, int, moves::Move)>
 using NewGameCallback = std::function<void()>;
 using UciHashOptionCallback = std::function<void(int value)>;
 using UciThreadsOptionCallback = std::function<void(int value)>;
+// Called on "ponderhit" before pondering is cleared, so the engine can restart its clock.
+using UciPonderHitCallback = std::function<void()>;
 
 class UCIHandler {
     const char* engine_name;
@@ -18,6 +20,7 @@ class UCIHandler {
     NewGameCallback new_game_func;
     UciHashOptionCallback hash_option_func;
     UciThreadsOptionCallback threads_option_func;
+    UciPonderHitCallback ponder_hit_func;
     bool verbose;
     // Whether the engine honors "go depth N" (else the depth token is dropped).
     bool supports_depth;
@@ -25,6 +28,8 @@ class UCIHandler {
     bool supports_multipv;
     // Whether the engine supports the Threads option (else it is not advertised).
     bool supports_threads;
+    // Whether the engine keeps searching while pondering (else "Ponder" is not advertised).
+    bool supports_ponder;
 
     Board board;
     void handle_position(std::istringstream& is);
@@ -37,6 +42,8 @@ class UCIHandler {
     std::thread search_thread;
     // Signal the running search to stop and join its thread (idempotent).
     void stop_and_join();
+    // Leave ponder mode and wake a finished search waiting to print bestmove.
+    static void end_pondering();
 
 public:
     void loop();
@@ -49,7 +56,9 @@ public:
         bool supports_depth = false,
         bool supports_multipv = false,
         const UciThreadsOptionCallback &threads_option_func = {},
-        bool supports_threads = false
+        bool supports_threads = false,
+        const UciPonderHitCallback &ponder_hit_func = {},
+        bool supports_ponder = false
         );
     ~UCIHandler();
 };
