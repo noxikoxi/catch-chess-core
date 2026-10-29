@@ -327,10 +327,13 @@ namespace tui {
                     app_->Exit();
                     return true;
                 }
-                if (e == Event::ArrowUp || e == Event::Character('k')) { move_cursor(-1, 0); return true; }
-                if (e == Event::ArrowDown || e == Event::Character('j')) { move_cursor(1, 0); return true; }
-                if (e == Event::ArrowLeft || e == Event::Character('h')) { move_cursor(0, -1); return true; }
-                if (e == Event::ArrowRight || e == Event::Character('l')) { move_cursor(0, 1); return true; }
+                const auto key = [&e](const char c) {
+                    return e == Event::Character(c) || e == Event::Character(static_cast<char>(std::toupper(c)));
+                };
+                if (e == Event::ArrowUp || key('w')) { move_cursor(-1, 0); return true; }
+                if (e == Event::ArrowDown || key('s')) { move_cursor(1, 0); return true; }
+                if (e == Event::ArrowLeft || key('a')) { move_cursor(0, -1); return true; }
+                if (e == Event::ArrowRight || key('d')) { move_cursor(0, 1); return true; }
                 if (e == Event::Return || e == Event::Character(' ')) { activate(cursor_); return true; }
                 if (e == Event::Escape) { selected_ = NO_SQ; message_.clear(); return true; }
                 if (e == Event::Character('+') || e == Event::Character('=')) { scale_ = std::min(scale_ + 1, MAX_SCALE); return true; }
@@ -384,7 +387,7 @@ namespace tui {
 
                 const Element bottom = command_mode_
                     ? text(" :" + command_ + "_") | bold | color(COMMAND_COLOR)
-                    : text(" arrows/hjkl move  Enter/click select  : type move or fen  +/- size  u undo  f flip  n new  q quit") | dim;
+                    : text(" WASD/arrows move  Enter/Space/click select  : type move or fen  +/- size  u undo  f flip  n new  q quit") | dim;
 
                 return vbox({
                     hbox({left, right, filler()}),
