@@ -40,10 +40,13 @@ namespace tui {
             return s.substr(first, s.find_last_not_of(' ') - first + 1);
         }
 
-        // Largest square size whose whole layout fits the terminal.
+        // A single glyph gets lost in 7x3 squares, so start at most at 5x2; '+' still reaches 7x3.
+        constexpr int START_MAX_SCALE = 1;
+
+        // Largest start-up square size whose whole layout fits the terminal.
         int fitting_scale() {
             const Dimensions terminal = Terminal::Size();
-            for (int scale = MAX_SCALE; scale > 0; --scale) {
+            for (int scale = START_MAX_SCALE; scale > 0; --scale) {
                 const int width = board_width(scale) + 2 + SIDE_WIDTH;
                 const int height = board_height(scale) + 2 + MOVE_LINES + 2 + 2;
                 if (width <= terminal.dimx && height <= terminal.dimy) return scale;
