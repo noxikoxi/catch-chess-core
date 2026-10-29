@@ -17,3 +17,28 @@ cc_library(
     includes = ["."],
     deps = ["//src:engine_core"],
 )
+
+cc_library(
+    name = "view",
+    srcs = ["view.cpp"],
+    hdrs = ["view.h"],
+    includes = ["."],
+    deps = [
+        "//src:engine_core",
+        "@ftxui//:dom",
+        "@ftxui//:screen",
+    ],
+)
+
+cc_library(
+    name = "tui",
+    srcs = ["tui.cpp"],
+    hdrs = ["tui.h"],
+    includes = ["."],
+    deps = [
+        ":engine_player",
+        ":game",
+        ":view",
+        "@ftxui//:component",
+    ],
+)

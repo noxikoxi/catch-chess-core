@@ -1,0 +1,172 @@
+#include "view.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace tui {
+    using namespace ftxui;
+
+    namespace {
+        const Color LIGHT_SQUARE = Color::RGB(154, 166, 189);
+        const Color DARK_SQUARE = Color::RGB(111, 122, 145);
+        const Color LAST_MOVE_LIGHT = Color::RGB(196, 184, 120);
+        const Color LAST_MOVE_DARK = Color::RGB(160, 148, 92);
+        const Color SELECTED = Color::RGB(242, 177, 52);
+        const Color CHECK = Color::RGB(217, 68, 59);
+        const Color CAPTURE_TARGET = Color::RGB(192, 106, 92);
+        const Color WHITE_PIECE = Color::RGB(255, 255, 255);
+        const Color BLACK_PIECE = Color::RGB(15, 18, 38);
+        const Color TARGET_DOT = Color::RGB(29, 35, 64);
+        const Color CURSOR = Color::RGB(242, 177, 52);
+
+        std::string piece_glyph(const PIECE_TYPE type, const COLOR color, const bool ascii) {
+            static const char* const unicode[] = {"♟", "♞", "♝", "♜", "♛", "♚"};
+            static const char letters[] = {'p', 'n', 'b', 'r', 'q', 'k'};
+            if (!ascii) return unicode[type];
+            const char c = letters[type];
+            return std::string(1, color == WHITE ? static_cast<char>(c - 'a' + 'A') : c);
+        }
+
+        Element square(const BoardView& v, const int sq) {
+            const Board& b = *v.board;
+            const PIECE_TYPE type = b.get_piece_board()[sq];
+            const bool occupied = type != NO_PIECE;
+            const bool light = (sq / 8 + sq % 8) % 2 == 1;
+            const bool is_target = (v.targets >> sq) & 1ULL;
+            const bool in_last_move = v.last_move != 0 &&
+                (moves::get_from(v.last_move) == sq || moves::get_to(v.last_move) == sq);
+
+            Color background = light ? LIGHT_SQUARE : DARK_SQUARE;
+            if (in_last_move) background = light ? LAST_MOVE_LIGHT : LAST_MOVE_DARK;
+            if (is_target && occupied) background = CAPTURE_TARGET;
+            if (sq == v.selected) background = SELECTED;
+            if (sq == v.check_square) background = CHECK;
+
+            Element glyph;
+            if (occupied) {
+                const COLOR color = b.get_color_at_sq(static_cast<SQUARE>(sq));
+                glyph = text(piece_glyph(type, color, v.ascii)) | bold |
+                        ftxui::color(color == WHITE ? WHITE_PIECE : BLACK_PIECE);
+            } else if (is_target) {
+                glyph = text("•") | ftxui::color(TARGET_DOT);
+            } else {
+                glyph = text(" ");
+            }
+
+            const bool cursor = sq == v.cursor;
+            Element left = text(cursor ? "[" : " ");
+            Element right = text(cursor ? "]" : " ");
+            if (cursor) {
+                left = left | bold | ftxui::color(CURSOR);
+                right = right | bold | ftxui::color(CURSOR);
+            }
+
+            Element cell = hbox({left, glyph, right}) | bgcolor(background);
+            if (v.square_boxes) cell = cell | reflect((*v.square_boxes)[sq]);
+            return cell;
+        }
+
+        std::string format_count(const U64 n) {
+            char buf[32];
+            if (n < 1'000) std::snprintf(buf, sizeof buf, "%llu", static_cast<unsigned long long>(n));
+            else if (n < 1'000'000) std::snprintf(buf, sizeof buf, "%.1fk", n / 1e3);
+            else if (n < 1'000'000'000) std::snprintf(buf, sizeof buf, "%.1fM", n / 1e6);
+            else std::snprintf(buf, sizeof buf, "%.1fB", n / 1e9);
+            return buf;
+        }
+
+        Element labelled(const std::string& label, Element value) {
+            return hbox({text(label) | dim | size(WIDTH, EQUAL, 7), std::move(value)});
+        }
+    }
+
+    Element board_view(const BoardView& v) {
+        Elements rows;
+        for (int display_row = 0; display_row < 8; ++display_row) {
+            const int rank = v.flipped ? display_row : 7 - display_row;
+            Elements cells = {text(std::to_string(rank + 1) + " ") | dim};
+            for (int display_col = 0; display_col < 8; ++display_col) {
+                const int file = v.flipped ? 7 - display_col : display_col;
+                cells.push_back(square(v, rank * 8 + file));
+            }
+            rows.push_back(hbox(std::move(cells)));
+        }
+
+        std::string files = "  ";
+        for (int display_col = 0; display_col < 8; ++display_col) {
+            const int file = v.flipped ? 7 - display_col : display_col;
+            files += std::string(" ") + static_cast<char>('a' + file) + " ";
+        }
+        rows.push_back(text(files) | dim);
+        return vbox(std::move(rows));
+    }
+
+    Element engine_panel(const EngineView& v) {
+        Elements lines;
+        lines.push_back(text(v.thinking ? "Thinking..." : "Waiting for your move") |
+                        (v.thinking ? bold : dim));
+
+        if (v.has_info) {
+            const auto& i = v.info;
+            const int sign = v.engine_color == WHITE ? 1 : -1;
+
+            std::string eval;
+            double white_share;
+            if (i.mate_in != 0) {
+                const int mate = i.mate_in * sign;
+                eval = std::string(mate > 0 ? "#" : "#-") + std::to_string(std::abs(mate));
+                white_share = mate > 0 ? 1.0 : 0.0;
+            } else {
+                const int white_cp = i.score_cp * sign;
+                char buf[16];
+                std::snprintf(buf, sizeof buf, "%+.2f", white_cp / 100.0);
+                eval = buf;
+                white_share = 1.0 / (1.0 + std::exp(-white_cp / 250.0));
+            }
+
+            std::string pv;
+            for (size_t k = 0; k < i.pv.size() && k < 8; ++k) {
+                pv += moves::to_string(i.pv[k], true) + " ";
+            }
+
+            lines.push_back(labelled("Depth", text(std::to_string(i.depth) + "/" + std::to_string(i.seldepth))));
+            lines.push_back(labelled("Eval", text(eval) | bold));
+            lines.push_back(hbox({text("White ") | dim,
+                                  gauge(static_cast<float>(white_share)) | ftxui::color(WHITE_PIECE) |
+                                      bgcolor(BLACK_PIECE) | flex,
+                                  text(" Black") | dim}));
+            lines.push_back(labelled("Nodes", text(format_count(i.nodes) + "  (" + format_count(i.nps) + "/s)")));
+            lines.push_back(labelled("PV", text(pv)));
+        }
+
+        return window(text(" " + v.name + " ") | bold, vbox(std::move(lines)));
+    }
+
+    Element move_list(const std::vector<moves::Move>& history, const int start_fullmove,
+                      const COLOR start_color, const int max_rows) {
+        std::vector<std::string> rows;
+        int number = start_fullmove;
+        size_t k = 0;
+        if (start_color == BLACK && !history.empty()) {
+            rows.push_back(std::to_string(number) + ". ...    " + moves::to_string(history[0], true));
+            ++number;
+            k = 1;
+        }
+        for (; k < history.size(); k += 2) {
+            std::string row = std::to_string(number) + ". " + moves::to_string(history[k], true);
+            if (k + 1 < history.size()) {
+                row.resize(std::max<size_t>(row.size(), 11), ' ');
+                row += moves::to_string(history[k + 1], true);
+            }
+            rows.push_back(row);
+            ++number;
+        }
+
+        Elements lines;
+        const size_t first = rows.size() > static_cast<size_t>(max_rows) ? rows.size() - max_rows : 0;
+        for (size_t r = first; r < rows.size(); ++r) lines.push_back(text(rows[r]));
+        if (lines.empty()) lines.push_back(text("No moves yet") | dim);
+        return vbox(std::move(lines));
+    }
+}

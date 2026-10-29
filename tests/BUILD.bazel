@@ -50,6 +50,15 @@ cc_test(
 )
 
 cc_test(
+    name = "tui_view",
+    srcs = ["test_tui_view.cpp"],
+    deps = [
+        "//src/tui:view",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
     name = "engine_player",
     srcs = ["test_engine_player.cpp"],
     deps = [
