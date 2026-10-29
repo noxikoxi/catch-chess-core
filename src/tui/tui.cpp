@@ -99,6 +99,7 @@ namespace tui {
                 if (options_.new_game) options_.new_game();
 
                 selected_ = NO_SQ;
+                view_ply_ = LIVE;
                 clear_promotion();
                 message_.clear();
                 flipped_ = human_ == BLACK;
@@ -129,7 +130,7 @@ namespace tui {
             }
 
             void apply_engine_move(const U64 searched_hash, const moves::Move move) {
-                // The position may have changed (undo, new game) since the search started.
+                // The position may have changed (new game, loaded FEN) since the search started.
                 if (game_.board().hash() != searched_hash || move == 0) return;
                 bool legal = false;
                 for (const auto m : game_.legal_moves()) legal |= m == move;
@@ -175,6 +176,10 @@ namespace tui {
             }
 
             void activate(const int sq) {
+                if (viewing_history()) {
+                    message_ = HISTORY_HINT;
+                    return;
+                }
                 if (!humans_turn() || pending_from_ != NO_SQ) return;
                 message_.clear();
 
@@ -198,22 +203,22 @@ namespace tui {
                 pending_to_ = NO_SQ;
             }
 
-            void undo() {
-                engine_.cancel();
-                clear_promotion();
+            [[nodiscard]] bool viewing_history() const { return view_ply_ != LIVE; }
+
+            // Browsing only shows earlier positions; the game itself is untouched.
+            void history_back() {
+                const int plies = static_cast<int>(game_.history().size());
+                if (plies == 0) return;
                 selected_ = NO_SQ;
+                clear_promotion();
                 message_.clear();
-                // Take back the engine's reply and your move, or only your move if
-                // the engine had not answered yet.
-                if (game_.side_to_move() == human_) {
-                    if (game_.history().size() >= 2) {
-                        game_.undo();
-                        game_.undo();
-                    }
-                } else {
-                    game_.undo();
-                }
-                maybe_start_engine();
+                view_ply_ = viewing_history() ? std::max(0, view_ply_ - 1) : plies - 1;
+            }
+
+            void history_forward() {
+                if (!viewing_history()) return;
+                message_.clear();
+                if (++view_ply_ >= static_cast<int>(game_.history().size())) view_ply_ = LIVE;
             }
 
             void move_cursor(const int down, const int right) {
@@ -247,6 +252,10 @@ namespace tui {
                     return;
                 }
 
+                if (viewing_history()) {
+                    message_ = HISTORY_HINT;
+                    return;
+                }
                 if (!humans_turn()) {
                     const GameResult result = game_.result();
                     message_ = is_over(result) ? describe(result) : "Wait for the engine's move";
@@ -338,24 +347,26 @@ namespace tui {
                 if (e == Event::Escape) { selected_ = NO_SQ; message_.clear(); return true; }
                 if (e == Event::Character('+') || e == Event::Character('=')) { scale_ = std::min(scale_ + 1, MAX_SCALE); return true; }
                 if (e == Event::Character('-')) { scale_ = std::max(scale_ - 1, 0); return true; }
-                if (e == Event::Character('u')) { undo(); return true; }
+                if (key('u')) { history_back(); return true; }
+                if (key('i')) { history_forward(); return true; }
                 if (e == Event::Character('f')) { flipped_ = !flipped_; return true; }
                 if (e == Event::Character('n')) { new_game(); return true; }
                 return false;
             }
 
             Element render() {
-                const Board& b = game_.board();
+                const auto& history = game_.history();
+                const Board shown = viewing_history() ? game_.board_at(view_ply_) : game_.board();
                 BoardView board;
-                board.board = &b;
+                board.board = &shown;
                 board.scale = scale_;
                 board.flipped = flipped_;
                 board.ascii = options_.ascii;
                 board.cursor = cursor_;
-                board.selected = selected_;
-                board.targets = targets_of(selected_);
-                board.last_move = game_.last_move();
-                board.check_square = b.is_in_check() ? b.king_sq[b.color_to_move] : NO_SQ;
+                board.selected = viewing_history() ? NO_SQ : selected_;
+                board.targets = viewing_history() ? 0 : targets_of(selected_);
+                board.last_move = viewing_history() ? (view_ply_ > 0 ? history[view_ply_ - 1] : 0) : game_.last_move();
+                board.check_square = shown.is_in_check() ? shown.king_sq[shown.color_to_move] : NO_SQ;
                 board.square_boxes = &boxes_;
 
                 EngineView engine;
@@ -369,7 +380,10 @@ namespace tui {
                 }
 
                 std::string status = message_;
-                if (status.empty()) {
+                if (status.empty() && viewing_history()) {
+                    status = "History: position after " + std::to_string(view_ply_) + " of " +
+                             std::to_string(history.size()) + " half-moves  (u back, i forward)";
+                } else if (status.empty()) {
                     const GameResult result = game_.result();
                     if (is_over(result)) status = describe(result);
                     else if (game_.side_to_move() == human_) status = std::string("Your move (") + (human_ == WHITE ? "White" : "Black") + ")";
@@ -387,7 +401,7 @@ namespace tui {
 
                 const Element bottom = command_mode_
                     ? text(" :" + command_ + "_") | bold | color(COMMAND_COLOR)
-                    : text(" WASD/arrows move  Enter/Space/click select  : type move or fen  +/- size  u undo  f flip  n new  q quit") | dim;
+                    : text(" WASD/arrows move  Enter/Space/click select  u/i history back/forward  : move or fen  +/- size  f flip  n new  q quit") | dim;
 
                 return vbox({
                     hbox({left, right, filler()}),
@@ -403,7 +417,11 @@ namespace tui {
             std::string start_fen_;
             App* app_ = nullptr;
 
+            static constexpr int LIVE = -1;
+            static constexpr const char* HISTORY_HINT = "Viewing history - press i to return to the game";
+
             int scale_ = 0;
+            int view_ply_ = LIVE;
             int cursor_ = E2;
             int selected_ = NO_SQ;
             int pending_from_ = NO_SQ;

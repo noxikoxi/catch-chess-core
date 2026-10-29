@@ -117,6 +117,12 @@ namespace tui {
         return true;
     }
 
+    Board Game::board_at(const size_t ply) const {
+        Board b = board_;
+        for (size_t i = history_.size(); i > ply; --i) b.unmake_move(history_[i - 1]);
+        return b;
+    }
+
     GameResult Game::result() {
         if (legal_moves().size() == 0) {
             if (!board_.is_in_check()) return GameResult::DrawByStalemate;

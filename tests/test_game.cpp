@@ -120,6 +120,23 @@ TEST_F(GameTest, ValidatesFen) {
     EXPECT_FALSE(Game::is_valid_fen("4k2R/8/8/8/8/8/8/4K3 w - - 0 1"));
 }
 
+TEST_F(GameTest, BoardAtShowsEarlierPositionsWithoutChangingTheGame) {
+    const U64 start_hash = game.board().hash();
+    play({"e2e4"});
+    const U64 after_e4 = game.board().hash();
+    play({"e7e5", "g1f3"});
+    const U64 current = game.board().hash();
+
+    EXPECT_EQ(game.board_at(0).hash(), start_hash);
+    EXPECT_EQ(game.board_at(1).hash(), after_e4);
+    EXPECT_EQ(game.board_at(3).hash(), current);
+    EXPECT_EQ(game.board_at(1).get_piece_board()[E4], PAWN);
+    EXPECT_EQ(game.board_at(1).get_piece_board()[F3], NO_PIECE);
+
+    EXPECT_EQ(game.history().size(), 3u);
+    EXPECT_EQ(game.board().hash(), current);
+}
+
 TEST_F(GameTest, FenSetsStartingMoveNumberAndColour) {
     game.load_fen("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 12");
     EXPECT_EQ(game.start_fullmove(), 12);

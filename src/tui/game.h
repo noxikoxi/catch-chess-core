@@ -48,6 +48,8 @@ namespace tui {
         // `move` must be legal in the current position.
         void play(moves::Move move);
         bool undo();
+        // Position after the first `ply` moves of this game (ply <= history().size()).
+        [[nodiscard]] Board board_at(size_t ply) const;
 
         [[nodiscard]] GameResult result();
 
