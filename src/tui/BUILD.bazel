@@ -9,3 +9,11 @@ cc_library(
     includes = ["."],
     deps = ["//src:engine_core"],
 )
+
+cc_library(
+    name = "engine_player",
+    srcs = ["engine_player.cpp"],
+    hdrs = ["engine_player.h"],
+    includes = ["."],
+    deps = ["//src:engine_core"],
+)
