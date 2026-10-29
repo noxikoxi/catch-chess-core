@@ -28,7 +28,10 @@ namespace tui {
         Game();
 
         void reset();
+        // `fen` must pass is_valid_fen().
         void load_fen(const std::string& fen);
+        // Board layout, one king each, field syntax, and the side not to move not in check.
+        [[nodiscard]] static bool is_valid_fen(const std::string& fen);
 
         [[nodiscard]] const Board& board() const { return board_; }
         [[nodiscard]] COLOR side_to_move() const { return static_cast<COLOR>(board_.color_to_move); }

@@ -62,9 +62,30 @@ namespace tui {
                 right = right | bold | ftxui::color(CURSOR);
             }
 
-            Element cell = hbox({left, glyph, right}) | bgcolor(background);
+            const auto [width, height] = square_size(v.scale);
+            const int pad_left = (width - 3) / 2;
+            const int pad_right = width - 3 - pad_left;
+            Elements lines;
+            for (int row = 0; row < height; ++row) {
+                if (row == height / 2) {
+                    lines.push_back(hbox({text(std::string(pad_left, ' ')), left, glyph, right,
+                                          text(std::string(pad_right, ' '))}));
+                } else {
+                    lines.push_back(text(std::string(width, ' ')));
+                }
+            }
+
+            Element cell = vbox(std::move(lines)) | bgcolor(background);
             if (v.square_boxes) cell = cell | reflect((*v.square_boxes)[sq]);
             return cell;
+        }
+
+        Element rank_label(const int rank, const int height) {
+            Elements lines;
+            for (int row = 0; row < height; ++row) {
+                lines.push_back(text(row == height / 2 ? std::to_string(rank + 1) + " " : "  "));
+            }
+            return vbox(std::move(lines)) | dim;
         }
 
         std::string format_count(const U64 n) {
@@ -81,11 +102,25 @@ namespace tui {
         }
     }
 
+    SquareSize square_size(const int scale) {
+        static constexpr SquareSize sizes[] = {{3, 1}, {5, 2}, {7, 3}};
+        return sizes[std::clamp(scale, 0, MAX_SCALE)];
+    }
+
+    int board_width(const int scale) {
+        return 2 + 8 * square_size(scale).width;
+    }
+
+    int board_height(const int scale) {
+        return 8 * square_size(scale).height + 1;
+    }
+
     Element board_view(const BoardView& v) {
+        const auto [width, height] = square_size(v.scale);
         Elements rows;
         for (int display_row = 0; display_row < 8; ++display_row) {
             const int rank = v.flipped ? display_row : 7 - display_row;
-            Elements cells = {text(std::to_string(rank + 1) + " ") | dim};
+            Elements cells = {rank_label(rank, height)};
             for (int display_col = 0; display_col < 8; ++display_col) {
                 const int file = v.flipped ? 7 - display_col : display_col;
                 cells.push_back(square(v, rank * 8 + file));
@@ -94,9 +129,11 @@ namespace tui {
         }
 
         std::string files = "  ";
+        const int pad_left = (width - 1) / 2;
         for (int display_col = 0; display_col < 8; ++display_col) {
             const int file = v.flipped ? 7 - display_col : display_col;
-            files += std::string(" ") + static_cast<char>('a' + file) + " ";
+            files += std::string(pad_left, ' ') + static_cast<char>('a' + file) +
+                     std::string(width - 1 - pad_left, ' ');
         }
         rows.push_back(text(files) | dim);
         return vbox(std::move(rows));
@@ -143,30 +180,37 @@ namespace tui {
         return window(text(" " + v.name + " ") | bold, vbox(std::move(lines)));
     }
 
-    Element move_list(const std::vector<moves::Move>& history, const int start_fullmove,
-                      const COLOR start_color, const int max_rows) {
-        std::vector<std::string> rows;
+    Element move_text(const std::vector<moves::Move>& history, const int start_fullmove,
+                      const COLOR start_color, const int width, const int lines) {
+        std::vector<std::string> pairs;
         int number = start_fullmove;
         size_t k = 0;
         if (start_color == BLACK && !history.empty()) {
-            rows.push_back(std::to_string(number) + ". ...    " + moves::to_string(history[0], true));
+            pairs.push_back(std::to_string(number) + "... " + moves::to_string(history[0], true));
             ++number;
             k = 1;
         }
         for (; k < history.size(); k += 2) {
-            std::string row = std::to_string(number) + ". " + moves::to_string(history[k], true);
-            if (k + 1 < history.size()) {
-                row.resize(std::max<size_t>(row.size(), 11), ' ');
-                row += moves::to_string(history[k + 1], true);
-            }
-            rows.push_back(row);
+            std::string pair = std::to_string(number) + ". " + moves::to_string(history[k], true);
+            if (k + 1 < history.size()) pair += " " + moves::to_string(history[k + 1], true);
+            pairs.push_back(pair);
             ++number;
         }
 
-        Elements lines;
-        const size_t first = rows.size() > static_cast<size_t>(max_rows) ? rows.size() - max_rows : 0;
-        for (size_t r = first; r < rows.size(); ++r) lines.push_back(text(rows[r]));
-        if (lines.empty()) lines.push_back(text("No moves yet") | dim);
-        return vbox(std::move(lines));
+        std::vector<std::string> wrapped;
+        for (const auto& pair : pairs) {
+            if (wrapped.empty() || static_cast<int>(wrapped.back().size() + 2 + pair.size()) > width) {
+                wrapped.push_back(pair);
+            } else {
+                wrapped.back() += "  " + pair;
+            }
+        }
+
+        Elements out;
+        if (wrapped.empty()) out.push_back(text("No moves yet") | dim);
+        const size_t first = wrapped.size() > static_cast<size_t>(lines) ? wrapped.size() - lines : 0;
+        for (size_t r = first; r < wrapped.size(); ++r) out.push_back(text(wrapped[r]));
+        while (static_cast<int>(out.size()) < lines) out.push_back(text(""));
+        return vbox(std::move(out));
     }
 }

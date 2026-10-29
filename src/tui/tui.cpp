@@ -1,14 +1,18 @@
 #include "tui.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
+#include <cctype>
 #include <chrono>
+#include <iostream>
 #include <mutex>
 
 #include <ftxui/component/app.hpp>
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/event.hpp>
 #include <ftxui/component/mouse.hpp>
+#include <ftxui/screen/terminal.hpp>
 
 #include "engine_player.h"
 #include "game.h"
@@ -20,22 +24,49 @@ namespace tui {
 
     namespace {
         constexpr int64_t REDRAW_INTERVAL_NS = 66'000'000; // ~15 redraws per second
-        constexpr int MOVE_LIST_ROWS = 14;
+        constexpr int SIDE_WIDTH = 40;
+        constexpr int MOVE_LINES = 4;
+        constexpr size_t MAX_COMMAND_LENGTH = 120;
+        const Color COMMAND_COLOR = Color::RGB(242, 177, 52);
 
         int64_t now_ns() {
             return std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count();
         }
 
+        std::string trim(const std::string& s) {
+            const auto first = s.find_first_not_of(' ');
+            if (first == std::string::npos) return "";
+            return s.substr(first, s.find_last_not_of(' ') - first + 1);
+        }
+
+        // Largest square size whose whole layout fits the terminal.
+        int fitting_scale() {
+            const Dimensions terminal = Terminal::Size();
+            for (int scale = MAX_SCALE; scale > 0; --scale) {
+                const int width = board_width(scale) + 2 + SIDE_WIDTH;
+                const int height = board_height(scale) + 2 + MOVE_LINES + 2 + 2;
+                if (width <= terminal.dimx && height <= terminal.dimy) return scale;
+            }
+            return 0;
+        }
+
         class TuiApp {
         public:
             explicit TuiApp(const TuiOptions& options)
-                : options_(options), engine_(options.search), human_(options.play_black ? BLACK : WHITE) {}
+                : options_(options), engine_(options.search), human_(options.play_black ? BLACK : WHITE),
+                  start_fen_(options.fen) {}
 
             int run() {
+                if (!start_fen_.empty() && !Game::is_valid_fen(start_fen_)) {
+                    std::cerr << "Invalid FEN: " << start_fen_ << std::endl;
+                    return 1;
+                }
+
                 App app = App::Fullscreen();
                 app.TrackMouse(true);
                 app_ = &app;
+                scale_ = fitting_scale();
 
                 search::on_info = [this](const search::SearchInfo& info) {
                     {
@@ -63,8 +94,8 @@ namespace tui {
         private:
             void new_game() {
                 engine_.cancel();
-                if (options_.fen.empty()) game_.reset();
-                else game_.load_fen(options_.fen);
+                if (start_fen_.empty()) game_.reset();
+                else game_.load_fen(start_fen_);
                 if (options_.new_game) options_.new_game();
 
                 selected_ = NO_SQ;
@@ -113,15 +144,20 @@ namespace tui {
                 message_ = is_over(result) ? describe(result) : "";
             }
 
+            void play_human_move(const moves::Move move) {
+                game_.play(move);
+                cursor_ = moves::get_to(move);
+                after_move();
+                maybe_start_engine();
+            }
+
             void try_move(const int from, const int to, const PIECE_TYPE promotion) {
                 const moves::Move move = game_.find_move(static_cast<SQUARE>(from), static_cast<SQUARE>(to), promotion);
                 if (move == 0) {
                     message_ = "Illegal move";
                     return;
                 }
-                game_.play(move);
-                after_move();
-                maybe_start_engine();
+                play_human_move(move);
             }
 
             [[nodiscard]] bool owns_piece(const int sq) const {
@@ -190,8 +226,69 @@ namespace tui {
                 cursor_ = rank * 8 + file;
             }
 
+            // ":e2e4", ":e7e8q", ":fen <FEN>" (no FEN: standard start), ":new".
+            void execute(const std::string& input) {
+                const std::string command = trim(input);
+                if (command.empty()) return;
+
+                if (command == "fen" || command.rfind("fen ", 0) == 0) {
+                    const std::string fen = command.size() > 3 ? trim(command.substr(4)) : "";
+                    if (!fen.empty() && !Game::is_valid_fen(fen)) {
+                        message_ = "Invalid FEN";
+                        return;
+                    }
+                    start_fen_ = fen;
+                    new_game();
+                    message_ = fen.empty() ? "Standard starting position" : "Position loaded";
+                    return;
+                }
+                if (command == "new") {
+                    new_game();
+                    return;
+                }
+
+                if (!humans_turn()) {
+                    const GameResult result = game_.result();
+                    message_ = is_over(result) ? describe(result) : "Wait for the engine's move";
+                    return;
+                }
+                std::string move = command;
+                std::ranges::transform(move, move.begin(), [](const unsigned char c) { return std::tolower(c); });
+                Board copy = game_.board();
+                const moves::Move parsed = moves::parse_string_to_move(copy, move);
+                if (parsed == 0) {
+                    message_ = "Illegal move: " + command + " (use e2e4, e7e8q)";
+                    return;
+                }
+                clear_promotion();
+                play_human_move(parsed);
+            }
+
+            bool handle_command_key(const Event& e) {
+                if (e == Event::Escape) {
+                    command_mode_ = false;
+                } else if (e == Event::Return) {
+                    command_mode_ = false;
+                    execute(command_);
+                } else if (e == Event::Backspace) {
+                    if (command_.empty()) command_mode_ = false;
+                    else command_.pop_back();
+                } else if (e.is_character() && command_.size() < MAX_COMMAND_LENGTH) {
+                    command_ += e.character();
+                }
+                return true;
+            }
+
             bool handle(const Event& e) {
                 if (e == Event::Custom) return true;
+                if (command_mode_) return handle_command_key(e);
+
+                if (e == Event::Character(':')) {
+                    command_mode_ = true;
+                    command_.clear();
+                    message_.clear();
+                    return true;
+                }
 
                 if (pending_from_ != NO_SQ) {
                     static const std::pair<char, PIECE_TYPE> choices[] = {
@@ -236,6 +333,8 @@ namespace tui {
                 if (e == Event::ArrowRight || e == Event::Character('l')) { move_cursor(0, 1); return true; }
                 if (e == Event::Return || e == Event::Character(' ')) { activate(cursor_); return true; }
                 if (e == Event::Escape) { selected_ = NO_SQ; message_.clear(); return true; }
+                if (e == Event::Character('+') || e == Event::Character('=')) { scale_ = std::min(scale_ + 1, MAX_SCALE); return true; }
+                if (e == Event::Character('-')) { scale_ = std::max(scale_ - 1, 0); return true; }
                 if (e == Event::Character('u')) { undo(); return true; }
                 if (e == Event::Character('f')) { flipped_ = !flipped_; return true; }
                 if (e == Event::Character('n')) { new_game(); return true; }
@@ -246,6 +345,7 @@ namespace tui {
                 const Board& b = game_.board();
                 BoardView board;
                 board.board = &b;
+                board.scale = scale_;
                 board.flipped = flipped_;
                 board.ascii = options_.ascii;
                 board.cursor = cursor_;
@@ -273,16 +373,23 @@ namespace tui {
                     else status = options_.engine_name + " is thinking...";
                 }
 
-                const Element side = vbox({
-                    engine_panel(engine),
+                const int inner_width = board_width(scale_);
+                const Element left = vbox({
+                    window(text(" CatchMate ") | bold, board_view(board)),
                     window(text(" Moves ") | bold,
-                           move_list(game_.history(), game_.start_fullmove(), game_.start_color(), MOVE_LIST_ROWS)) | flex,
-                }) | size(WIDTH, EQUAL, 40);
+                           move_text(game_.history(), game_.start_fullmove(), game_.start_color(), inner_width, MOVE_LINES))
+                        | size(WIDTH, EQUAL, inner_width + 2),
+                });
+                const Element right = vbox({engine_panel(engine), filler()}) | size(WIDTH, EQUAL, SIDE_WIDTH);
+
+                const Element bottom = command_mode_
+                    ? text(" :" + command_ + "_") | bold | color(COMMAND_COLOR)
+                    : text(" arrows/hjkl move  Enter/click select  : type move or fen  +/- size  u undo  f flip  n new  q quit") | dim;
 
                 return vbox({
-                    hbox({window(text(" CatchMate ") | bold, board_view(board)), side}),
+                    hbox({left, right, filler()}),
                     text(" " + status) | bold,
-                    text(" arrows/hjkl move   Enter/Space or click select   u undo   f flip   n new game   q quit") | dim,
+                    bottom,
                 });
             }
 
@@ -290,13 +397,17 @@ namespace tui {
             Game game_;
             EnginePlayer engine_;
             COLOR human_;
+            std::string start_fen_;
             App* app_ = nullptr;
 
+            int scale_ = 0;
             int cursor_ = E2;
             int selected_ = NO_SQ;
             int pending_from_ = NO_SQ;
             int pending_to_ = NO_SQ;
             bool flipped_ = false;
+            bool command_mode_ = false;
+            std::string command_;
             std::string message_;
             std::array<Box, 64> boxes_{};
 

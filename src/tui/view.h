@@ -12,8 +12,21 @@
 #include "search_common.h"
 
 namespace tui {
+    struct SquareSize {
+        int width;
+        int height;
+    };
+
+    constexpr int MAX_SCALE = 2;
+    // Terminal cells are about twice as tall as wide: 3x1, 5x2, 7x3 characters.
+    [[nodiscard]] SquareSize square_size(int scale);
+    // Size of board_view() including rank and file labels.
+    [[nodiscard]] int board_width(int scale);
+    [[nodiscard]] int board_height(int scale);
+
     struct BoardView {
         const Board* board = nullptr;
+        int scale = 0;
         bool flipped = false;
         bool ascii = false;
         int cursor = NO_SQ;
@@ -35,8 +48,9 @@ namespace tui {
 
     [[nodiscard]] ftxui::Element board_view(const BoardView& view);
     [[nodiscard]] ftxui::Element engine_panel(const EngineView& view);
-    [[nodiscard]] ftxui::Element move_list(const std::vector<moves::Move>& history, int start_fullmove,
-                                           COLOR start_color, int max_rows);
+    // Moves wrapped to `width`, always exactly `lines` lines tall, showing the latest moves.
+    [[nodiscard]] ftxui::Element move_text(const std::vector<moves::Move>& history, int start_fullmove,
+                                           COLOR start_color, int width, int lines);
 }
 
 #endif // CHESS_CORE_TUI_VIEW_H

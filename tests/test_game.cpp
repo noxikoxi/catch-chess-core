@@ -102,6 +102,24 @@ TEST_F(GameTest, UndoRestoresThePosition) {
     EXPECT_EQ(game.board().hash(), start_hash);
 }
 
+TEST_F(GameTest, ValidatesFen) {
+    EXPECT_TRUE(Game::is_valid_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+    EXPECT_TRUE(Game::is_valid_fen("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"));
+    EXPECT_TRUE(Game::is_valid_fen("4k3/8/8/8/8/8/8/4K3 b"));
+
+    EXPECT_FALSE(Game::is_valid_fen(""));
+    EXPECT_FALSE(Game::is_valid_fen("hello world"));
+    EXPECT_FALSE(Game::is_valid_fen("8/8/8/8/8/8/8/4K3 w - - 0 1"));
+    EXPECT_FALSE(Game::is_valid_fen("4k3/8/8/8/8/8/8/3KK3 w - - 0 1"));
+    EXPECT_FALSE(Game::is_valid_fen("4k3/8/8/8/8/8/8/4K4 w - - 0 1"));
+    EXPECT_FALSE(Game::is_valid_fen("4k3/8/8/8/8/8/4K3 w - - 0 1"));
+    EXPECT_FALSE(Game::is_valid_fen("4k3/8/8/8/8/8/8/4K3 x - - 0 1"));
+    EXPECT_FALSE(Game::is_valid_fen("4k3/8/8/8/8/8/8/4K3 w KX - 0 1"));
+    EXPECT_FALSE(Game::is_valid_fen("4k3/8/8/8/8/8/8/4K3 w - e4 0 1"));
+    // Black, not to move, is in check.
+    EXPECT_FALSE(Game::is_valid_fen("4k2R/8/8/8/8/8/8/4K3 w - - 0 1"));
+}
+
 TEST_F(GameTest, FenSetsStartingMoveNumberAndColour) {
     game.load_fen("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 12");
     EXPECT_EQ(game.start_fullmove(), 12);

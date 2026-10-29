@@ -47,6 +47,41 @@ namespace tui {
         }
     }
 
+    bool Game::is_valid_fen(const std::string& fen) {
+        std::istringstream fields(fen);
+        std::string placement, colour, castling = "-", en_passant = "-";
+        if (!(fields >> placement >> colour)) return false;
+        fields >> castling >> en_passant;
+
+        int rank_count = 1, files = 0, white_kings = 0, black_kings = 0;
+        for (const char c : placement) {
+            if (c == '/') {
+                if (files != 8) return false;
+                ++rank_count;
+                files = 0;
+            } else if (c >= '1' && c <= '8') {
+                files += c - '0';
+            } else if (std::string("pnbrqkPNBRQK").find(c) != std::string::npos) {
+                ++files;
+                white_kings += c == 'K';
+                black_kings += c == 'k';
+            } else {
+                return false;
+            }
+            if (files > 8) return false;
+        }
+        if (rank_count != 8 || files != 8 || white_kings != 1 || black_kings != 1) return false;
+        if (colour != "w" && colour != "b") return false;
+        if (castling != "-" && castling.find_first_not_of("KQkq") != std::string::npos) return false;
+        if (en_passant != "-" && (en_passant.size() != 2 || en_passant[0] < 'a' || en_passant[0] > 'h' ||
+                                  (en_passant[1] != '3' && en_passant[1] != '6'))) return false;
+
+        Board b;
+        b.load_fen_position(fen);
+        const auto waiting = static_cast<COLOR>(b.color_to_move ^ 1);
+        return !b.is_square_attacked(static_cast<SQUARE>(b.king_sq[waiting]), static_cast<COLOR>(b.color_to_move));
+    }
+
     moves::MoveList Game::legal_moves() {
         moves::MoveList list;
         moves::generate_legal_moves(board_, list);
