@@ -20,16 +20,6 @@ namespace tui {
         const Color TARGET_DOT = Color::RGB(29, 35, 64);
         const Color CURSOR = Color::RGB(242, 177, 52);
 
-        // 5x3 half-block drawings for the largest squares, indexed by PIECE_TYPE.
-        constexpr const char* BIG_PIECES[6][3] = {
-            {" ▄▄▄ ", " ▀█▀ ", "▄███▄"}, // pawn: round head
-            {" ▄█▄▄", "▀▀ ██", "▄▄███"}, // knight: head facing left
-            {"  ▄  ", " ███ ", "▄▄█▄▄"}, // bishop: point, tall mitre
-            {"█▄█▄█", " ███ ", "▄███▄"}, // rook: battlements
-            {"▀▄█▄▀", " ▀█▀ ", "▄███▄"}, // queen: crown spikes
-            {" ▄█▄ ", "▄▄█▄▄", "▄███▄"}, // king: cross, wide shoulders
-        };
-
         std::string piece_glyph(const PIECE_TYPE type, const COLOR color, const bool ascii) {
             static const char* const unicode[] = {"♟", "♞", "♝", "♜", "♛", "♚"};
             static const char letters[] = {'p', 'n', 'b', 'r', 'q', 'k'};
@@ -73,25 +63,15 @@ namespace tui {
             }
 
             const auto [width, height] = square_size(v.scale);
+            const int pad_left = (width - 3) / 2;
+            const int pad_right = width - 3 - pad_left;
             Elements lines;
-            if (occupied && v.scale == MAX_SCALE && !v.ascii) {
-                const Color piece = b.get_color_at_sq(static_cast<SQUARE>(sq)) == WHITE ? WHITE_PIECE : BLACK_PIECE;
-                for (int row = 0; row < height; ++row) {
-                    const bool middle = row == height / 2;
-                    lines.push_back(hbox({middle ? left : text(" "),
-                                          text(BIG_PIECES[type][row]) | ftxui::color(piece),
-                                          middle ? right : text(" ")}));
-                }
-            } else {
-                const int pad_left = (width - 3) / 2;
-                const int pad_right = width - 3 - pad_left;
-                for (int row = 0; row < height; ++row) {
-                    if (row == height / 2) {
-                        lines.push_back(hbox({text(std::string(pad_left, ' ')), left, glyph, right,
-                                              text(std::string(pad_right, ' '))}));
-                    } else {
-                        lines.push_back(text(std::string(width, ' ')));
-                    }
+            for (int row = 0; row < height; ++row) {
+                if (row == height / 2) {
+                    lines.push_back(hbox({text(std::string(pad_left, ' ')), left, glyph, right,
+                                          text(std::string(pad_right, ' '))}));
+                } else {
+                    lines.push_back(text(std::string(width, ' ')));
                 }
             }
 
