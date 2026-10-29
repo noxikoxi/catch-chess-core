@@ -74,6 +74,21 @@ TEST_F(TuiViewTest, LargerScaleUsesBiggerSquares) {
     EXPECT_NE(rows[16].find("a    b    c    d    e    f    g    h"), std::string::npos) << rows[16];
 }
 
+TEST_F(TuiViewTest, LargestScaleDrawsBigPieces) {
+    tui::BoardView view;
+    view.board = &board;
+    view.scale = tui::MAX_SCALE;
+    view.cursor = A1;
+
+    const auto rows = render_rows(tui::board_view(view), tui::board_width(2), tui::board_height(2));
+    // Rank 8, first line of the rook on a8 and of the king on e8.
+    EXPECT_EQ(rows[0].find("8"), std::string::npos) << rows[0];
+    EXPECT_NE(rows[0].find(" █▄█▄█ "), std::string::npos) << rows[0];
+    EXPECT_NE(rows[0].find("  ▄█▄  "), std::string::npos) << rows[0];
+    // Rank 1, middle line: the cursor brackets frame the rook on a1.
+    EXPECT_NE(rows[22].find("1 [ ███ ]"), std::string::npos) << rows[22];
+}
+
 TEST_F(TuiViewTest, MoveTextWrapsAndKeepsAFixedHeight) {
     std::vector<moves::Move> history;
     for (const char* s : {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5"}) {
