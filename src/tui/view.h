@@ -34,6 +34,8 @@ namespace tui {
         U64 targets = 0;
         moves::Move last_move = 0;
         int check_square = NO_SQ;
+        // 0..1 per square: tints squares an engine considered moving to.
+        std::array<float, 64> heat{};
         // Filled in during rendering so mouse clicks can be mapped to squares.
         std::array<ftxui::Box, 64>* square_boxes = nullptr;
     };
@@ -48,6 +50,13 @@ namespace tui {
 
     [[nodiscard]] ftxui::Element board_view(const BoardView& view);
     [[nodiscard]] ftxui::Element engine_panel(const EngineView& view);
+    // Root moves ranked by visit share with bars, `played` marked; at most `max_rows` moves.
+    [[nodiscard]] ftxui::Element candidates_panel(const std::string& title,
+                                                  const std::vector<search::RootMove>& root_moves,
+                                                  moves::Move played, int max_rows);
+    // Heat per destination square, scaled so the top move is 1.
+    [[nodiscard]] std::array<float, 64> move_heat(const std::vector<search::RootMove>& root_moves);
+
     // Moves wrapped to `width`, always exactly `lines` lines tall, showing the latest moves.
     [[nodiscard]] ftxui::Element move_text(const std::vector<moves::Move>& history, int start_fullmove,
                                            COLOR start_color, int width, int lines);

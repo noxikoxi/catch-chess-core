@@ -19,6 +19,8 @@ namespace tui {
         const Color BLACK_PIECE = Color::RGB(15, 18, 38);
         const Color TARGET_DOT = Color::RGB(29, 35, 64);
         const Color CURSOR = Color::RGB(242, 177, 52);
+        const Color HEAT = Color::RGB(95, 179, 107);
+        const Color PLAYED = Color::RGB(242, 177, 52);
 
         std::string piece_glyph(const PIECE_TYPE type, const COLOR color, const bool ascii) {
             static const char* const unicode[] = {"♟", "♞", "♝", "♜", "♛", "♚"};
@@ -39,6 +41,7 @@ namespace tui {
 
             Color background = light ? LIGHT_SQUARE : DARK_SQUARE;
             if (in_last_move) background = light ? LAST_MOVE_LIGHT : LAST_MOVE_DARK;
+            if (v.heat[sq] > 0) background = Color::Interpolate(0.25f + 0.65f * v.heat[sq], background, HEAT);
             if (is_target && occupied) background = CAPTURE_TARGET;
             if (sq == v.selected) background = SELECTED;
             if (sq == v.check_square) background = CHECK;
@@ -178,6 +181,57 @@ namespace tui {
         }
 
         return window(text(" " + v.name + " ") | bold, vbox(std::move(lines)));
+    }
+
+    Element candidates_panel(const std::string& title, const std::vector<search::RootMove>& root_moves,
+                             const moves::Move played, const int max_rows) {
+        float top_share = 0;
+        for (const auto& m : root_moves) top_share = std::max(top_share, m.share);
+
+        Elements lines = {text("  move     share  visits      Q") | dim};
+        // Unvisited moves have no meaningful Q, so only searched moves get a row.
+        size_t shown = 0;
+        while (shown < root_moves.size() && shown < static_cast<size_t>(max_rows) && root_moves[shown].visits > 0) {
+            ++shown;
+        }
+        for (size_t i = 0; i < shown; ++i) {
+            const auto& m = root_moves[i];
+            char numbers[32];
+            std::snprintf(numbers, sizeof numbers, "%6.1f%%  %+.2f", m.share * 100.0f, m.q);
+            std::string move = moves::to_string(m.move, true);
+            move.resize(6, ' ');
+
+            Element line = hbox({
+                text(m.move == played ? "► " : "  "),
+                text(move),
+                text(std::string(numbers).substr(0, 7) + " "),
+                gauge(top_share > 0 ? m.share / top_share : 0) | size(WIDTH, EQUAL, 10),
+                text(std::string(numbers).substr(7)),
+            });
+            if (m.move == played) line = line | bold | ftxui::color(PLAYED);
+            lines.push_back(line);
+        }
+
+        if (root_moves.size() > shown) {
+            float rest = 0;
+            for (size_t i = shown; i < root_moves.size(); ++i) rest += root_moves[i].share;
+            char buf[48];
+            std::snprintf(buf, sizeof buf, "  +%zu more: %.1f%%", root_moves.size() - shown, rest * 100.0f);
+            lines.push_back(text(buf) | dim);
+        }
+        return window(text(" " + title + " ") | bold, vbox(std::move(lines)));
+    }
+
+    std::array<float, 64> move_heat(const std::vector<search::RootMove>& root_moves) {
+        std::array<float, 64> heat{};
+        float top_share = 0;
+        for (const auto& m : root_moves) top_share = std::max(top_share, m.share);
+        if (top_share <= 0) return heat;
+        for (const auto& m : root_moves) {
+            const int to = moves::get_to(m.move);
+            heat[to] = std::max(heat[to], m.share / top_share);
+        }
+        return heat;
     }
 
     Element move_text(const std::vector<moves::Move>& history, const int start_fullmove,

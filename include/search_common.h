@@ -17,6 +17,14 @@ namespace search {
     inline std::atomic<bool> pondering(false);
     inline U16 ponder_move = 0;
 
+    struct RootMove {
+        moves::Move move = 0;
+        U64 visits = 0;
+        float share = 0;  // fraction of all root visits
+        float q = 0;      // expected score for the side to move, in [-1, 1]
+        float prior = 0;  // policy network prior
+    };
+
     struct SearchInfo {
         int depth = 0;
         int seldepth = 0;
@@ -27,6 +35,8 @@ namespace search {
         U64 nps = 0;
         int time_ms = 0;
         std::vector<moves::Move> pv;
+        // Per-move statistics from engines that have them (MCTS), most visited first; empty otherwise.
+        std::vector<RootMove> root_moves;
     };
 
     // When set, engines report completed iterations here instead of printing UCI info.

@@ -6,6 +6,7 @@
 #include <cctype>
 #include <chrono>
 #include <iostream>
+#include <map>
 #include <mutex>
 
 #include <ftxui/component/app.hpp>
@@ -25,6 +26,7 @@ namespace tui {
         constexpr int64_t REDRAW_INTERVAL_NS = 66'000'000; // ~15 redraws per second
         constexpr int SIDE_WIDTH = 40;
         constexpr int MOVE_LINES = 4;
+        constexpr int CANDIDATE_ROWS = 15;
         constexpr size_t MAX_COMMAND_LENGTH = 120;
         const Color COMMAND_COLOR = Color::RGB(242, 177, 52);
 
@@ -87,6 +89,7 @@ namespace tui {
 
                 selected_ = NO_SQ;
                 view_ply_ = LIVE;
+                engine_stats_.clear();
                 clear_promotion();
                 message_.clear();
                 flipped_ = human_ == BLACK;
@@ -122,8 +125,21 @@ namespace tui {
                 bool legal = false;
                 for (const auto m : game_.legal_moves()) legal |= m == move;
                 if (!legal) return;
+                {
+                    // The search's final report is in by now: it runs before the done callback.
+                    std::lock_guard lock(info_mutex_);
+                    if (has_info_ && !info_.root_moves.empty()) {
+                        engine_stats_[static_cast<int>(game_.history().size())] = {info_.root_moves, move};
+                    }
+                }
                 game_.play(move);
                 after_move();
+            }
+
+            // "12." for White's move at this ply, "12..." for Black's.
+            [[nodiscard]] std::string move_number_label(const int ply) const {
+                const int offset = ply + (game_.start_color() == BLACK ? 1 : 0);
+                return std::to_string(game_.start_fullmove() + offset / 2) + (offset % 2 == 0 ? "." : "...");
             }
 
             void after_move() {
@@ -377,14 +393,33 @@ namespace tui {
                     else status = options_.engine_name + " is thinking...";
                 }
 
+                // Candidate moves (MCTS only): live while thinking, then frozen for the last engine move;
+                // when browsing history, the view behind that position's move, with the board tinted.
+                Elements right_column = {engine_panel(engine)};
+                const auto browsed = viewing_history() ? engine_stats_.find(view_ply_) : engine_stats_.end();
+                if (browsed != engine_stats_.end()) {
+                    board.heat = move_heat(browsed->second.root_moves);
+                    right_column.push_back(candidates_panel("Engine's view at " + move_number_label(browsed->first),
+                                                            browsed->second.root_moves, browsed->second.played,
+                                                            CANDIDATE_ROWS));
+                } else if (engine.thinking && engine.has_info && !engine.info.root_moves.empty()) {
+                    right_column.push_back(candidates_panel("Candidate moves (live)", engine.info.root_moves, 0,
+                                                            CANDIDATE_ROWS));
+                } else if (!viewing_history() && !engine_stats_.empty()) {
+                    const auto& [ply, last] = *engine_stats_.rbegin();
+                    right_column.push_back(candidates_panel("Engine's view at " + move_number_label(ply),
+                                                            last.root_moves, last.played, CANDIDATE_ROWS));
+                }
+                right_column.push_back(filler());
+                const Element right = vbox(std::move(right_column)) | size(WIDTH, EQUAL, SIDE_WIDTH);
+
                 const int inner_width = board_width(scale_);
                 const Element left = vbox({
-                    window(text(" CatchMate ") | bold, board_view(board)),
+                    window(text(" Board ") | bold, board_view(board)),
                     window(text(" Moves ") | bold,
                            move_text(game_.history(), game_.start_fullmove(), game_.start_color(), inner_width, MOVE_LINES))
                         | size(WIDTH, EQUAL, inner_width + 2),
                 });
-                const Element right = vbox({engine_panel(engine), filler()}) | size(WIDTH, EQUAL, SIDE_WIDTH);
 
                 const Element bottom = command_mode_
                     ? text(" :" + command_ + "_") | bold | color(COMMAND_COLOR)
@@ -403,6 +438,13 @@ namespace tui {
             COLOR human_;
             std::string start_fen_;
             App* app_ = nullptr;
+
+            struct EngineStats {
+                std::vector<search::RootMove> root_moves;
+                moves::Move played = 0;
+            };
+            // Keyed by the ply the engine moved at (number of moves played before it).
+            std::map<int, EngineStats> engine_stats_;
 
             static constexpr int LIVE = -1;
             static constexpr const char* HISTORY_HINT = "Viewing history - press i to return to the game";
