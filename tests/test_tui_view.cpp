@@ -118,6 +118,13 @@ TEST_F(TuiViewTest, CandidatesPanelRanksMovesAndMarksThePlayedOne) {
     EXPECT_NE(rows[3].find("► d2d4"), std::string::npos) << rows[3];
     EXPECT_NE(rows[5].find("+1 more: 5.0%"), std::string::npos) << rows[5];
 
+    // Unvisited moves get no row of their own.
+    std::vector<search::RootMove> with_unvisited = {root_moves[0], root_moves[1]};
+    with_unvisited.push_back({root_moves[3].move, 0, 0.0f, 0.0f, 0.2f});
+    const auto short_rows = render_rows(tui::candidates_panel("View", with_unvisited, 0, 10), 40, 6);
+    EXPECT_EQ(short_rows[4].find("c2c4"), std::string::npos) << short_rows[4];
+    EXPECT_NE(short_rows[4].find("+1 more: 0.0%"), std::string::npos) << short_rows[4];
+
     const auto heat = tui::move_heat(root_moves);
     EXPECT_FLOAT_EQ(heat[E4], 1.0f);
     EXPECT_FLOAT_EQ(heat[D4], 0.6f);

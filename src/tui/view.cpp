@@ -189,7 +189,11 @@ namespace tui {
         for (const auto& m : root_moves) top_share = std::max(top_share, m.share);
 
         Elements lines = {text("  move     share  visits      Q") | dim};
-        const size_t shown = std::min(root_moves.size(), static_cast<size_t>(max_rows));
+        // Unvisited moves have no meaningful Q, so only searched moves get a row.
+        size_t shown = 0;
+        while (shown < root_moves.size() && shown < static_cast<size_t>(max_rows) && root_moves[shown].visits > 0) {
+            ++shown;
+        }
         for (size_t i = 0; i < shown; ++i) {
             const auto& m = root_moves[i];
             char numbers[32];

@@ -415,7 +415,7 @@ namespace tui {
 
                 const int inner_width = board_width(scale_);
                 const Element left = vbox({
-                    window(text(" CatchMate ") | bold, board_view(board)),
+                    window(text(" Board ") | bold, board_view(board)),
                     window(text(" Moves ") | bold,
                            move_text(game_.history(), game_.start_fullmove(), game_.start_color(), inner_width, MOVE_LINES))
                         | size(WIDTH, EQUAL, inner_width + 2),
