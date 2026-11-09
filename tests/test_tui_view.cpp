@@ -1,4 +1,5 @@
 #include <string>
+#include <tuple>
 #include <vector>
 #include <gtest/gtest.h>
 
@@ -101,6 +102,26 @@ TEST_F(TuiViewTest, MoveTextWrapsAndKeepsAFixedHeight) {
 
     const auto empty = render_rows(tui::move_text({}, 1, WHITE, 26, 4), 26, 4);
     EXPECT_NE(empty[0].find("No moves yet"), std::string::npos) << empty[0];
+}
+
+TEST_F(TuiViewTest, CandidatesPanelRanksMovesAndMarksThePlayedOne) {
+    std::vector<search::RootMove> root_moves;
+    for (const auto& [uci, share, q] : std::vector<std::tuple<const char*, float, float>>{
+             {"e2e4", 0.5f, 0.12f}, {"d2d4", 0.3f, 0.08f}, {"g1f3", 0.15f, 0.05f}, {"c2c4", 0.05f, -0.01f}}) {
+        Board b = board;
+        root_moves.push_back({moves::parse_string_to_move(b, uci), 100, share, q, 0.1f});
+    }
+
+    const auto rows = render_rows(tui::candidates_panel("View", root_moves, root_moves[1].move, 3), 40, 7);
+    EXPECT_NE(rows[2].find("e2e4    50.0%"), std::string::npos) << rows[2];
+    EXPECT_NE(rows[2].find("+0.12"), std::string::npos) << rows[2];
+    EXPECT_NE(rows[3].find("► d2d4"), std::string::npos) << rows[3];
+    EXPECT_NE(rows[5].find("+1 more: 5.0%"), std::string::npos) << rows[5];
+
+    const auto heat = tui::move_heat(root_moves);
+    EXPECT_FLOAT_EQ(heat[E4], 1.0f);
+    EXPECT_FLOAT_EQ(heat[D4], 0.6f);
+    EXPECT_FLOAT_EQ(heat[A1], 0.0f);
 }
 
 TEST_F(TuiViewTest, LegalTargetsAreMarked) {
