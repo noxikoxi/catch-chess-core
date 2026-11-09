@@ -1,0 +1,44 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "game",
+    srcs = ["game.cpp"],
+    hdrs = ["game.h"],
+    includes = ["."],
+    deps = ["//src:engine_core"],
+)
+
+cc_library(
+    name = "engine_player",
+    srcs = ["engine_player.cpp"],
+    hdrs = ["engine_player.h"],
+    includes = ["."],
+    deps = ["//src:engine_core"],
+)
+
+cc_library(
+    name = "view",
+    srcs = ["view.cpp"],
+    hdrs = ["view.h"],
+    includes = ["."],
+    deps = [
+        "//src:engine_core",
+        "@ftxui//:dom",
+        "@ftxui//:screen",
+    ],
+)
+
+cc_library(
+    name = "tui",
+    srcs = ["tui.cpp"],
+    hdrs = ["tui.h"],
+    includes = ["."],
+    deps = [
+        ":engine_player",
+        ":game",
+        ":view",
+        "@ftxui//:component",
+    ],
+)

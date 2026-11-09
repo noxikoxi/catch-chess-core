@@ -39,3 +39,30 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "game",
+    srcs = ["test_game.cpp"],
+    deps = [
+        "//src/tui:game",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "tui_view",
+    srcs = ["test_tui_view.cpp"],
+    deps = [
+        "//src/tui:view",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "engine_player",
+    srcs = ["test_engine_player.cpp"],
+    deps = [
+        "//src/tui:engine_player",
+        "@googletest//:gtest_main",
+    ],
+)
