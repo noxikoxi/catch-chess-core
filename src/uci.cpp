@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include <sstream>
 #include <limits>
@@ -10,6 +11,16 @@
 // negamax's MAX_PLY (128) since it indexes killer_moves[ply]; the search only
 // ends on an explicit "stop". MCTS ignores this and relies on stop_search.
 static constexpr int UCI_INFINITE_DEPTH = 100;
+
+static constexpr int DEFAULT_MOVE_OVERHEAD = 50;
+static constexpr int MIN_TIME_BUDGET = 10;
+
+int time_budget(const int my_time, const int my_inc, const int movestogo, const int move_overhead) {
+    const int budget = movestogo > 0 ? my_time / (movestogo + 1)
+                                     : my_time / 40 + static_cast<int>(my_inc * 0.7);
+    // The increment is only added after the move, so never plan past half of what is left
+    return std::max(std::min(budget, my_time / 2) - move_overhead, MIN_TIME_BUDGET);
+}
 
 void UCIHandler::end_pondering() {
     search::pondering = false;
@@ -39,7 +50,7 @@ UCIHandler::UCIHandler(
     const bool supports_threads,
     const UciPonderHitCallback& ponder_hit_func,
     const bool supports_ponder
-    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), threads_option_func(threads_option_func), ponder_hit_func(ponder_hit_func), supports_depth(supports_depth), supports_multipv(supports_multipv), supports_threads(supports_threads), supports_ponder(supports_ponder), last_move(0) {
+    ) : engine_name(name), engine_author(author), search_func(s_func), new_game_func(new_game_func), hash_option_func(hash_option_func), threads_option_func(threads_option_func), ponder_hit_func(ponder_hit_func), supports_depth(supports_depth), supports_multipv(supports_multipv), supports_threads(supports_threads), supports_ponder(supports_ponder), move_overhead(DEFAULT_MOVE_OVERHEAD), last_move(0) {
     verbose = true;
     board.reset_position();
 }
@@ -93,11 +104,7 @@ void UCIHandler::handle_go(std::istringstream& is) {
     } else if (has_clock) {
         const int my_time = (board.color_to_move == WHITE) ? wtime : btime;
         const int my_inc = (board.color_to_move == WHITE) ? winc : binc;
-        if (has_movestogo) {
-            time_limit = my_time / (movestogo + 1);
-        } else {
-            time_limit = my_time / 40 + static_cast<int>(my_inc * 0.7);
-        }
+        time_limit = time_budget(my_time, my_inc, has_movestogo ? movestogo : 0, move_overhead);
     } else {
         // "go depth N" or bare "go": no time cap; the depth guard below runs
         // iterative deepening (bare "go" becomes an infinite-depth search).
@@ -197,11 +204,18 @@ void UCIHandler::loop() {
                 std::cout << "option name MultiPV type spin default 1 min 1 max 256" << std::endl;
             if (supports_ponder)
                 std::cout << "option name Ponder type check default false" << std::endl;
+            std::cout << "option name Move Overhead type spin default " << DEFAULT_MOVE_OVERHEAD << " min 0 max 5000" << std::endl;
             std::cout << "uciok" << std::endl;
         }else if (command == "setoption") {
-            std::string name_token, option_name, value_token;
-            int value;
-            is >> name_token >> option_name >> value_token >> value;
+            // Option names can have spaces ("Move Overhead"): read words up to "value"
+            std::string token, option_name;
+            int value = 0;
+            is >> token;
+            while (is >> token && token != "value") {
+                if (!option_name.empty()) option_name += ' ';
+                option_name += token;
+            }
+            is >> value;
 
             if (option_name == "Hash") {
                 // Resizing frees the table: only safe with no search running.
@@ -213,6 +227,8 @@ void UCIHandler::loop() {
                 threads_option_func(value);
             } else if (option_name == "MultiPV") {
                 search::multipv = value < 1 ? 1 : value;
+            } else if (option_name == "Move Overhead") {
+                move_overhead = std::clamp(value, 0, 5000);
             }
         }else if (command == "isready") {
             std::cout << "readyok" << std::endl;

@@ -13,6 +13,9 @@ using UciThreadsOptionCallback = std::function<void(int value)>;
 // Called on "ponderhit" before pondering is cleared, so the engine can restart its clock.
 using UciPonderHitCallback = std::function<void()>;
 
+// Milliseconds to think with my_time left on the clock; movestogo 0 means "rest of the game".
+int time_budget(int my_time, int my_inc, int movestogo, int move_overhead);
+
 class UCIHandler {
     const char* engine_name;
     const char* engine_author;
@@ -30,6 +33,8 @@ class UCIHandler {
     bool supports_threads;
     // Whether the engine keeps searching while pondering (else "Ponder" is not advertised).
     bool supports_ponder;
+    // Milliseconds of GUI/network lag kept off the clock (UCI "Move Overhead").
+    int move_overhead;
 
     Board board;
     void handle_position(std::istringstream& is);
