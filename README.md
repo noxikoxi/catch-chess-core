@@ -1,71 +1,92 @@
-# ♟️ ChessEngine — Core
+# ♟️ catch-chess-core
 
-This repository contains the foundational mechanics for the ChessEngine project (developed as part of a Master's thesis). It is designed as a standalone, shared C++ library that handles board representation, move generation, the UCI protocol, and performance testing (Perft).
+Shared **C++23** chess foundation library developed as part of a Master's thesis. It provides board representation, move generation, Zobrist hashing, the UCI protocol, Perft/bench tooling, and an interactive terminal UI (FTXUI).
 
-It does not contain search or evaluation algorithms (like Minimax or MCTS) itself. Instead, it provides the `engine_core` library intended to be linked into those specific engine implementations.
+This repository intentionally contains **no search or evaluation logic**. Instead, it exposes the `engine_core` and `tui` Bazel libraries consumed by the engines built on top of it.
+
+---
+
+## 🧭 Project Ecosystem
+
+This project is split into three independent repositories:
+
+| Repository | Role |
+|---|---|
+| **[`catch-chess-core`](https://github.com/noxikoxi/catch-chess-core)** *(this repo)* | Shared C++23 core: bitboards, move generation, hashing, UCI, Perft, bench, FTXUI terminal UI. |
+| **[`catch-mate`](https://github.com/noxikoxi/catch-mate)** | Classical alpha-beta chess engine (Negamax + PVS, Lazy SMP, PeSTO-based eval, pondering; ~2283+ Elo). |
+| **[`catch-path`](https://github.com/noxikoxi/catch-path)** | AlphaZero-style MCTS + residual CNN engine (LibTorch) with a Python training pipeline. |
+
+---
+
+## ✨ Features
+
+- **Bitboard representation** with compile-time selection between **PEXT** (x86_64 BMI2) and **magic bitboards** (used automatically on Apple Silicon and non-BMI2 targets).
+- **Legal move generation** with make/unmake, incremental **Zobrist hashing**, and a separate **pawn-only hash**.
+- **UCI protocol handler** (`UCIHandler`) running searches on a background thread with support for `Hash`, `Threads`, `Ponder` (`go ponder` / `ponderhit`), `MultiPV`, `Move Overhead`, `go depth`/`movetime`/clock controls, and deterministic `bench`.
+- **Interactive Terminal UI** (`src/tui/`, powered by [FTXUI](https://github.com/ArthurSonzogni/FTXUI)) shared by engines via `--tui`.
+- **Perft suite** for verifying move-generator accuracy and speed.
 
 ---
 
 ## 🛠 System Requirements
 
 ### Bazel
-The project strictly requires **Bazel version `8.5.1`** (defined in `.bazelversion`). Using [Bazelisk](https://github.com/bazelbuild/bazelisk) is highly recommended as it will automatically fetch and use the correct version.
+The project requires **Bazel `8.5.1`** (pinned in `.bazelversion`). Using [Bazelisk](https://github.com/bazelbuild/bazelisk) is recommended so the right version is downloaded automatically:
 
 ```bash
+# macOS
+brew install bazelisk
+
 # Linux / macOS (via npm)
 npm install -g @bazel/bazelisk
-
-# Or download the binary directly
-curl -Lo bazelisk https://github.com/bazelbuild/bazelisk/releases/latest/download/bazelisk-linux-amd64
-chmod +x bazelisk
-sudo mv bazelisk /usr/local/bin/bazel
 ```
 
-> **Windows Note:** To avoid manual path configuration, run Bazel commands inside the **Developer PowerShell for VS**. This ensures all MSVC compiler and linker paths are properly loaded.
-
-### Compiler
-- **Linux / macOS:** Clang (configured automatically via `.bazelrc`).
-- **Windows:** Clang-cl / MSVC.
+### Compiler & Platform Notes
+- **macOS (Apple Silicon):** `.bazelrc` expects Homebrew LLVM (`brew install llvm`) and targets Apple Silicon (`-mcpu=apple-m1`). To build with Apple's system Clang instead, pass `--repo_env=CC=/usr/bin/clang`.
+- **Linux (x86_64):** Clang (`CC=clang`) on a CPU supporting `BMI2` and `POPCNT` (`-mbmi2 -mpopcnt`).
+- **Windows:** Clang-cl / MSVC — run Bazel inside **Developer PowerShell for VS** so compiler and linker paths are configured.
 
 ---
 
 ## 🏗️ Project Structure
 
-The build configuration separates the core logic from the executable:
-- **`engine_core` (cc_library):** Contains all headers and implementations (board, move generation, UCI parser, etc.). Excludes `main.cpp` and `perft.cpp`.
-- **`chess_core` (cc_binary):** A lightweight diagnostic executable that links against `engine_core` and `perft`. It is used to verify compiler configurations and run Perft benchmarks.
+- **`//src:engine_core`** (`cc_library`): Board, bitboards, move generation, Zobrist hashing, UCI handler, bench.
+- **`//src/tui:tui`** (`cc_library`): Reusable FTXUI terminal interface for playing against any engine wired to `engine_core`.
+- **`//src:chess_core`** (`cc_binary`): Lightweight diagnostic binary that runs a compiler check and Perft benchmarks (does not play chess).
 
 ---
 
 ## 🚀 Building & Running
 
-### Build the Core Library
-To compile the core library (useful to ensure everything compiles before linking to other engines):
 ```bash
+git clone https://github.com/noxikoxi/catch-chess-core.git
+cd catch-chess-core
+
+# Build the core library
 bazel build //src:engine_core
-```
 
-### Build and Run the Diagnostic Tool
-The main binary does not play chess. It runs a compiler check and executes a Perft (Performance Test) to validate the speed and accuracy of the move generator.
-
-```bash
+# Build and run the Perft diagnostic tool
 bazel run --config=release //src:chess_core
 ```
-*(Note: Compiling with `--config=release` is strongly recommended for Perft, as compiler optimizations significantly impact move generation speed).*
 
 ---
 
 ## 🧪 Testing
 
-The core mechanics are strictly tested to ensure there are no illegal moves or hashing collisions.
-
 ```bash
-# Run board mechanics and hashing tests
-bazel test //tests:board
+# Run all unit tests
+bazel test //...
 
-# Run bitboard utility tests
-bazel test //tests:bitboard
+# Run individual test suites
+bazel test //tests:board //tests:bitboard //tests:uci //tests:bench
+bazel test --config=perft //tests:perft
 ```
+
+---
+
+## 📄 License
+
+Licensed under the [MIT License](LICENSE).
 
 ---
 
