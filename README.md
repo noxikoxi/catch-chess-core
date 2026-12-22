@@ -1,6 +1,6 @@
 # ♟️ catch-chess-core
 
-Shared **C++23** chess foundation library developed as part of a Master's thesis. It provides board representation, move generation, Zobrist hashing, the UCI protocol, Perft/bench tooling, and an interactive terminal UI (FTXUI).
+Shared **C++23** chess foundation library developed as part of the Master's thesis *"Implementation and Comparative Analysis of Chess Algorithms"*. It provides board representation, move generation, Zobrist hashing, the UCI protocol, Perft/bench tooling, and an interactive terminal UI (FTXUI).
 
 This repository intentionally contains **no search or evaluation logic**. Instead, it exposes the `engine_core` and `tui` Bazel libraries consumed by the engines built on top of it.
 
