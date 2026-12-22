@@ -154,33 +154,34 @@ namespace moves {
         const U64 occupied = board.occupied_bitboards[BOTH];
 
         if (color == WHITE) {
+            const bool can_oo  = (castling_rights & WHITE_OO)  && !(occupied & 0x60ULL);
+            const bool can_ooo = (castling_rights & WHITE_OO0) && !(occupied & 0xEULL);
+            if (!can_oo && !can_ooo) return;
             if (board.is_square_attacked(E1, BLACK)) return;
+
             // (White OO)
-            if (castling_rights & WHITE_OO) {
-                if (!(occupied & 0x60ULL) && !board.is_square_attacked(E1, BLACK) && !board.is_square_attacked(F1, BLACK)) {
-                    list.add(create_move(E1, G1, KING_CASTLE));
-                }
+            if (can_oo && !board.is_square_attacked(F1, BLACK) && !board.is_square_attacked(G1, BLACK)) {
+                list.add(create_move(E1, G1, KING_CASTLE));
             }
 
             // (White OOO)
-            if (castling_rights & WHITE_OO0) {
-                if (!(occupied & 0xEULL) && !board.is_square_attacked(D1, BLACK) && !board.is_square_attacked(C1, BLACK)) {
-                    list.add(create_move(E1, C1, QUEEN_CASTLE));
-                }
+            if (can_ooo && !board.is_square_attacked(D1, BLACK) && !board.is_square_attacked(C1, BLACK)) {
+                list.add(create_move(E1, C1, QUEEN_CASTLE));
             }
         } else {
+            const bool can_oo  = (castling_rights & BLACK_OO)  && !(occupied & 0x6000000000000000ULL);
+            const bool can_ooo = (castling_rights & BLACK_OO0) && !(occupied & 0x0E00000000000000ULL);
+            if (!can_oo && !can_ooo) return;
             if (board.is_square_attacked(E8, WHITE)) return;
+
             // (Black OO)
-            if (castling_rights & BLACK_OO) {
-                if (!(occupied & 0x6000000000000000ULL) && !board.is_square_attacked(F8, WHITE) && !board.is_square_attacked(G8, WHITE)) {
-                    list.add(create_move(E8, G8, KING_CASTLE));
-                }
+            if (can_oo && !board.is_square_attacked(F8, WHITE) && !board.is_square_attacked(G8, WHITE)) {
+                list.add(create_move(E8, G8, KING_CASTLE));
             }
+
             // (Black OOO)
-            if (castling_rights & BLACK_OO0) {
-                if (!(occupied & 0xE00000000000000ULL) && !board.is_square_attacked(C8, WHITE) && !board.is_square_attacked(D8, WHITE)) {
-                    list.add(create_move(E8, C8, moves::QUEEN_CASTLE));
-                }
+            if (can_ooo && !board.is_square_attacked(C8, WHITE) && !board.is_square_attacked(D8, WHITE)) {
+                list.add(create_move(E8, C8, moves::QUEEN_CASTLE));
             }
         }
     }

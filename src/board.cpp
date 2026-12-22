@@ -306,7 +306,9 @@ void Board::load_fen_position(const std::string fen) {
     }
 
     // En Passant
-    if (en_passant != "-") {
+    if (en_passant.size() == 2 &&
+        en_passant[0] >= 'a' && en_passant[0] <= 'h' &&
+        en_passant[1] >= '1' && en_passant[1] <= '8') {
         const int c = en_passant[0] - 'a';
         const int r = en_passant[1] - '1';
         en_passant_square = r * 8 + c;
@@ -357,7 +359,19 @@ void Board::reset_position() {
 }
 
 bool Board::is_square_attacked(const SQUARE square, const COLOR attacker) const {
-    return (get_attacks_by_color(attacker) & get_bitboard(square));
+    const int offset = attacker * 6;
+    if (pawn_attacks[attacker ^ 1][square] & piece_bitboards[offset + PAWN]) return true;
+    if (knight_attacks[square] & piece_bitboards[offset + KNIGHT]) return true;
+    if (king_attacks[square] & piece_bitboards[offset + KING]) return true;
+
+    const U64 occ = occupied_bitboards[BOTH];
+    const U64 diag = piece_bitboards[offset + BISHOP] | piece_bitboards[offset + QUEEN];
+    if (diag && (get_bishop_attacks(square, occ) & diag)) return true;
+
+    const U64 ortho = piece_bitboards[offset + ROOK] | piece_bitboards[offset + QUEEN];
+    if (ortho && (get_rook_attacks(square, occ) & ortho)) return true;
+
+    return false;
 }
 
 bool Board::is_in_check() const {

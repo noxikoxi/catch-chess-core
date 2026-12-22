@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <gtest/gtest.h>
+#include <string>
 #include <vector>
 #include "board.h"
 
@@ -208,6 +210,40 @@ TEST_F(BoardTest, IsSquareAttackedPawn) {
     EXPECT_TRUE(board.is_square_attacked(C2, BLACK));
     EXPECT_TRUE(board.is_square_attacked(E2, BLACK));
     EXPECT_FALSE(board.is_square_attacked(D2, BLACK));
+}
+
+TEST_F(BoardTest, IsSquareAttackedMatchesFullAttackMap) {
+    const std::vector<std::string> fens = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+        "8/2p1p3/P2p4/KP5r/1R3p1k/2P4p/4P1P1/8 w - - 0 1",
+        "4k3/3P4/8/3pP3/8/8/8/R3K2R w KQ d6 0 1",
+    };
+
+    for (const auto& fen : fens) {
+        board.load_fen_position(fen);
+        for (const COLOR c : {WHITE, BLACK}) {
+            const U64 full_map = board.get_attacks_by_color(c);
+            for (int sq = 0; sq < 64; ++sq) {
+                const bool expected = (full_map & get_bitboard(sq)) != 0;
+                EXPECT_EQ(board.is_square_attacked(static_cast<SQUARE>(sq), c), expected)
+                    << "Mismatch at sq=" << sq << " color=" << c << " fen=" << fen;
+            }
+        }
+    }
+}
+
+TEST_F(BoardTest, WhiteKingsideCastleBlockedWhenG1Attacked) {
+    // Black rook on g8 attacks g1 while e1 and f1 are safe.
+    board.load_fen_position("4k1r1/8/8/8/8/8/8/R3K2R w KQ - 0 1");
+    moves::MoveList list;
+    moves::generate_moves(board, list);
+
+    const moves::Move white_oo = moves::create_move(E1, G1, moves::KING_CASTLE);
+    const moves::Move white_ooo = moves::create_move(E1, C1, moves::QUEEN_CASTLE);
+    EXPECT_EQ(std::find(list.begin(), list.end(), white_oo), list.end());
+    EXPECT_NE(std::find(list.begin(), list.end(), white_ooo), list.end());
 }
 
 // --- HASH TESTS ---
